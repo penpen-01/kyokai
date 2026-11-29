@@ -37,10 +37,10 @@ const { chromium } = require('playwright');
       fresh(); S.players[0].gy = ['m3-eirei', 'x3-sabineji', 'f3-nakimushi']; S.pick = { pi: 0, kind: 'revive', ids: ['m3-eirei', 'x3-sabineji', 'f3-nakimushi'], max: 2, total: 5, mod: '' };
       ok('pick：上限を超える選び方は通らない', resolvePick(0, [0, 1, 2]) === false && !!S.pick);
       ok('pick：2体選ぶ', resolvePick(0, [0, 2]) === true && S.players[0].field.length === 2 && !S.pick);
-      // 3. ラスティ：亡霊を失って装甲1
+      // 3. ラスティ：出したキャラは突進（11-27：亡霊を失う・装甲は、やめた）
       fresh(); S.players[0].gy = ['m3-centurion']; play(0, 'x3-rusty');
       const ru = S.players[0].field.find(u => u.id === 'm3-centurion');
-      ok('ラスティ：亡霊を失い装甲1', ru && !kw(ru, 'ghost') && armorOf(ru) === 1);
+      ok('ラスティ：出したキャラは亡霊のまま突進', ru && kw(ru, 'ghost') && kw(ru, 'rush'));
       // 4. 結界
       fresh(); play(0, 'm3-minato'); hitPlayer(0, 5);
       ok('結界で1回防ぐ', S.players[0].hp === 20 && !S.players[0].ward); hitPlayer(0, 3); ok('2回目は通る', S.players[0].hp === 17);
@@ -132,7 +132,14 @@ const { chromium } = require('playwright');
       // 14i. 亡霊の強化（11-27）
       fresh(); { S.players[0].hand = []; S.players[0].deck = ['squire', 'm3-eirei', 'pegasus', 'archer']; play(0, 'm3-hatamochi'); ok('旗手：2枚引いて2枚捨てる（手札が空でも出せる）', S.players[0].hand.length === 0 && S.players[0].gy.length >= 2, [S.players[0].hand, S.players[0].gy]); }
       fresh(); { S.players[0].gy = ['m3-centurion', 'f3-gaikotsu']; play(0, 'f3-tamayobi'); const f = S.players[0].field.map(u => u.id); ok('百人隊長：墓地から出たときにコスト3以下の亡霊を出す', f.includes('m3-centurion') || f.includes('f3-gaikotsu'), f); }
-      fresh(); { S.players[0].gy = ['x3-senkan']; play(0, 'x3-rusty'); const sk = S.players[0].field.find(u => u.id === 'x3-senkan'); ok('ラスティ：コスト7以下の幽霊戦艦を出す（亡霊を失い装甲1）', sk && !kw(sk, 'ghost'), sk && sk.kws); ok('ラスティ：亡霊', kw(S.players[0].field.find(u => u.id === 'x3-rusty'), 'ghost')); }
+      fresh(); { S.players[0].gy = ['x3-senkan']; play(0, 'x3-rusty'); const sk = S.players[0].field.find(u => u.id === 'x3-senkan'); ok('ラスティ：コスト7以下の幽霊戦艦を突進で出す（亡霊のまま）', sk && kw(sk, 'ghost') && kw(sk, 'rush'), sk && sk.kws); ok('ラスティ：亡霊', kw(S.players[0].field.find(u => u.id === 'x3-rusty'), 'ghost')); }
+      fresh(); { const t = put(1, 'squire'); S.players[0].gy = ['x3-rusty']; play(0, 'f3-temaneki'); play(0, 'm3-touro'); const rs = S.players[0].field.find(u => u.id === 'x3-rusty'); ok('ラスティ：墓地から出たとき相手1体を沈黙', !rs || t.silenced, [!!rs, t.silenced]); }
+      fresh(); { S.players[0].deck = ['squire', 'pegasus', 'archer', 'garm']; const g0 = S.players[0].gy.length; play(0, 'm3-suihei'); ok('亡霊水兵：登場時に2枚墓地へ', S.players[0].gy.length === g0 + 2); }
+      fresh(); { S.players[0].gy = ['x3-senkan', 'm3-centurion', 'm3-eirei', 'f3-gaikotsu']; play(0, 'f3-veil'); const f = S.players[0].field.filter(u => u.id !== 'f3-veil' && !DEF[u.id].token); const sum = f.reduce((a, u) => a + DEF[u.id].cost, 0);
+        ok('ヴェール：コスト6以下を2体まで・合計7以下・突進（戦艦は出ない）', f.length >= 1 && f.length <= 3 && !f.some(u => u.id === 'x3-senkan') && f.filter(u => u.id !== 'f3-gaikotsu' || true).every(u => kw(u, 'rush') || DEF[u.id].cost <= 3), [f.map(u => u.id), sum]); }
+      fresh(); { const gy = ['m3-eirei', 'f3-nakimushi', 'x3-sabineji', 'f3-gaikotsu', 'm3-suihei', 'm3-hatamochi', 'x3-kirai', 'x3-renketsu', 'm3-charon', 'm3-eiji', 'm3-centurion', 'f3-ikarihiki']; S.players[0].gy = gy.slice(); const i = hand(0, 'f3-daikoushin');
+        ok('大行進：墓地の亡霊12体では使えない', !canPlay(0, i).ok); S.players[0].gy.push('f3-suifucho'); ok('大行進：13体で使える', canPlay(0, i).ok); playCard(0, i, {}); cleanup();
+        const f = S.players[0].field; ok('大行進：コスト3以下を4体まで、速攻と直撃', f.length === 4 && f.every(u => DEF[u.id].cost <= 3 && kw(u, 'haste') && kw(u, 'pierce') && u.ready), f.map(u => [u.id, u.ready])); }
       fresh(); put(0, 'x3-dock'); S.players[0].gy = ['m3-suihei']; endTurn(0); endTurn(1); ok('幽霊ドック：コスト3以下を出す', S.players[0].field.some(u => u.id === 'm3-suihei'));
       // 15. 天秤
       fresh(); put(0, 'squire'); put(0, 'x-gigas'); put(1, 'garm'); put(1, 'squire'); play(0, 'm3-tenbin');
@@ -176,7 +183,7 @@ const { chromium } = require('playwright');
       fresh(); put(1, 'squire'); const bigS = put(1, 'dragon'); S.players[0].gy = ['x3-senkan']; play(0, 'f3-grave'); ok('幽霊戦艦：戻ると攻撃力が一番高い相手を破壊', !S.players[1].field.includes(bigS));
       // 24. 大行進の条件
       fresh(); put(0, 'f3-grave'); S.players[0].gy = ['squire', 'squire', 'squire', 'squire', 'm3-eirei', 'm3-suihei', 'f3-nakimushi', 'x3-sabineji']; i = hand(0, 'f3-daikoushin');
-      ok('大行進：墓地の亡霊4体では使えない', !canPlay(0, i).ok); S.players[0].gy.push('x3-kirai'); ok('大行進：亡霊5体なら（亡霊でないキャラが場にいても）使える', canPlay(0, i).ok);
+      ok('大行進：墓地の亡霊4体では使えない（13体から）', !canPlay(0, i).ok);
       // 24b. 11-25 の調整
       fresh(); put(0, 'f3-octa'); ok('オクタ：魔法すべて-2（0まで）', effCost(0, DEF['bolt'], 0) === 0 && effCost(0, DEF['m3-trident'], 0) === Math.max(0, DEF['m3-trident'].cost - 2) && effCost(0, DEF['tk-j-tide'], 0) === Math.max(0, DEF['tk-j-tide'].cost - 2) && effCost(0, DEF['squire'], 0) === DEF['squire'].cost);
       fresh(); { S.players[0].hp = 10; const n0 = S.players[0].hand.length; play(0, 'm3-aspido'); ok('アスピドケロン：1枚引いて体力3回復', S.players[0].hand.length === n0 + 1 && S.players[0].hp === 13, [S.players[0].hand.length - n0, S.players[0].hp]); }

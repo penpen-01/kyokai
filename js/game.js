@@ -333,7 +333,7 @@ function pickBest(pi) {
     // 体数・合計コストの上限の中で、盤面が一番強くなる組み合わせを選ぶ（2026-11-27。前は「コストの高い順」で、合計の上限があると体数が減っていた）
     // 価値＝キャラそのもの＋墓地から出たときの効果
     const val = id => { const c = DEF[id]; if (!c) return -99; const u = { id, atk: c.atk || 0, hp: c.hp || 1, maxHp: c.hp || 1, kws: [] };
-      return unitValue(u) + (c.effects || []).filter(e => whenOf(e) === "revived").reduce((a, e) => a + effValue(e), 0) + (P.mod === "rush" ? 0.6 : 0); };
+      return unitValue(u) + (c.effects || []).filter(e => whenOf(e) === "revived").reduce((a, e) => a + effValue(e), 0) + (P.mod === "rush" ? 0.6 : P.mod === "charge" ? 1.5 : 0); };
     let idx = P.ids.map((id, i) => ({ i, v: val(id), c: DEF[id] ? DEF[id].cost : 99 })).sort((a, b) => b.v - a.v).slice(0, 14);
     const max = Math.max(1, P.max || 1);
     let best = [], bv = 0;
@@ -389,6 +389,7 @@ function resolvePick(pi, sel, inline) {
       const u = addUnit(pi, id);
       if (P.mod === "rusty") { u.lostKws = ["ghost"]; u.armorPlus = (u.armorPlus || 0) + 1; }
       if (P.mod === "rush") grant(u, { kw: "rush" });
+      if (P.mod === "charge") { grant(u, { kw: "haste" }); grant(u, { kw: "pierce" }); u.ready = true; }   // 亡者の大行進：速攻と直撃
       log(`${cname(id)}が墓地から現れた！${P.mod === "rusty" ? "（亡霊を失い、装甲1を得た）" : ""}`);
       if (!SIM) fx(unitSel(u.uid), "墓地から", "voidback");
       queueTrig(pi, "revived", u);

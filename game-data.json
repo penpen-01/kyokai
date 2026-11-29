@@ -1,5 +1,5 @@
 {
- "version": 266,
+ "version": 267,
  "updated": "2026-11-27",
  "config": {
   "PLAYER_HP": 20,
@@ -10468,6 +10468,10 @@
    ],
    "effects": [
     {
+     "kind": "mill",
+     "n": 2
+    },
+    {
      "kind": "tokenField",
      "n": 1,
      "when": "revived",
@@ -11472,30 +11476,19 @@
    "name": "亡者の大行進",
    "world": "fan",
    "type": "spell",
-   "cost": 5,
+   "cost": 10,
    "glyph": "幻",
    "limit": 3,
    "rarity": "ur",
    "keywords": [],
    "effects": [
     {
-     "kind": "unit",
-     "n": 1,
-     "act": "grant",
-     "to": "ownAll",
-     "kw": "pierce",
-     "turn": true,
+     "kind": "reviveSel",
+     "n": 3,
+     "cnt": 4,
+     "mod": "charge",
      "cond": "gyGhostGE",
-     "cn": 5
-    },
-    {
-     "kind": "unit",
-     "n": 2,
-     "act": "atk",
-     "to": "ownAll",
-     "turn": true,
-     "cond": "gyGhostGE",
-     "cn": 5
+     "cn": 13
     }
    ],
    "set": "3",
@@ -11512,14 +11505,23 @@
    "glyph": "幻",
    "limit": 3,
    "rarity": "ur",
-   "keywords": [],
+   "keywords": [
+    "ghost"
+   ],
    "effects": [
     {
      "kind": "reviveSel",
-     "n": 10,
+     "n": 6,
      "cnt": 2,
      "total": 7,
      "mod": "rush"
+    },
+    {
+     "kind": "unit",
+     "n": 5,
+     "when": "revived",
+     "act": "dmg",
+     "to": "enemyRand"
     }
    ],
    "set": "3",
@@ -12300,7 +12302,7 @@
    "type": "char",
    "cost": 6,
    "atk": 4,
-   "hp": 5,
+   "hp": 4,
    "glyph": "機",
    "limit": 3,
    "rarity": "ur",
@@ -12312,7 +12314,14 @@
      "kind": "reviveSel",
      "n": 7,
      "cnt": 1,
-     "mod": "rusty"
+     "mod": "rush"
+    },
+    {
+     "kind": "unit",
+     "n": 1,
+     "when": "revived",
+     "act": "silence",
+     "to": "enemyRand"
     }
    ],
    "set": "3",
