@@ -1,0 +1,33 @@
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'); const ROOT = path.resolve(__dirname, '../..');
+(async () => {
+  const b = await chromium.launch(); const p = await b.newPage();
+  await p.route('http://kyokai.local/**', r => { const u = new URL(r.request().url()); const f = path.join(ROOT, decodeURIComponent(u.pathname)); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' }); const e = path.extname(f); r.fulfill({ status: 200, contentType: { '.js': 'application/javascript', '.html': 'text/html', '.json': 'application/json', '.css': 'text/css' }[e] || 'application/octet-stream', body: fs.readFileSync(f) }); });
+  await p.route(/^(?!http:\/\/kyokai\.local)/, r => r.abort());
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://kyokai.local/index.html?draft'); await p.waitForFunction(() => typeof CARDS !== 'undefined' && CARDS.length > 0);
+  const R = await p.evaluate(() => {
+    const out = [], ok = (n, c, i) => out.push((c ? 'OK   ' : 'FAIL ') + n + (i !== undefined ? '  ' + JSON.stringify(i) : ''));
+    const filler = Object.fromEntries(['squire', 'st-recruit', 'pegasus', 'archer', 'st-golem'].map(id => [id, 6]));
+    Account.status = 'ready'; Account.data = Account.fix({ gold: 5 }); Account.data.tut = 1; Account.save = () => {}; Account.saveNow = () => {};
+    const base = () => { startBattle({ kind: 'practice', level: 'normal', mine: { name: 'a', cards: filler }, opp: { name: 'b', cards: filler }, streak: false, practice: true });
+      S.phase = 'play'; S.turn = ME; S.over = false; const me = S.players[ME]; me.maxE = 10; me.e = 10; me.field = []; S.players[OP].field = []; return me; };
+    let me = base(); me.gy = ['tk-funa', 'tk-funa']; me.hand = ['m3-touro']; playCard(ME, 0, {}); if (S.pick) resolvePick(ME, [0]);
+    ok('船幽霊を灯籠で出せる・突進', me.field.length === 1 && me.field[0].id === 'tk-funa' && kw(me.field[0], 'rush'), me.field.map(u => u.id));
+    me = base(); me.gy = Array(12).fill('m3-suihei').concat(['tk-funa']); ok('船幽霊も13体に数える', condOK(ME, DEF['f3-daikoushin'].effects[0], null));
+    me.gy = Array(12).fill('m3-suihei').concat(['bolt']); ok('12体では打てない', !condOK(ME, DEF['f3-daikoushin'].effects[0], null));
+    me = base(); me.gy = Array(10).fill('m3-suihei').concat(['m3-eirei', 'x3-renketsu', 'tk-funa', 'bolt', 'x3-kirai']); const dk = me.deck.length; me.hand = ['f3-daikoushin'];
+    playCard(ME, 0, {}); ok('大行進：選ぶ画面（2コスト以下）', S.pick && S.pick.ids.every(id => DEF[id].cost <= 2), S.pick && S.pick.ids);
+    resolvePick(ME, S.pick.ids.map((_, i) => i).slice(0, 4));
+    ok('4体出た・速攻', me.field.length === 4 && me.field.every(u => u.ready), me.field.map(u => u.id));
+    ok('墓地が空・山札に戻る（トークン以外）', me.gy.length === 0 && me.deck.length === dk + 12, [me.gy.length, me.deck.length - dk]);
+    me = base(); me.gy = ['m3-eirei', 'm3-suihei']; me.hand = ['m3-hotaru']; playCard(ME, 0, {}); if (S.pick) resolvePick(ME, [0, 1]);
+    ok('ホタル：守護', me.field.filter(u => ['m3-eirei','m3-suihei'].includes(u.id)).every(u => kw(u, 'guard')), me.field.map(u => u.id));
+    me = base(); const en = S.players[OP]; ['st-golem', 'st-golem'].forEach(id => { const u = addUnit(OP, id); u.born = 0; }); const hp0 = en.field.reduce((a, u) => a + u.hp, 0);
+    me.hand = ['x3-nautilus']; playCard(ME, 0, {}); ok('ノーチラス：合計8ダメージ', hp0 - en.field.reduce((a, u) => a + Math.max(0, u.hp), 0) === 8 || en.field.length < 2, [hp0, en.field.map(u => u.hp)]);
+    me = base(); me.hand = ['tk-s-kit']; playCard(ME, 0, {}); ok('工具箱：修理パーツ2枚', me.hand.filter(x => x === 'tk-part').length === 2, me.hand);
+    ['f3-daikoushin', 'm3-hotaru', 'm3-touro', 'x3-nautilus', 'tk-s-kit'].forEach(id => ok('文 ' + id, true, cardText(DEF[id])));
+    return out;
+  });
+  R.forEach(x => console.log(x)); if (errs.length) console.log('PAGE ERRORS', [...new Set(errs)].slice(0, 5));
+  await b.close();
+})();

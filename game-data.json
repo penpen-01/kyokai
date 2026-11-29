@@ -1,5 +1,5 @@
 {
- "version": 276,
+ "version": 277,
  "updated": "2026-11-29",
  "config": {
   "PLAYER_HP": 20,
@@ -10575,8 +10575,8 @@
     {
      "kind": "reviveSel",
      "n": 6,
-     "cnt": 2,
-     "total": 6
+     "cnt": 1,
+     "mod": "rush"
     }
    ],
    "set": "3",
@@ -10635,7 +10635,8 @@
     {
      "kind": "reviveSel",
      "n": 3,
-     "cnt": 2
+     "cnt": 2,
+     "mod": "guard"
     }
    ],
    "set": "3",
@@ -11500,11 +11501,12 @@
    "effects": [
     {
      "kind": "reviveSel",
-     "n": 3,
+     "n": 2,
      "cnt": 4,
      "mod": "charge",
      "cond": "gyGhostGE",
-     "cn": 13
+     "cn": 13,
+     "gyDeck": true
     }
    ],
    "set": "3",
@@ -12819,9 +12821,10 @@
    "effects": [
     {
      "kind": "unit",
-     "n": 3,
+     "n": 2,
      "act": "dmg",
-     "to": "enemyAll"
+     "to": "enemyRand",
+     "rep": 4
     }
    ],
    "set": "3",
@@ -13371,10 +13374,9 @@
    "keywords": [],
    "effects": [
     {
-     "kind": "unit",
-     "n": 3,
-     "act": "hp",
-     "to": "ownRand"
+     "kind": "tokenHand",
+     "n": 2,
+     "card": "tk-part"
     }
    ],
    "token": true,

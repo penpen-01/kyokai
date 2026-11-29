@@ -400,11 +400,13 @@ function resolvePick(pi, sel, inline) {
       const u = addUnit(pi, id);
       if (P.mod === "rusty") { u.lostKws = ["ghost"]; u.armorPlus = (u.armorPlus || 0) + 1; }
       if (P.mod === "rush") grant(u, { kw: "rush" });
+      if (P.mod === "guard") grant(u, { kw: "guard" });   // 送り火の巫女ホタル（11-29）
       if (P.mod === "charge") { grant(u, { kw: "haste" }); grant(u, { kw: "pierce" }); u.ready = true; }   // 亡者の大行進：速攻と直撃
       log(`${cname(id)}が墓地から現れた！${P.mod === "rusty" ? "（亡霊を失い、装甲1を得た）" : ""}`);
       if (!SIM) fx(unitSel(u.uid), "墓地から", "voidback");
       queueTrig(pi, "revived", u);
     });
+    if (P.gyDeck) gyToDeck(pi);   // 出したあと、墓地を全部山札へ（亡者の大行進）
   } else if (P.kind === "gyBack") {
     const en = S.players[opp(pi)], take = sel.map(i => P.ids[i]).filter(Boolean);
     take.forEach(id => { const k = (en.gy || []).lastIndexOf(id); if (k >= 0) en.gy.splice(k, 1); const g = (en.grave || []).lastIndexOf(id); if (g >= 0) en.grave.splice(g, 1); if ((en.used || []).includes(id)) en.used.splice(en.used.lastIndexOf(id), 1);
@@ -924,7 +926,7 @@ function condOK(pi, e, self) {
     case "milledGhost": return (S.milled || []).some(isGhostCard);
     case "killedNow": return (S.killNow || 0) > 0;
     case "tribeGE": return p.field.filter(u => u.hp > 0 && DEF[u.id] && DEF[u.id].tribe === e.ctribe).length >= e.cn;
-    case "gyGhostGE": return (p.gy || p.grave || []).filter(id => DEF[id] && DEF[id].type === "char" && !DEF[id].token && isGhostCard(id)).length >= e.cn;
+    case "gyGhostGE": return gyChars(p).filter(isGhostCard).length >= e.cn;
     case "ghostArmy": return p.field.length > 0 && p.field.every(u => kw(u, "ghost")) && gyChars(p).length >= e.cn;
   }
   return true;
@@ -1094,7 +1096,13 @@ function spendGears(p, n) {
 function gyAdd(p, id) { (p.gy || (p.gy = [])).push(id); p.lastG = id; }
 function gyDel(p, id) { if (!p.gy) return; const i = p.gy.lastIndexOf(id); if (i >= 0) p.gy.splice(i, 1); }
 /* 墓地から取り出す（復活・山札に戻す）。倒されたキャラも捨てたキャラも対象（オーナー 11-20）。p.grave にあれば一緒に消す */
-function gyChars(p) { return (p.gy || p.grave || []).filter(id => DEF[id] && DEF[id].type === "char" && !DEF[id].token); }
+function gyChars(p) { return (p.gy || p.grave || []).filter(id => DEF[id] && DEF[id].type === "char" && (!DEF[id].token || isGhostCard(id))); }   // 亡霊のトークン（船幽霊）は亡霊として数え、復活でも出せる（11-29）
+/* 自分の墓地のカードを全部山札に戻して切り直す（トークンは消える。亡者の大行進 11-29） */
+function gyToDeck(pi) {
+  const me = S.players[pi], ids = (me.gy || []).filter(id => DEF[id] && !DEF[id].token);
+  me.deck.push(...ids); me.deck = shuffle(me.deck); me.gy = []; me.grave = []; me.used = [];
+  log(`${pname(pi)}の墓地のカード${ids.length}枚が山札に戻った。`);
+}
 function gyTake(p, id) { gyDel(p, id); const g = p.grave || []; const i = g.lastIndexOf(id); if (i >= 0) g.splice(i, 1); }
 /* 手札をランダムに1枚捨てる。重なった歯車に当たったら、歯車を1枚だけ失う */
 function discardRandom(q, pi) {
@@ -1348,10 +1356,10 @@ function effect(pi, e, targets, self) {
     }
     case "reviveSel": {
       const ids = reviveCands(pi, e), free = CONFIG.FIELD_MAX - me.field.length - voidOf(me).length;
-      if (!ids.length) { log(`墓地に出せる${e.any ? "キャラ" : "亡霊"}がいなかった。`); break; }
-      if (free <= 0) { log("場に空いている場所がなく、出せなかった。"); break; }
+      if (!ids.length) { log(`墓地に出せる${e.any ? "キャラ" : "亡霊"}がいなかった。`); if (e.gyDeck) gyToDeck(pi); break; }
+      if (free <= 0) { log("場に空いている場所がなく、出せなかった。"); if (e.gyDeck) gyToDeck(pi); break; }
       if (S.pick) break;
-      S.pick = { pi, kind: "revive", ids, max: Math.min(e.cnt || 1, free), total: e.total || 0, mod: e.mod || "", any: !!e.any };
+      S.pick = { pi, kind: "revive", ids, max: Math.min(e.cnt || 1, free), total: e.total || 0, mod: e.mod || "", any: !!e.any, ...(e.gyDeck ? { gyDeck: true } : {}) };
       if (SIM || digAuto(pi)) resolvePick(pi, pickBest(pi), true);
       else log(`${pname(pi)}は墓地から出すキャラを選んでいる。`);
       break;
