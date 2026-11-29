@@ -375,7 +375,10 @@ function resolvePick(pi, sel, inline) {
         u.frozen = true; u.ready = false; u.noThaw = true;   // 次の自分のターンも攻撃できない（非常電源などでも解除できない）
         log(`${cname(id)}がコストを払わずに現れた！（次の自分のターンの終わりまで攻撃できない）`);
         if (!SIM) { fx("cutin", id, "cutin" + pi); fx(unitSel(u.uid), id, "land"); }
-        runEffects(pi, DEF[id], autoTargets(pi, u), u);
+        // 登場時の効果の対象：人が出したときは選ぶ（2026-11-29 オーナー：召喚歌でケートスを出したとき選べなかった）。CPU・試算は自動
+        const roles = cheatRoles(pi, DEF[id]);
+        if (roles.length && !SIM && !digAuto(pi)) { S.cheatT = { pi, uid: u.uid, id, roles, t: {} }; log(`${pname(pi)}は${cname(id)}の対象を選んでいる。`); }
+        else runEffects(pi, DEF[id], autoTargets(pi, u), u);
       }
     }
   }
@@ -480,6 +483,37 @@ const PushPick = {
   toggle(uid) { this.sel = this.sel === uid ? null : uid; Sound.play("tap"); this.paint(); },
   go() { if (this.sel == null || !this.role()) return; const uid = this.sel; this.sel = null; pickTarget(uid); }
 };
+/* 召喚歌で出したキャラの登場時効果の対象を選ぶ画面 */
+const CheatPick = {
+  el: null, sel: null, key: "",
+  after() {
+    const C = S && !S.over && S.cheatT && S.cheatT.pi === ME ? S.cheatT : null;
+    if (!C) { if (this.el) { this.el.remove(); this.el = null; } this.sel = null; this.key = ""; return; }
+    const role = C.roles.find(r => C.t[r] == null), key = `${S.gid}|${C.uid}|${role}`;
+    if (key !== this.key) { this.sel = null; this.key = key; }
+    if (!this.el) { this.el = document.createElement("div"); this.el.className = "mullp digp pickp pushp in"; document.body.appendChild(this.el); }
+    this.paint();
+  },
+  paint() {
+    const C = S.cheatT; if (!C || !this.el) return;
+    const d = DEF[C.id], role = C.roles.find(r => C.t[r] == null); if (!role) return;
+    const opts = targetOpts(ME, role, d).filter(v => !(role === "enemy2" && v === C.t.enemy));
+    const units = opts.map(v => v === "face" ? null : findUnit(v)).filter(Boolean);
+    const what = isEnemyRole(role) ? "相手キャラ" : role === "any" ? "キャラ" : "自分のキャラ";
+    this.el.innerHTML = `<div class="mullp-in">
+      <div class="pg-title sm"><b>${esc(d.name)}の対象</b></div>
+      <p class="pick-sub">${esc(`登場時の効果の対象にする${what}を選んでください。`)}</p>
+      <div class="dig-row pick-row">${units.map(u => `<div class="dig-c ${this.sel === u.uid ? "on" : ""}"><button type="button" class="dig-card" data-act="cheatT" data-uid="${u.uid}" aria-pressed="${this.sel === u.uid}" aria-label="${esc(DEF[u.id] ? DEF[u.id].name : "")}">${DEF[u.id] ? cardHTML(DEF[u.id], { static: true }) : ""}<span class="pick-st">${u.atk}/${u.hp}</span></button>
+        <button type="button" class="cdlink pick-info" data-tk="${esc(u.id)}">効果を見る</button></div>`).join("")}</div>
+      <div class="pick-go">
+        <button type="button" class="btn primary" data-act="cheatGo" ${this.sel == null ? "disabled" : ""}>${this.sel == null ? "対象を選んでください" : "これに決める"}</button>
+        ${opts.includes("face") ? `<button type="button" class="btn" data-act="cheatFace">相手プレイヤーに</button>` : ""}
+        <button type="button" class="btn" data-act="cheatAuto">おまかせ（ランダム）</button>
+      </div></div>`;
+  },
+  toggle(uid) { this.sel = this.sel === uid ? null : uid; Sound.play("tap"); this.paint(); },
+  go() { if (this.sel == null) return; const v = this.sel; this.sel = null; doCheatT(v); }
+};
 function doPick() {
   if (!S || !S.pick || S.pick.pi !== ME) return;
   const sel = [...Pick.sel];
@@ -515,6 +549,7 @@ function stripAura(u) {
 function endTurn(pi) {
   if (S.over || S.phase !== "play" || S.turn !== pi) return;
   if (S.dig && S.dig.pi === pi) resolveDig(pi, digBest(pi, S.dig.ids));   // 時間切れなど：選ばずに終わったら、自動で選ぶ
+  if (S.cheatT && S.cheatT.pi === pi) resolveCheatT(pi, "auto");
   if (S.pick && S.pick.pi === pi) resolvePick(pi, S.pick.kind === "revive" ? pickBest(pi) : [], true);
   if (pi === ME) ui = { sel: null, mode: null };
   S.players[pi].discountT = 0;   // 「このターンだけ」のコスト低下は持ち越さない
@@ -1500,6 +1535,26 @@ function trigUnits(pi, when, except, extra) {
   S.players[pi].field.forEach(u => { if (u !== except) queueTrig(pi, when, u, extra); });
 }
 /* 登場時以外の効果の対象：ランダムに選ぶ（倒れかけのキャラは選ばない） */
+/* 召喚歌で出したキャラの登場時効果のうち、対象を選ぶもの */
+function cheatRoles(pi, d) { return cardTargetRoles(d).filter(r => r !== "sacrifice" && targetOpts(pi, r, d).length > (r === "enemy2" ? 1 : 0)); }
+/* 召喚歌で出したキャラの対象を1つ選ぶ（"auto"＝おまかせ）。全部そろったら登場時効果を発動する */
+function resolveCheatT(pi, pickV) {
+  const C = S.cheatT; if (!C || C.pi !== pi) return false;
+  const d = DEF[C.id], role = C.roles.find(r => C.t[r] == null);
+  if (pickV === "auto") { const a = autoTargets(pi, null); C.roles.forEach(r => { if (C.t[r] == null) C.t[r] = r === "enemy2" ? undefined : a[r]; }); }
+  else { if (!role || !targetOpts(pi, role, d).includes(pickV) || (role === "enemy2" && pickV === C.t.enemy)) return false; C.t[role] = pickV; }
+  if (C.roles.some(r => C.t[r] == null) && pickV !== "auto") { if (!SIM) render(); return true; }
+  S.cheatT = null;
+  const u = S.players[pi].field.find(x => x.uid === C.uid);
+  if (u) runEffects(pi, d, C.t, u);
+  cleanup(); if (!checkWin() && !SIM) render();
+  return true;
+}
+function doCheatT(v) {
+  if (!S || !S.cheatT || S.cheatT.pi !== ME) return;
+  if (MODE === "online" && Online.role === "guest") return Online.send({ t: "cheatT", v });
+  resolveCheatT(ME, v);
+}
 function autoTargets(pi, self) {
   const pick = a => a.length ? a[Math.floor(Math.random() * a.length)] : undefined;
   const ens = S.players[opp(pi)].field.filter(x => x.hp > 0 && canRandom(x)).map(x => x.uid);
@@ -1949,7 +2004,7 @@ async function cpuTurn() {
 
 /* ---------- 自分の操作（CPU戦・ホストはその場で処理、ゲストはホストに送る） ---------- */
 function canAct() {
-  return S && !S.over && S.phase === "play" && S.turn === ME && !busy && !S.dig && !S.pick && !(typeof Online !== "undefined" && Online.blocked());
+  return S && !S.over && S.phase === "play" && S.turn === ME && !busy && !S.dig && !S.pick && !S.cheatT && !(typeof Online !== "undefined" && Online.blocked());
 }
 function doPlay(idx, targets, gear) {
   if (!canAct()) return;
@@ -2200,7 +2255,7 @@ function render() {
     ${pbarHTML(ME)}
     ${typeof Online !== "undefined" && MODE === "online" ? Online.bannerHTML() : ""}`;
   // 前と同じ画面なら作り直さない（作り直しはスマホでは重い）
-  if (html === lastBoardHTML && app.querySelector(".pbar") && !app.querySelector('[style*="visibility: hidden"]')) { renderSheet(); Mull.after(); Dig.after(); Pick.after(); PushPick.after(); return; }
+  if (html === lastBoardHTML && app.querySelector(".pbar") && !app.querySelector('[style*="visibility: hidden"]')) { renderSheet(); Mull.after(); Dig.after(); Pick.after(); PushPick.after(); CheatPick.after(); return; }
   lastBoardHTML = html;
   app.innerHTML = html;
   if (oldImgs.size) app.querySelectorAll("img").forEach(im => { const l = oldImgs.get(im.getAttribute("src")); if (l && l.length) { const o = l.pop(); o.className = im.className; im.replaceWith(o); } });
@@ -2211,6 +2266,7 @@ function render() {
   Dig.after();
   Pick.after();
   PushPick.after();
+  CheatPick.after();
 }
 
 /* ---------- 対戦前の画面（じゃんけん・先攻後攻・マリガン） ---------- */
@@ -3815,6 +3871,10 @@ function handleAct(act, el) {
     case "pickGo": doPick(); break;
     case "pushT": PushPick.toggle(+el.dataset.uid); break;
     case "pushGo": PushPick.go(); break;
+    case "cheatT": CheatPick.toggle(+el.dataset.uid); break;
+    case "cheatGo": CheatPick.go(); break;
+    case "cheatFace": doCheatT("face"); break;
+    case "cheatAuto": doCheatT("auto"); break;
     case "play": case "playGear": {
       if (!ui.sel || ui.sel.kind !== "hand" || !canAct()) return;
       const idx = ui.sel.idx;
