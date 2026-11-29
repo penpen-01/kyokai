@@ -1,5 +1,5 @@
 {
- "version": 267,
+ "version": 268,
  "updated": "2026-11-27",
  "config": {
   "PLAYER_HP": 20,
@@ -10740,9 +10740,9 @@
    "name": "セイレーン",
    "world": "myth",
    "type": "char",
-   "cost": 3,
+   "cost": 2,
    "atk": 1,
-   "hp": 3,
+   "hp": 2,
    "glyph": "神",
    "limit": 3,
    "rarity": "rare",
@@ -10830,7 +10830,7 @@
    "name": "深淵の召喚歌",
    "world": "myth",
    "type": "spell",
-   "cost": 4,
+   "cost": 3,
    "glyph": "神",
    "limit": 3,
    "rarity": "ur",
@@ -10847,7 +10847,10 @@
     "n": 3
    },
    "set": "3",
-   "art": "art/m3-shoukan-f0d11bb6fb.webp"
+   "art": "art/m3-shoukan-f0d11bb6fb.webp",
+   "req": {
+    "maxE": 3
+   }
   },
   {
    "id": "m3-scarlet",
@@ -10882,8 +10885,7 @@
    "limit": 3,
    "rarity": "ur",
    "keywords": [
-    "guard",
-    "noattack"
+    "guard"
    ],
    "effects": [
     {
@@ -11239,7 +11241,7 @@
     },
     {
      "kind": "unit",
-     "n": 4,
+     "n": 5,
      "act": "dmg",
      "to": "enemyAll",
      "cond": "tribeGE",

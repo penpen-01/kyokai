@@ -384,7 +384,7 @@ const CONDS = {
 /* 歯車：手札で重なるカード（何枚あっても手札1枠。枚数は p.gears）。これだけでは使えず、「歯車を使う」カードの材料になる */
 const GEAR_ID = "tk-gear";
 /* 使える条件の文 */
-const reqText = r => r.tribe === "jelly" && r.n === 1 && !r.world ? "クラゲ魔法：自分の場に【クラゲ】のキャラがいないときは、使っても何も起きない" : `使える条件：自分の場に${r.world ? WORLDS[r.world] + "の" : ""}${r.tribe && TRIBES[r.tribe] ? `【${TRIBES[r.tribe]}】の` : ""}キャラが${r.n}体以上いる${r.orEmpty ? "か、自分の場にキャラが1体もいない" : ""}とき`;
+const reqText = r => r.maxE && !r.n ? `使える条件：自分のエナジーの最大値が${r.maxE}以上` : r.tribe === "jelly" && r.n === 1 && !r.world ? "クラゲ魔法：自分の場に【クラゲ】のキャラがいないときは、使っても何も起きない" : `使える条件：自分の場に${r.world ? WORLDS[r.world] + "の" : ""}${r.tribe && TRIBES[r.tribe] ? `【${TRIBES[r.tribe]}】の` : ""}キャラが${r.n}体以上いる${r.orEmpty ? "か、自分の場にキャラが1体もいない" : ""}とき`;
 /* 場にいる間ずっと働く力（第3弾。card.aura）。
    kind：stat（ほかの味方を強くする。world／tribe で絞る・atk／hp）、self（墓地の亡霊の数だけ自分の攻撃力が上がる）、cost（クラゲ魔法のコストを下げる） */
 function auraText(a) {
@@ -1007,7 +1007,8 @@ function normalizeData(data) {
     ...(normSet(c.set) ? { set: normSet(c.set) } : {}),   // 弾（なし＝第1弾）
     // 手札で小さくなる：手札にある間、自分が（世界・種類の）カードを使うたびにコストが n 下がる
     // 妖気：このターン、（世界・種類の）カードを使うたびに、手札のこのカードが1ずつ強くなる。stat＝攻撃力と体力、dmg＝効果のダメージ、num＝そのほかの効果の数
-    ...(c.req && +c.req.n > 0 ? { req: { n: Math.min(5, Math.round(+c.req.n)), ...(WORLDS[c.req.world] ? { world: c.req.world } : {}), ...(TRIBES[c.req.tribe] ? { tribe: c.req.tribe } : {}), ...(c.req.orEmpty ? { orEmpty: true } : {}) } } : {}),
+    ...(c.req && +c.req.n > 0 ? { req: { n: Math.min(5, Math.round(+c.req.n)), ...(WORLDS[c.req.world] ? { world: c.req.world } : {}), ...(TRIBES[c.req.tribe] ? { tribe: c.req.tribe } : {}), ...(c.req.orEmpty ? { orEmpty: true } : {}), ...(+c.req.maxE > 0 ? { maxE: Math.min(10, Math.round(+c.req.maxE)) } : {}) } } : {}),
+    ...(c.req && !(+c.req.n > 0) && +c.req.maxE > 0 ? { req: { maxE: Math.min(10, Math.round(+c.req.maxE)) } } : {}),   // エナジーの最大値だけの条件（召喚歌）
     // 第3弾：種族・場にいる間の力・揺らぎ（中身のトークン）
     ...(TRIBES[c.tribe] ? { tribe: c.tribe } : {}),
     ...(c.aura && ["stat", "self", "cost"].includes(c.aura.kind) ? { aura: { kind: c.aura.kind, ...(WORLDS[c.aura.world] ? { world: c.aura.world } : {}), ...(TRIBES[c.aura.tribe] ? { tribe: c.aura.tribe } : {}), ...(c.aura.spell ? { spell: true } : {}),

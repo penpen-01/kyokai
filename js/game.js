@@ -704,6 +704,8 @@ function neededRoles(pi, d) {
 
 /* 使える条件（card.req）：自分の場に（世界の）キャラが N 体以上、または（orEmpty）自分の場が空 */
 function reqOK(pi, r) {
+  if (r.maxE && S.players[pi].maxE < r.maxE) return false;   // エナジーの最大値が N 以上（過充電などで一時的に増えた分は数えない。召喚歌）
+  if (r.maxE && !r.n) return true;
   const f = S.players[pi].field;
   const n = f.filter(u => (!r.world || (DEF[u.id] && DEF[u.id].world === r.world)) && (!r.tribe || (DEF[u.id] && DEF[u.id].tribe === r.tribe))).length;
   return n >= (r.n || 0) || (r.orEmpty && f.length === 0);

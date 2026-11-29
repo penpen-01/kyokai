@@ -141,6 +141,10 @@ const { chromium } = require('playwright');
         ok('大行進：墓地の亡霊12体では使えない', !canPlay(0, i).ok); S.players[0].gy.push('f3-suifucho'); ok('大行進：13体で使える', canPlay(0, i).ok); playCard(0, i, {}); cleanup();
         const f = S.players[0].field; ok('大行進：コスト3以下を4体まで、速攻と直撃', f.length === 4 && f.every(u => DEF[u.id].cost <= 3 && kw(u, 'haste') && kw(u, 'pierce') && u.ready), f.map(u => [u.id, u.ready])); }
       fresh(); put(0, 'x3-dock'); S.players[0].gy = ['m3-suihei']; endTurn(0); endTurn(1); ok('幽霊ドック：コスト3以下を出す', S.players[0].field.some(u => u.id === 'm3-suihei'));
+      // 14j. 召喚歌：エナジーの最大値が3以上のときだけ（過充電などで一時的に増えた分は数えない）
+      fresh(); { const me = S.players[0]; me.maxE = 2; me.e = 2; me.hand = ['m3-leviathan']; const i = hand(0, 'm3-shoukan');
+        ok('召喚歌：最大値2では使えない', !canPlay(0, i).ok, canPlay(0, i).reason); me.e = 5; ok('召喚歌：一時的にエナジーが5でも、最大値2なら使えない', !canPlay(0, i).ok);
+        me.maxE = 3; me.e = 3; ok('召喚歌：最大値3で使える', canPlay(0, i).ok); ok('召喚歌：文', cardText(DEF['m3-shoukan']).includes('エナジーの最大値が3以上'), cardText(DEF['m3-shoukan'])); }
       // 15. 天秤
       fresh(); put(0, 'squire'); put(0, 'x-gigas'); put(1, 'garm'); put(1, 'squire'); play(0, 'm3-tenbin');
       ok('天秤：両方の一番高いキャラ', !S.players[0].field.some(u => u.id === 'x-gigas') && !S.players[1].field.some(u => u.id === 'garm'));
