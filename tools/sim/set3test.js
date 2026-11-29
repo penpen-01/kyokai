@@ -124,6 +124,11 @@ const { chromium } = require('playwright');
         ok('召喚歌：非常電源で解除できない', lv && lv.frozen && !lv.ready); endTurn(0); endTurn(1); ok('召喚歌：次の自分のターンも攻撃できない', lv && !lv.ready); endTurn(0); endTurn(1); ok('召喚歌：その次のターンから攻撃できる', lv && lv.ready && !lv.noThaw); }
       // 14g. シーサーペント：自分のターンの始めに攻撃力+2
       fresh(); { const sp = put(0, 'm3-serpent'); const a0 = sp.atk; endTurn(0); endTurn(1); ok('シーサーペント：ターンの始めに攻撃力+2', sp.atk === a0 + 2, sp.atk); ok('シーサーペント：文', cardText(DEF['m3-serpent']).includes('攻撃力を+2'), cardText(DEF['m3-serpent'])); }
+      // 14h. 沈黙耐性：静寂の夜でもリヴァイアサンは守護・能力を失わない。ほかのキャラは沈黙する。眠りの魔女の目覚めは今までどおり
+      fresh(); { const lv = put(1, 'm3-leviathan'), sq = put(1, 'squire'); play(0, 'f2-silentnight');
+        ok('沈黙耐性：リヴァイアサンは沈黙しない（守護のまま）', !lv.silenced && kw(lv, 'guard'), [lv.silenced, kw(lv, 'guard')]); ok('沈黙耐性：ほかのキャラは沈黙する', sq.silenced);
+        ok('沈黙耐性：文', cardText(DEF['m3-leviathan']).includes('沈黙耐性'), cardText(DEF['m3-leviathan'])); }
+      fresh(); { const w = put(0, 'f2-icequeen'); w.wakeIn = 1; endTurn(0); endTurn(1); ok('眠りの魔女：目覚めは今までどおり', w.silenced && !kw(w, 'noattack') && w.ready, [w.silenced, w.ready]); }
       // 15. 天秤
       fresh(); put(0, 'squire'); put(0, 'x-gigas'); put(1, 'garm'); put(1, 'squire'); play(0, 'm3-tenbin');
       ok('天秤：両方の一番高いキャラ', !S.players[0].field.some(u => u.id === 'x-gigas') && !S.players[1].field.some(u => u.id === 'garm'));

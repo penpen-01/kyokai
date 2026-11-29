@@ -252,7 +252,7 @@ function startTurn(pi, skipDraw) {
   p.field.forEach(u => { u.swings = 0; u.thawed = false; if (u.frozen) { u.ready = false; u.frozen = false; u.thawed = true; } else u.ready = !kw(u, "noattack"); });
   // 特殊勝利：場にいるまま、自分のターンの始めを決めた回数むかえると勝ち
   for (const u of p.field) {
-    if (u.wakeIn != null && !u.silenced) { u.wakeIn--; if (u.wakeIn <= 0) { u.wakeIn = null; (DEF[u.id].effects || []).filter(e => whenOf(e) === "wake").forEach(e => effect(pi, e, {}, u)); silenceUnit(u); if (!u.thawed) u.ready = true; log(`${cname(u.id)}が目覚めた（沈黙して不動が解けた）。このターンから攻撃できる。`); } else fx(unitSel(u.uid), `目覚めまで${u.wakeIn}`, "trig"); }
+    if (u.wakeIn != null && !u.silenced) { u.wakeIn--; if (u.wakeIn <= 0) { u.wakeIn = null; (DEF[u.id].effects || []).filter(e => whenOf(e) === "wake").forEach(e => effect(pi, e, {}, u)); silenceUnit(u, true); if (!u.thawed) u.ready = true; log(`${cname(u.id)}が目覚めた（沈黙して不動が解けた）。このターンから攻撃できる。`); } else fx(unitSel(u.uid), `目覚めまで${u.wakeIn}`, "trig"); }
     if (u.winIn == null || u.silenced) continue;
     u.winIn--;
     if (u.winIn <= 0) { log(`${cname(u.id)}の力で、${pname(pi)}の勝利！`); S.specialWin = pi; break; }
@@ -1429,7 +1429,9 @@ function bounce(pi, u, to) {
   }
 }
 /* 沈黙：効果と能力をすべて失う（上がった攻撃力・体力はそのまま） */
-function silenceUnit(u) {
+function silenceUnit(u, force) {
+  // 沈黙耐性：沈黙を受けない（目覚めの自分への沈黙だけは別。force）
+  if (!force && kw(u, "silenceproof")) { log(`${cname(u.id)}は沈黙耐性で沈黙しなかった。`); fx(unitSel(u.uid), "沈黙耐性", "heal"); return; }
   u.winIn = null;
   const wasStill = kw(u, "noattack");
   u.silenced = true; u.kws = []; u.armorPlus = 0;
@@ -1781,6 +1783,7 @@ function unitValue(u) {
   if (kw(u, "doom")) v -= (u.atk + u.hp) * (u.doomArmed ? 0.6 : 0.3);
   if (kw(u, "steadfast")) v += 0.8;
   if (kw(u, "unbreakable")) v += 1.5;
+  if (kw(u, "silenceproof")) v += 1;
   if (kw(u, "reef")) v += 1;
   if (kw(u, "calm")) v += 1.5;
   if (kw(u, "dive") && (u.dives || 0) < DIVE_MAX) v += 2 + u.atk * 0.3;

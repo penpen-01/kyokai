@@ -1,5 +1,5 @@
 {
- "version": 263,
+ "version": 264,
  "updated": "2026-11-27",
  "config": {
   "PLAYER_HP": 20,
@@ -10924,7 +10924,7 @@
    "rarity": "legend",
    "keywords": [
     "guard",
-    "elusive"
+    "silenceproof"
    ],
    "effects": [
     {

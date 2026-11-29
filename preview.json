@@ -230,6 +230,35 @@
    "art": "art/f2-bakefox-a4e371c8ad.webp"
   },
   {
+   "id": "f2-icequeen",
+   "name": "眠りの魔女",
+   "world": "fan",
+   "type": "char",
+   "cost": 5,
+   "atk": 9,
+   "hp": 6,
+   "glyph": "幻",
+   "limit": 3,
+   "rarity": "rare",
+   "keywords": [
+    "noattack"
+   ],
+   "effects": [
+    {
+     "kind": "unit",
+     "n": 1,
+     "act": "freeze",
+     "to": "enemy1"
+    },
+    {
+     "kind": "wakeTimer",
+     "n": 5
+    }
+   ],
+   "set": "2-3",
+   "art": "art/f2-icequeen-bea0b46f11.webp"
+  },
+  {
    "id": "f2-tamamo",
    "name": "白面九尾タマモ",
    "world": "fan",

@@ -38,6 +38,7 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
     fresh(); S.players[0].hp = 2; i = hand(0, 'f-horn'); ok('角笛：体力2以下なら使えない', !canPlay(0, i).ok);
     // 再起動：同じ枚数
     fresh(); ['squire', 'pegasus', 'archer'].forEach(id => hand(0, id)); i = hand(0, 'x-reboot'); playCard(0, i, {}); ok('再起動：入れ替えて同じ枚数', S.players[0].hand.length === 3, S.players[0].hand.length);
+    ok('眠りの魔女：9/6', DEF['f2-icequeen'].atk === 9 && DEF['f2-icequeen'].hp === 6);
     ok('押し出しが有効', pushOn());
     return R;
   });

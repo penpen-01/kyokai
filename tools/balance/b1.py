@@ -41,6 +41,8 @@ def main():
     # 化け狐：化け葉を持ってくるのは「詠唱1（このカードより先に1枚使っていれば）」のときだけ。狐火はいつも
     for e in C['f2-bakefox']['effects']:
         if e.get('kind') == 'tokenHand' and e.get('card') == 'tk-leaf' and e.get('cond') != 'playedGE': e['cond'] = 'playedGE'; e['cn'] = 1; log.append('化け狐：化け葉は詠唱1のときだけ')
+    # 眠りの魔女：10/10 → 9/6（2体で20点にぎりぎり届かない・寝ている間に倒せる。ギミックは残す。11-27）
+    setv('f2-icequeen', 'atk', 9); setv('f2-icequeen', 'hp', 6)
     if PREVIEW:
         changed = [c for cid, c in C.items() if json.dumps(c, ensure_ascii=False, sort_keys=True) != orig[cid]]
         open('preview.json', 'w', encoding='utf-8').write(json.dumps({'label': '第1回の調整', 'cards': changed}, ensure_ascii=False, indent=1) + '\n')
