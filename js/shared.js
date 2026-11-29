@@ -61,25 +61,25 @@ const gateCapOf = p => ({ legend: 1, ur: 2, sr: 6, ...((p && p.gateCap) || {}) }
 
 /* キャラクターの能力（キーワード） */
 const KEYWORDS = {
-  haste:   { label: "速攻", short: "速", text: "場に出したターンから攻撃できる（効果で複製したキャラは除く）。" },
-  rush:    { label: "突進", short: "突", text: "場に出したターンから、相手のキャラにだけ攻撃できる（相手プレイヤーへの攻撃は次のターンから）。" },
-  pierce:  { label: "直撃", short: "直", text: "相手の守護を無視して、好きな相手キャラや相手プレイヤーを攻撃できる。" },
-  trample: { label: "貫通", short: "貫", text: "キャラを攻撃して倒したとき、余ったダメージを相手プレイヤーに与える。" },
-  guard:   { label: "守護", short: "守", text: "このキャラがいる間、相手は守護を持つキャラしか攻撃できない。" },
-  stealth: { label: "隠密", short: "隠", text: "このキャラが攻撃するまで、相手はこのキャラを攻撃することも、効果の対象に選ぶこともできない（ランダムや全体への効果は受ける。隠密の守護は相手の攻撃をさえぎらない）。" },
-  twice:   { label: "2回攻撃", short: "二", text: "1ターンに2回攻撃できる。" },
-  shield:  { label: "聖盾", short: "盾", text: "最初に受けるダメージを1回だけ0にする（破壊の効果は防げない）。" },
-  poison:  { label: "毒", short: "毒", text: "攻撃や反撃でダメージを与えたキャラを破壊する。" },
-  lifesteal:{ label: "吸収", short: "吸", text: "自分から攻撃してキャラにダメージを与えたとき、その分（相手の残りの体力まで）自分の体力を回復する。反撃やプレイヤーへの攻撃では回復しない。" },
-  elusive: { label: "呪文耐性", short: "耐", text: "相手の魔法や効果で対象に選ばれない（ランダムな1体や全体への効果は受ける）。" },
-  noattack:{ label: "不動", short: "不", text: "攻撃できない。" },
-  regen:   { label: "再生", short: "再", text: "自分のターンの終わりに、体力が最大まで回復する。" },
-  doom:    { label: "死の宣告", short: "死", text: "場に出した次の自分のターンの終わりに破壊される。" },
+  haste:   { label: "速攻", short: "速", fam: "atk", text: "場に出したターンから攻撃できる（効果で複製したキャラは除く）。" },
+  rush:    { label: "突進", short: "突", fam: "atk", text: "場に出したターンから、相手のキャラにだけ攻撃できる（相手プレイヤーへの攻撃は次のターンから）。" },
+  pierce:  { label: "直撃", short: "直", fam: "atk", text: "相手の守護を無視して、好きな相手キャラや相手プレイヤーを攻撃できる。" },
+  trample: { label: "貫通", short: "貫", fam: "atk", text: "キャラを攻撃して倒したとき、余ったダメージを相手プレイヤーに与える。" },
+  guard:   { label: "守護", short: "守", fam: "grd", text: "このキャラがいる間、相手は守護を持つキャラしか攻撃できない。" },
+  stealth: { label: "隠密", short: "隠", fam: "spc", text: "このキャラが攻撃するまで、相手はこのキャラを攻撃することも、効果の対象に選ぶこともできない（ランダムや全体への効果は受ける。隠密の守護は相手の攻撃をさえぎらない）。" },
+  twice:   { label: "2回攻撃", short: "二", fam: "atk", text: "1ターンに2回攻撃できる。" },
+  shield:  { label: "聖盾", short: "盾", fam: "grd", text: "最初に受けるダメージを1回だけ0にする（破壊の効果は防げない）。" },
+  poison:  { label: "毒", short: "毒", fam: "spc", text: "攻撃や反撃でダメージを与えたキャラを破壊する。" },
+  lifesteal:{ label: "吸収", short: "吸", fam: "spc", text: "自分から攻撃してキャラにダメージを与えたとき、その分（相手の残りの体力まで）自分の体力を回復する。反撃やプレイヤーへの攻撃では回復しない。" },
+  elusive: { label: "呪文耐性", short: "耐", fam: "res", sub: "呪", text: "相手の魔法や効果で対象に選ばれない（ランダムな1体や全体への効果は受ける）。" },
+  noattack:{ label: "不動", short: "不", fam: "bad", text: "攻撃できない。" },
+  regen:   { label: "再生", short: "再", fam: "spc", text: "自分のターンの終わりに、体力が最大まで回復する。" },
+  doom:    { label: "死の宣告", short: "死", fam: "bad", text: "場に出した次の自分のターンの終わりに破壊される。" },
   // 第3弾（2026-11-24）
-  ghost:   { label: "亡霊", short: "霊", text: "攻撃したあと、破壊される。墓地の亡霊は「墓地から選んで出す」効果で呼び戻せる。" },
-  steadfast:{ label: "不屈", short: "屈", text: "攻撃力・体力を下げる効果と、行動不能（攻撃できなくする効果）を受けない（沈黙は受ける）。" },
-  unbreakable:{ label: "不壊", short: "壊", text: "効果で破壊されない（ダメージで体力が0になると倒れる）。" },
-  silenceproof:{ label: "沈黙耐性", short: "黙", text: "沈黙を受けない（能力や効果を失わない）。" },   // 2026-11-27：沈黙で守護を消して殴る1ターンキルへの対策（リヴァイアサンなど）
+  ghost:   { label: "亡霊", short: "霊", fam: "spc", text: "攻撃したあと、破壊される。墓地の亡霊は「墓地から選んで出す」効果で呼び戻せる。" },
+  steadfast:{ label: "不屈", short: "屈", fam: "res", sub: "屈", text: "攻撃力・体力を下げる効果と、行動不能（攻撃できなくする効果）を受けない（沈黙は受ける）。" },
+  unbreakable:{ label: "不壊", short: "壊", fam: "res", sub: "壊", text: "効果で破壊されない（ダメージで体力が0になると倒れる）。" },
+  silenceproof:{ label: "沈黙耐性", short: "黙", fam: "res", sub: "黙", text: "沈黙を受けない（能力や効果を失わない）。" },   // 2026-11-27：沈黙で守護を消して殴る1ターンキルへの対策（リヴァイアサンなど）
   // 1枚だけの能力は「名前のついた能力」にしない（オーナー 11-24）。仕組みは能力と同じで、カードには plain の文だけを出す
   reef:    { label: "効果ダメージ無効", short: "", plain: "魔法や効果のダメージを受けない（攻撃と反撃のダメージは受ける）。", text: "魔法や効果のダメージを受けない（攻撃と反撃のダメージは受ける）。" },
   calm:    { label: "出たターンの攻撃を封じる", short: "", plain: "このキャラが場にいる間、相手は場に出したターンのキャラで攻撃できない（速攻・突進も）。", text: "このキャラが場にいる間、相手は場に出したターンのキャラで攻撃できない（速攻・突進も）。" },
@@ -87,6 +87,10 @@ const KEYWORDS = {
   surf:    { label: "攻撃したあと手札に戻る", short: "", plain: "攻撃したあと、持ち主の手札に戻る（トークンは消える）。", text: "攻撃したあと、持ち主の手札に戻る（トークンは消える）。" }
 };
 const kwPlain = k => !!(KEYWORDS[k] && KEYWORDS[k].plain);
+/* 能力の印（2026-11-27 オーナー：案C）：系統で色を分ける（fam：atk 攻め＝赤・grd 守り＝金・res 耐性＝青・spc 特殊＝紫・bad 欠点＝灰）。
+   耐性（res）は字を「耐」にして、右下に小さく種類の字（sub）を添える。新しい能力を足すときは fam と（耐性なら）sub を書く */
+const kwMarkHTML = k => { const K = KEYWORDS[k]; if (!K) return ""; const f = K.fam || "spc";
+  return f === "res" ? `<i class="mk mk-${k} f-res">耐${K.sub ? `<b class="mk-sub">${K.sub}</b>` : ""}</i>` : `<i class="mk mk-${k} f-${f}">${K.short}</i>`; };
 /* 種族（第3弾）：card.tribe。効果の絞り込み（e.tribe）や数える条件で使う */
 const TRIBES = { jelly: "クラゲ", beast: "海獣" };
 const tribeOf = c => (c && c.tribe) || "";
@@ -761,7 +765,7 @@ function cardHTML(card, o = {}) {
     .filter(k => !(u && ((k === "stealth" && u.revealed) || (k === "shield" && u.shieldUsed))));   // 解けた隠密・使った聖盾は消す
   const arm = u ? (u.silenced ? 0 : (card.armor || 0) + (u.armorPlus || 0)) : card.armor;
   const marks = card.type === "char"
-    ? kwl.filter(k => KEYWORDS[k] && !kwPlain(k)).map(k => `<i class="mk mk-${k}">${KEYWORDS[k].short}</i>`).join("")
+    ? kwl.filter(k => KEYWORDS[k] && !kwPlain(k)).map(kwMarkHTML).join("")
       + (arm ? `<i class="mk mk-armor">甲${arm}</i>` : "")
       + ((card.effects || []).some(e => whenOf(e) !== "play") && !(u && u.silenced) ? `<i class="mk mk-trig" title="登場時以外にも働く効果があります">効</i>` : "")
     : "";

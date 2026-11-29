@@ -405,3 +405,11 @@ img.cur-img{width:1.45em;height:1.45em;object-fit:contain;flex:none;vertical-ali
 .card .wakeb b{font-size:10.5cqw;color:#ffd978;margin-left:.6cqw;text-shadow:0 0 2cqw rgba(255,200,90,.8)}
 @media (prefers-reduced-motion:reduce){.card .chainfx{animation:none}}
 .card.silenced .cost,.card.silenced .marks,.card.silenced .stats{z-index:6}
+/* ---- 能力の印（2026-11-27 案C）：系統で色分け。耐性は「耐」＋右下に小さく種類の字 ---- */
+.card .mk.f-atk{background:radial-gradient(circle at 40% 30%,#ff9a8a,#8a1c14 70%)}
+.card .mk.f-grd{background:radial-gradient(circle at 40% 30%,#fff1c1,#c9962f 70%);color:#2a1d08;text-shadow:none}
+.card .mk.f-res{background:radial-gradient(circle at 40% 30%,#7fe0ff,#0f5a7a 70%);position:relative}
+.card .mk.f-spc{background:radial-gradient(circle at 40% 30%,#c9a2ff,#3d1f6e 70%)}
+.card .mk.f-bad{background:radial-gradient(circle at 40% 30%,#d0d0d0,#3a3a3a 70%)}
+.card .mk .mk-sub{position:absolute;right:-2cqw;bottom:-2cqw;width:7.4cqw;height:7.4cqw;display:grid;place-items:center;border-radius:50%;
+  font-size:5.6cqw;font-weight:800;line-height:1;color:#fff;text-shadow:none;background:#0b0d1c;box-shadow:0 0 0 .5cqw #d8b468}
