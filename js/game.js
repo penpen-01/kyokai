@@ -1270,7 +1270,9 @@ function effect(pi, e, targets, self) {
     case "tutor": {
       const cands = me.deck.map((id, i) => ({ id, i })).filter(x => { const c = DEF[x.id]; return c && (e.card ? x.id === e.card : inCost(c, n, e)) && (!e.world || c.world === e.world) && (!e.ctype || c.type === e.ctype) && (!e.tribe || c.tribe === e.tribe); });
       if (!cands.length) { log("条件に合うカードが山札になかった。"); break; }
-      const pick = cands[Math.floor(Math.random() * cands.length)];
+      const topC = e.top ? Math.max(...cands.map(x => DEF[x.id].cost)) : null;   // top：一番コストが大きいもの（同じならランダム。宝の地図 11-29）
+      const pool = e.top ? cands.filter(x => DEF[x.id].cost === topC) : cands;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
       me.deck.splice(pick.i, 1);
       if (me.hand.length >= CONFIG.HAND_MAX) { gyAdd(me, pick.id); log(`手札がいっぱいで、${cname(pick.id)}は墓地へ。`); fx("reveal", pick.id, `reveal:${pi}:手札があふれて墓地へ行ったカード`); break; }
       me.hand.push(pick.id);

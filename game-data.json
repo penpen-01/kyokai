@@ -1,5 +1,5 @@
 {
- "version": 274,
+ "version": 275,
  "updated": "2026-11-29",
  "config": {
   "PLAYER_HP": 20,
@@ -11800,6 +11800,13 @@
      "n": 1,
      "card": "f3-takarabako",
      "free": true
+    },
+    {
+     "kind": "tokenHand",
+     "n": 1,
+     "card": "f3-takarabako",
+     "free": true,
+     "when": "turnStart"
     }
    ],
    "set": "3",
@@ -13344,7 +13351,8 @@
     {
      "kind": "tutor",
      "n": 10,
-     "ctype": "char"
+     "ctype": "char",
+     "top": true
     }
    ],
    "token": true,

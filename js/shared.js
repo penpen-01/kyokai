@@ -175,7 +175,7 @@ const EFFECTS = {
   buffCard:    { group: "トークン", label: "決めたカード（トークン）を強化する", text: (n, e) => `自分の${tokDesc(e).replace(/（[^）]*）$/, "")}を+${n}/+${n}する。`, opts: ["token"], tokenType: "char" },
   mendCard:    { group: "トークン", label: "決めたカード（トークン）を全回復して強化する（いなければ出す）", text: (n, e) => `自分の${tokDesc(e).replace(/（[^）]*）$/, "")}の体力を全回復させ、+${n}/+${n}する。場にいなければ、${tokDesc(e)}を1体出す。`, opts: ["token"], tokenType: "char" },
   callCard:    { group: "トークン", label: "決めたカード（トークン）が場にいなければ出す", text: (n, e) => `自分の場に${tokDesc(e).replace(/（[^）]*）$/, "")}がいなければ、${tokDesc(e)}を1体出す。`, opts: ["token"], tokenType: "char" },
-  tutor:       { group: "ドロー", label: "山札から種類を指定して手札に加える", text: (n, e) => e && e.card && cardRef(e.card) ? `山札から「${cardRef(e.card).name}」を1枚手札に加える。` : `山札から${costRange(n, e)}${worldNo(e)}${e && e.tribe && TRIBES[e.tribe] ? `【${TRIBES[e.tribe]}】の` : ""}${ctypeName(e)}をランダムに1枚手札に加える。`, opts: ["world", "ctype", "cmin"], min: 0 },
+  tutor:       { group: "ドロー", label: "山札から種類を指定して手札に加える", text: (n, e) => e && e.card && cardRef(e.card) ? `山札から「${cardRef(e.card).name}」を1枚手札に加える。` : e && e.top ? `山札の${worldNo(e)}${ctypeName(e)}のうち、一番コストが大きいものを1枚手札に加える（同じコストが複数あればランダム）。` : `山札から${costRange(n, e)}${worldNo(e)}${e && e.tribe && TRIBES[e.tribe] ? `【${TRIBES[e.tribe]}】の` : ""}${ctypeName(e)}をランダムに1枚手札に加える。`, opts: ["world", "ctype", "cmin"], min: 0 },
   bounceEnemy: { legacy: true, group: "除去",   label: "相手キャラを手札に戻す",       text: () => "相手キャラ1体を持ち主の手札に戻す（トークンは消える）。", target: "enemyUnit", noN: true },
   shuffleEnemy:{ legacy: true, group: "除去",   label: "相手キャラを相手の山札に混ぜる", text: () => "相手キャラ1体を相手の山札に混ぜる（トークンは消える）。", target: "enemyUnit", noN: true },
   transform:   { legacy: true, group: "除去",   label: "相手キャラを変身させる",       text: (n, e) => e && e.card ? `相手キャラ1体を${tokDesc(e)}に変身させる。` : "相手キャラ1体を、効果も能力もない1/1に変身させる。", target: "enemyUnit", noN: true, opts: ["token"], tokenType: "char", tokenOptional: true },
@@ -978,7 +978,8 @@ function normEffect(e, type) {
   if (e.kind === "reviveSel" && e.any) { out.any = true; if (WORLDS[e.world]) out.world = e.world; }
   if (e.kind === "reviveSel") { out.cnt = Math.max(1, Math.min(4, Math.round(+e.cnt || 1))); if (+e.total > 0) out.total = Math.min(40, Math.round(+e.total)); if (["rusty", "rush", "charge"].includes(e.mod)) out.mod = e.mod; }
   if (e.kind === "dig" && e.rest === "grave") out.rest = "grave";
-  if ((e.kind === "tutor" || e.kind === "graveHand") && e.card) out.card = String(e.card);   // 名前を決めて山札から持ってくる（セイレーン）
+  if ((e.kind === "tutor" || e.kind === "graveHand") && e.card) out.card = String(e.card);
+  if (e.kind === "tutor" && e.top) out.top = true;   // 一番コストが大きいものを持ってくる（宝の地図）   // 名前を決めて山札から持ってくる（セイレーン）
   if (e.kind === "tokenHand" && e.free) out.free = true;          // コスト0にして加える（バルバ）
   if (+e.rep > 1) out.rep = Math.min(9, Math.round(+e.rep));   // N回くり返す
   if (e.kind === "tide" && +e.max > 0) out.max = Math.min(40, Math.round(+e.max));
