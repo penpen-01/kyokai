@@ -24,7 +24,9 @@ def main():
     setv('m2-reboot', 'cost', 4)            # 非常電源
     setv('m2-selfdestruct', 'cost', 5)      # 自壊のコード
     setv('y2-kensei', 'atk', 6); setv('y2-kensei', 'hp', 6)   # 剣聖ヴァルトール
-    setv('f-horn', 'pay', {'kind': 'life', 'n': 2})            # 召喚の角笛：代償 体力2
+    # 過充電・召喚の角笛：使える条件「エナジーの最大値が3以上」（1〜2ターン目に過充電で暴れるのを止める。角笛の代償とコマンダーの弱体化は、これでやめた。11-29）
+    setv('x-overcharge', 'req', {'maxE': 3})
+    setv('f-horn', 'req', {'maxE': 3})
     # 妖精の囁き：コスト低下はこのターンだけ
     for e in C['f-whisper']['effects']:
         if e.get('kind') == 'discount' and not e.get('turn'): e['turn'] = True; log.append('妖精の囁き：コスト低下をこのターンだけに')
@@ -43,9 +45,6 @@ def main():
         if e.get('kind') == 'tokenHand' and e.get('card') == 'tk-leaf' and e.get('cond') != 'playedGE': e['cond'] = 'playedGE'; e['cn'] = 1; log.append('化け狐：化け葉は詠唱1のときだけ')
     # 眠りの魔女：10/10 → 9/6（2体で20点にぎりぎり届かない・寝ている間に倒せる。ギミックは残す。11-27）
     setv('f2-icequeen', 'atk', 9); setv('f2-icequeen', 'hp', 6)
-    # 指揮機コマンダー：味方が出たときの攻撃+1は、そのターンだけ（11-27）
-    for e in C['x-commander']['effects']:
-        if e.get('when') == 'allyEnter' and e.get('act') == 'atk' and not e.get('turn'): e['turn'] = True; log.append('指揮機コマンダー：攻撃+1はそのターンだけ')
     if PREVIEW:
         changed = [c for cid, c in C.items() if json.dumps(c, ensure_ascii=False, sort_keys=True) != orig[cid]]
         open('preview.json', 'w', encoding='utf-8').write(json.dumps({'label': '第1回の調整', 'cards': changed}, ensure_ascii=False, indent=1) + '\n')

@@ -13,7 +13,7 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
     function fresh() { MODE = 'sim'; SIM = true; S = { gid: 't', phase: 'play', players: [mkPlayer('A', { name: 'A', cards: filler }), mkPlayer('B', { name: 'B', cards: filler })], rps: { picks: [null, null], round: 1, last: null }, rpsWinner: null, first: 0, mull: [true, true], decks: [], turn: 0, turnNo: 1, over: false, winner: null, log: [], uidN: 0, seq: 0 }; S.players.forEach(pl => { pl.maxE = 10; pl.e = 10; pl.hp = 20; pl.hand = []; pl.gy = []; pl.grave = []; }); }
     const hand = (pi, id) => { S.players[pi].hand.push(id); return S.players[pi].hand.length - 1; };
     // 文
-    ['tk-foxfire', 'f2-bakefox', 'f-whisper', 'f2-tamamo', 'f-horn', 'x-reboot', 'm2-transfer', 'm2-reboot', 'm2-selfdestruct', 'y2-kensei', 'f2-dancer'].forEach(id => R.push('     ' + DEF[id].name + '（' + DEF[id].cost + '）' + (DEF[id].type === 'char' ? ` ${DEF[id].atk}/${DEF[id].hp}` : '') + '：' + cardText(DEF[id]).replace(/\n/g, ' ／ ')));
+    ['tk-foxfire', 'f2-bakefox', 'f-whisper', 'f2-tamamo', 'f-horn', 'x-overcharge', 'x-reboot', 'm2-transfer', 'm2-reboot', 'm2-selfdestruct', 'y2-kensei', 'f2-dancer'].forEach(id => R.push('     ' + DEF[id].name + '（' + DEF[id].cost + '）' + (DEF[id].type === 'char' ? ` ${DEF[id].atk}/${DEF[id].hp}` : '') + '：' + cardText(DEF[id]).replace(/\n/g, ' ／ ')));
     // 囁き：このターンだけ
     fresh(); let i = hand(0, 'f-whisper'); hand(0, 'pegasus'); playCard(0, i, {});
     const c1 = effCost(0, DEF.pegasus, S.players[0].hand.indexOf('pegasus'));
@@ -34,12 +34,12 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
     fresh(); for (let k = 0; k < 3; k++) { const u = addUnit(1, 'squire'); u.born = 0; } S.players[0].played = 5; i = hand(0, 'f2-tamamo'); playCard(0, i, {}); cleanup();
     ok('タマモ：登場時に相手キャラへダメージを与えない', S.players[1].field.length === 3 && S.players[1].field.every(u => u.hp === DEF.squire.hp));
     // 角笛：体力2
-    fresh(); i = hand(0, 'f-horn'); playCard(0, i, {}); ok('角笛：体力2を払う', S.players[0].hp === 18, S.players[0].hp);
-    fresh(); S.players[0].hp = 2; i = hand(0, 'f-horn'); ok('角笛：体力2以下なら使えない', !canPlay(0, i).ok);
+    fresh(); S.players[0].maxE = 2; S.players[0].e = 4; i = hand(0, 'f-horn'); ok('角笛：エナジーの最大値2では使えない（一時的に4でも）', !canPlay(0, i).ok); S.players[0].maxE = 3; ok('角笛：最大値3で使える・代償なし', canPlay(0, i).ok && !DEF['f-horn'].pay);
+    fresh(); S.players[0].maxE = 1; S.players[0].e = 1; i = hand(0, 'x-overcharge'); ok('過充電：1ターン目（最大値1）は使えない', !canPlay(0, i).ok); S.players[0].maxE = 3; S.players[0].e = 3; ok('過充電：最大値3で使える', canPlay(0, i).ok);
     // 再起動：同じ枚数
     fresh(); ['squire', 'pegasus', 'archer'].forEach(id => hand(0, id)); i = hand(0, 'x-reboot'); playCard(0, i, {}); ok('再起動：入れ替えて同じ枚数', S.players[0].hand.length === 3, S.players[0].hand.length);
     ok('眠りの魔女：9/6', DEF['f2-icequeen'].atk === 9 && DEF['f2-icequeen'].hp === 6);
-    fresh(); { const cm = addUnit(0, 'x-commander'); cm.born = 0; const a0 = cm.atk; addUnit(0, 'squire'); cleanup(); const a1 = cm.atk; endTurn(0); const a2 = cm.atk; ok('コマンダー：攻撃+1はそのターンだけ', a1 > a0 && a2 === a0, [a0, a1, a2]); }
+    fresh(); { const cm = addUnit(0, 'x-commander'); cm.born = 0; const a0 = cm.atk; addUnit(0, 'squire'); cleanup(); endTurn(0); ok('コマンダー：攻撃+1はそのまま（弱体化はやめた）', cm.atk === a0 + 1, [a0, cm.atk]); }
     ok('押し出しが有効', pushOn());
     return R;
   });
