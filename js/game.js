@@ -320,7 +320,7 @@ function reviveCands(pi, e) {
 /* 選んだ番号（sel）が決まりを守っているか */
 function pickOK(P, sel) {
   if (!Array.isArray(sel)) return false;
-  const u = [...new Set(sel.map(Number))].filter(i => i >= 0 && i < (P.kind === "revive" ? P.ids.length : P.kind === "hand" ? P.hand.length : P.uids.length));
+  const u = [...new Set(sel.map(Number))].filter(i => i >= 0 && i < (P.kind === "revive" || P.kind === "gyBack" ? P.ids.length : P.kind === "hand" ? P.hand.length : P.uids.length));
   if (u.length !== sel.length || u.length > P.max) return false;
   if (P.kind === "hand" && u.length !== (P.max || 1)) return false;   // 手札から選ぶときは、決めた枚数ちょうど
   if (P.kind === "revive" && P.total && u.reduce((a, i) => a + DEF[P.ids[i]].cost, 0) > P.total) return false;
@@ -344,6 +344,10 @@ function pickBest(pi) {
     };
     walk(0, [], 0, 0);
     return best;
+  }
+  if (P.kind === "gyBack") {   // 相手の墓地を山札に戻す：亡霊・クラゲ・重いキャラから
+    const sc = id => { const c = DEF[id]; if (!c) return -9; return (isGhostCard(id) ? 20 : 0) + (c.tribe === "jelly" && c.type === "char" ? 15 : 0) + (c.type === "char" ? 5 : 0) + c.cost; };
+    return P.ids.map((id, i) => i).sort((a, b) => sc(P.ids[b]) - sc(P.ids[a])).slice(0, P.max);
   }
   if (P.kind === "hand") {   // 捨てる：亡霊か一番安いキャラ／出す・下げる：一番重いキャラ
     const sc = x => { const c = DEF[x.id]; return P.act === "toss" ? (isGhostCard(x.id) ? 100 : 0) - c.cost - RARITY_ORDER.indexOf(c.rarity) : c.cost * 10 + RARITY_ORDER.indexOf(c.rarity); };
@@ -401,6 +405,11 @@ function resolvePick(pi, sel, inline) {
       if (!SIM) fx(unitSel(u.uid), "墓地から", "voidback");
       queueTrig(pi, "revived", u);
     });
+  } else if (P.kind === "gyBack") {
+    const en = S.players[opp(pi)], take = sel.map(i => P.ids[i]).filter(Boolean);
+    take.forEach(id => { const k = (en.gy || []).lastIndexOf(id); if (k >= 0) en.gy.splice(k, 1); const g = (en.grave || []).lastIndexOf(id); if (g >= 0) en.grave.splice(g, 1); if ((en.used || []).includes(id)) en.used.splice(en.used.lastIndexOf(id), 1);
+      en.deck.splice(Math.floor(Math.random() * (en.deck.length + 1)), 0, id); });
+    log(take.length ? `${pname(opp(pi))}の墓地の${take.map(cname).join("・")}を山札に戻した。` : "何も戻さなかった。");
   } else if (P.kind === "pact") {
     let k = 0;
     sel.forEach(i => { const u = me.field.find(x => x.uid === P.uids[i]); if (u && u.hp > 0 && fxDestroy(u)) k++; });
@@ -430,16 +439,16 @@ const Pick = {
   paint() {
     const P = S.pick; if (!P || !this.el) return;
     const me = S.players[ME];
-    const items = P.kind === "revive" ? P.ids.map(id => ({ id })) : P.kind === "hand" ? P.hand.map(x => { const i = me.hand[x.i] === x.id ? x.i : me.hand.indexOf(x.id); return { id: x.id, cost: DEF[x.id] && i >= 0 ? effCost(ME, DEF[x.id], i) : undefined }; }) : P.uids.map(uid => { const u = me.field.find(x => x.uid === uid); return { id: u ? u.id : "", u }; });
+    const items = P.kind === "revive" || P.kind === "gyBack" ? P.ids.map(id => ({ id })) : P.kind === "hand" ? P.hand.map(x => { const i = me.hand[x.i] === x.id ? x.i : me.hand.indexOf(x.id); return { id: x.id, cost: DEF[x.id] && i >= 0 ? effCost(ME, DEF[x.id], i) : undefined }; }) : P.uids.map(uid => { const u = me.field.find(x => x.uid === uid); return { id: u ? u.id : "", u }; });
     const sum = P.kind === "revive" ? this.sel.reduce((a, i) => a + DEF[P.ids[i]].cost, 0) : 0;
-    const head = P.kind === "hand" ? ({ toss: `捨てるカードを${P.max > 1 ? P.max + "枚" : ""}選ぶ`, cutOne: "コストを下げるカードを選ぶ", cheat: "出すキャラを選ぶ" }[P.act] || "手札から選ぶ") : P.kind === "revive" ? (P.toHand ? `手札に戻すキャラを${P.max > 1 ? `${P.max}体まで` : "1体"}選ぶ` : `${P.any ? "キャラ" : "亡霊"}を${P.max > 1 ? `${P.max}体まで` : "1体"}選ぶ`) : "道連れにするキャラを選ぶ";
-    const sub = P.kind === "hand" ? `手札から${P.max || 1}枚（${this.sel.length} / ${P.max || 1}）` : P.kind === "revive" ? (P.toHand ? `墓地から手札に戻します（${this.sel.length} / ${P.max}体）` : `墓地から場に出します（${P.total ? `合計コスト ${sum} / ${P.total}` : `${this.sel.length} / ${P.max}体`}）`) : `${this.sel.length}体を選択中。同じ数の相手キャラがランダムに破壊されます`;
+    const head = P.kind === "hand" ? ({ toss: `捨てるカードを${P.max > 1 ? P.max + "枚" : ""}選ぶ`, cutOne: "コストを下げるカードを選ぶ", cheat: "出すキャラを選ぶ" }[P.act] || "手札から選ぶ") : P.kind === "gyBack" ? `相手の山札に戻すカードを${P.max}枚まで選ぶ` : P.kind === "revive" ? (P.toHand ? `手札に戻すキャラを${P.max > 1 ? `${P.max}体まで` : "1体"}選ぶ` : `${P.any ? "キャラ" : "亡霊"}を${P.max > 1 ? `${P.max}体まで` : "1体"}選ぶ`) : "道連れにするキャラを選ぶ";
+    const sub = P.kind === "hand" ? `手札から${P.max || 1}枚（${this.sel.length} / ${P.max || 1}）` : P.kind === "gyBack" ? `相手の墓地から山札に戻します（${this.sel.length} / ${P.max}枚）` : P.kind === "revive" ? (P.toHand ? `墓地から手札に戻します（${this.sel.length} / ${P.max}体）` : `墓地から場に出します（${P.total ? `合計コスト ${sum} / ${P.total}` : `${this.sel.length} / ${P.max}体`}）`) : `${this.sel.length}体を選択中。同じ数の相手キャラがランダムに破壊されます`;
     this.el.innerHTML = `<div class="mullp-in">
       <div class="pg-title sm"><b>${esc(head)}</b></div>
       <p class="pick-sub">${esc(sub)}</p>
       <div class="dig-row pick-row">${items.map((x, i) => `<div class="dig-c ${this.sel.includes(i) ? "on" : ""}"><button type="button" class="dig-card" data-act="pickT" data-i="${i}" aria-pressed="${this.sel.includes(i)}" aria-label="${esc(DEF[x.id] ? DEF[x.id].name : "")}">${DEF[x.id] ? cardHTML(DEF[x.id], { static: true, cost: x.cost }) : ""}${x.u ? `<span class="pick-st">${x.u.atk}/${x.u.hp}</span>` : ""}</button>
         <button type="button" class="cdlink pick-info" data-tk="${esc(x.id)}">効果を見る</button></div>`).join("")}</div>
-      <div class="pick-go"><button type="button" class="btn primary" data-act="pickGo" ${P.kind === "hand" && this.sel.length !== (P.max || 1) ? "disabled" : ""}>${P.kind === "hand" ? (this.sel.length === (P.max || 1) ? "これで決定" : `${P.max || 1}枚選んでください`) : this.sel.length ? "これで決定" : P.kind === "revive" ? (P.toHand ? "戻さない" : "出さない") : "破壊しない"}</button></div></div>`;
+      <div class="pick-go"><button type="button" class="btn primary" data-act="pickGo" ${P.kind === "hand" && this.sel.length !== (P.max || 1) ? "disabled" : ""}>${P.kind === "hand" ? (this.sel.length === (P.max || 1) ? "これで決定" : `${P.max || 1}枚選んでください`) : this.sel.length ? "これで決定" : P.kind === "gyBack" ? "戻さない" : P.kind === "revive" ? (P.toHand ? "戻さない" : "出さない") : "破壊しない"}</button></div></div>`;
   },
   toggle(i) {
     const P = S && S.pick; if (!P) return;
@@ -449,7 +458,7 @@ const Pick = {
     else if (P.kind === "hand") { if (this.sel.length >= P.max) { toast(`${P.max}枚までです`); return; } this.sel = [...this.sel, i]; }
     else {
       const next = [...this.sel, i];
-      if (!pickOK(P, next)) { toast(P.kind === "revive" && next.length <= P.max ? "合計コストが上限をこえます" : `${P.max}体までです`); return; }
+      if (!pickOK(P, next)) { toast(P.kind === "revive" && next.length <= P.max ? "合計コストが上限をこえます" : P.kind === "gyBack" ? `${P.max}枚までです` : `${P.max}体までです`); return; }
       this.sel = next;
     }
     Sound.play("tap"); this.paint();
@@ -1351,6 +1360,15 @@ function effect(pi, e, targets, self) {
       // 自分のキャラをすべて破壊し、壊れた数だけ相手キャラをランダムに破壊（選ばない。オーナー 11-27）
       S.pick = { pi, kind: "pact", uids: L.map(u => u.uid), max: L.length };
       resolvePick(pi, L.map((_, i) => i), true);
+      break;
+    }
+    case "gyBack": {   // 相手の墓地のカードを N 枚まで選んで、相手の山札に戻す（浜掃除ロボ。11-29）
+      const ids = (en.gy || []).filter(id => DEF[id] && !DEF[id].token);
+      if (!ids.length) { log("相手の墓地にカードがなかった。"); break; }
+      if (S.pick) break;
+      S.pick = { pi, kind: "gyBack", ids, max: Math.min(n, ids.length) };
+      if (SIM || digAuto(pi)) resolvePick(pi, pickBest(pi), true);
+      else log(`${pname(pi)}は相手の墓地から山札に戻すカードを選んでいる。`);
       break;
     }
     case "graveHand": {

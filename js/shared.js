@@ -193,6 +193,7 @@ const EFFECTS = {
   mill:        { group: "墓地", label: "自分の山札の上からN枚を墓地へ送る", text: n => `自分の山札の上から${n}枚を墓地へ送る。` },
   peekMill:    { group: "墓地", label: "山札の上1枚を見て、亡霊のキャラなら墓地へ送る", text: () => "自分の山札の上1枚を見る。それが【亡霊】のキャラなら墓地へ送る（ちがえば、そのまま山札の上に残す）。", noN: true },
   reviveSel:   { group: "召喚", label: "自分の墓地の亡霊を選んで出す", text: (n, e) => reviveSelText(e) },
+  gyBack:      { group: "墓地", label: "相手の墓地のカードを選んで、相手の山札に戻す", text: n => `相手の墓地のカードを${n}枚まで選んで、相手の山札に戻す（山札のランダムな場所に入れる）。` },
   graveHand:   { group: "墓地", label: "自分の墓地のキャラ（決めたカード）を選んで手札に戻す", text: (n, e) => e && e.card && cardRef(e.card) ? `自分の墓地の「${cardRef(e.card).name}」を1枚、手札に戻す。` : `自分の墓地のキャラを${n || 1}体選んで、手札に戻す。` },
   ward:        { group: "プレイヤー", label: "自分に結界を張る", text: () => "自分に【結界】を張る（次に自分が受けるダメージを1回だけ0にする。重ねて張れない）。", noN: true },
   jellyHand:   { group: "トークン", label: "クラゲ魔法をランダムに手札に加える", text: n => `「クラゲ魔法」をランダムに${n}枚手札に加える（${JELLY_POOL.map(id => `「${cardRef(id) ? cardRef(id).name : id}」`).join("")}のどれか）。` },

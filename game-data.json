@@ -1,5 +1,5 @@
 {
- "version": 273,
+ "version": 274,
  "updated": "2026-11-29",
  "config": {
   "PLAYER_HP": 20,
@@ -12545,20 +12545,17 @@
    "name": "浜掃除ロボ",
    "world": "mech",
    "type": "char",
-   "cost": 3,
+   "cost": 2,
    "atk": 2,
-   "hp": 3,
+   "hp": 2,
    "glyph": "機",
    "limit": 3,
    "rarity": "common",
    "keywords": [],
    "effects": [
     {
-     "kind": "unit",
-     "n": 2,
-     "act": "hp",
-     "to": "own1",
-     "world": "mech"
+     "kind": "gyBack",
+     "n": 3
     }
    ],
    "set": "3",
