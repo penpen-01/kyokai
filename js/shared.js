@@ -55,7 +55,10 @@ const GATE_RULES = {
   set2cap: { label: "第2弾まで・レア度制限", text: p => { const c = gateCapOf(p); return `使えるのは、第1弾と第2弾のカードだけで組んだデッキ。さらに、レジェンドは${c.legend}枚・URは${c.ur}枚・SRは${c.sr}枚まで。`; },
     deckOK: (p, d) => { const c = gateCapOf(p), n = { legend: 0, ur: 0, sr: 0 }; let ok = true;
       Object.entries((d && d.cards) || {}).forEach(([id, k]) => { const x = cardRef(id); if (!x || !(+k > 0)) return; if (!["1", "2-1", "2-2", "2-3"].includes(x.set || "1")) ok = false; if (n[x.rarity] != null) n[x.rarity] += +k; });
-      return ok && n.legend <= c.legend && n.ur <= c.ur && n.sr <= c.sr; } }
+      return ok && n.legend <= c.legend && n.ur <= c.ur && n.sr <= c.sr; } },
+  // 第3弾（2026-11-29 オーナー）：レジェンドは1種類まで（同じレジェンドなら3枚まで）。ほかは自由（ショップ限定・ボス限定も使える）
+  legend1: { label: "レジェンド1種類まで", text: () => "レジェンドは1種類まで（同じレジェンドなら3枚まで入れられる）。ほかのカードは自由に使える。",
+    deckOK: (p, d) => Object.entries((d && d.cards) || {}).filter(([id, k]) => +k > 0 && cardRef(id) && cardRef(id).rarity === "legend").length <= 1 }
 };
 const gateCapOf = p => ({ legend: 1, ur: 2, sr: 6, ...((p && p.gateCap) || {}) });
 

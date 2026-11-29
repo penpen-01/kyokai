@@ -1,5 +1,5 @@
 {
- "version": 271,
+ "version": 272,
  "updated": "2026-11-29",
  "config": {
   "PLAYER_HP": 20,
@@ -582,7 +582,7 @@
    },
    "open": false,
    "set": "3",
-   "gateRule": "set2cap",
+   "gateRule": "legend1",
    "gateDeck": "gate-sea",
    "gateLevel": "hard"
   }

@@ -3676,8 +3676,15 @@ const gateOpened = p => !!(Account.data && (Account.data.opened || []).includes(
    試しでは勝っても開放しない（自分のアカウントに第2弾が開かないように）。何度でも挑める */
 const GATE_TEST_URL = /[?&]gatetest\b/.test(location.search);
 const gateTest = () => GATE_TEST_URL || (typeof adminOn === "function" && adminOn());   // 運営用アカウントも試しモード（11-29 オーナー：販売前の第3弾の開放戦を試す）
+/* 前の弾をすべて開放するまで、次の弾の開放戦には挑めない（第2弾を飛ばして第3弾はだめ。11-29 オーナー） */
+const setMajor = s => parseInt(String(s || "1"), 10) || 1;
+function gateLockedBy(p) {
+  if (gateTest()) return null;
+  const prev = PACKS.filter(q => q.open && q.set && q.set !== "1" && setMajor(q.set) < setMajor(p.set) && !gateOpened(q));
+  return prev.length ? `第${setMajor(prev[0].set)}弾のパックをすべて開放すると挑めます` : null;
+}
 function gatePacks(all) {
-  return PACKS.filter(p => (p.open || gateTest()) && p.set && p.set !== "1" && (all || gateTest() || !gateOpened(p)));
+  return PACKS.filter(p => (p.open || gateTest()) && p.set && p.set !== "1" && (all || gateTest() || (!gateOpened(p) && !gateLockedBy(p))));
 }
 /* 開放戦の絵：相手デッキの代表カード → パックの表紙 → パックのレジェンド・UR の順（2026-11-13 オーナー） */
 function gateArt(p) {
@@ -3701,11 +3708,11 @@ function gateOpponent(p) {
 /* 1つめの画面：どのパックの開放戦に挑むか */
 function showGate() {
   const all = gatePacks(true);
-  const row = x => { const done = gateOpened(x) && !gateTest(), art = gateArt(x);
-    return `<button type="button" class="pr-deck gate-row ${done ? "done" : ""}" data-act="gatePack" data-id="${esc(x.id)}" ${done ? "disabled" : ""}>
+  const row = x => { const done = gateOpened(x) && !gateTest(), art = gateArt(x), lock = !done && gateLockedBy(x);
+    return `<button type="button" class="pr-deck gate-row ${done || lock ? "done" : ""}" data-act="gatePack" data-id="${esc(x.id)}" ${done || lock ? "disabled" : ""}>
       <span class="cs-deck-art" ${art ? `style="background-image:url('${esc(art)}')"` : ""}></span>
       <span class="cs-deck-txt"><small>${esc(setName(x.set))}・${gateRule(x).label}${x.gateRule !== "free" && x.gateWorld ? `（${WORLDS[x.gateWorld]}）` : ""}</small><b>${esc(x.name)}</b></span>
-      ${done ? `<span class="usingtag done">開放ずみ</span>` : `<span class="lvl-go" aria-hidden="true">›</span>`}</button>`; };
+      ${done ? `<span class="usingtag done">開放ずみ</span>` : lock ? `<span class="usingtag done">${esc(lock)}</span>` : `<span class="lvl-go" aria-hidden="true">›</span>`}</button>`; };
   openOverlay(`<div class="panel nv-on nv-t-play">
     ${Decks.topbar("パック開放戦", "solo", helpBtn("パック開放戦", "新しいパックは、そのパックの開放戦に勝つとショップに並びます。それまでは、そのパックのカードはカード一覧にも出ず、交換もできません。"))}
     ${gateTest() ? `<p class="callout">試しモード（?gatetest か運営用アカウント）：販売前のパックにも挑めます。勝っても開放はされません。CPU戦の超級も出ます。</p>` : ""}
@@ -3740,7 +3747,7 @@ function showGatePack() {
   </div>`, "start", true);
 }
 function startGateGame() {
-  const p = gatePacks().find(x => x.id === GATE.pack);
+  const p = gatePacks().find(x => x.id === GATE.pack && !gateLockedBy(x));
   const d = p && gateDecks(p).find(x => x.id === GATE.deck);
   if (!p || !d) return showGatePack();
   const opp = gateOpponent(p);
