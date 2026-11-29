@@ -1992,7 +1992,8 @@ function pbarHTML(pi) {
   const tgt = (ui.mode === "attack" && pi === OP && canAttackPlayer(ME, selectedUnit())) || (ui.mode === "target" && pi === OP && curRole() === "enemyF");
   let pips = "";
   for (let i = 0; i < CONFIG.ENERGY_MAX; i++) {
-    pips += `<span class="pip ${i < p.e ? "on" : i < p.maxE ? "used" : ""}"></span>`;
+    // 最大値までの分（紫）と、過充電・境界の欠片などで一時的に増えた分（水色）を分けて見せる（2026-11-27 オーナー）
+    pips += `<span class="pip ${i < Math.min(p.e, p.maxE) ? "on" : i < p.maxE ? "used" : i < p.e ? "on tmp" : ""}"></span>`;
   }
   const icon = playerIcon(pi), art = icon && DEF[icon].art;
   const status = typeof Online !== "undefined" && MODE === "online" && pi === OP ? Online.oppStatusHTML() : "";
@@ -2015,7 +2016,7 @@ function pbarHTML(pi) {
     </button>
     <div class="pl-right">
       <div class="pname"><b>${esc(p.name)}</b>${p.title && pi !== ME ? `<small class="ptitle">${esc(p.title)}</small>` : ""}${S.phase === "play" && S.turn === pi && !S.over ? `<span class="acting">行動中</span>` : ""}${status}</div>
-      <div class="energy" aria-label="エナジー ${p.e}/${p.maxE}"><span class="pips">${pips}</span><span class="etext">${p.e}<small>/${p.maxE}</small></span></div>
+      <div class="energy" aria-label="エナジー ${p.e}/${p.maxE}"><span class="pips">${pips}</span><span class="etext ${p.e > p.maxE ? "tmp" : ""}">${p.e}<small>/${p.maxE}</small></span></div>
     </div></div>`;
 }
 

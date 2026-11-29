@@ -3986,3 +3986,6 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .pushp .pick-go{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%}
 .pushp .pick-go .btn{flex:1 1 40%;white-space:nowrap}
 .pushp .pick-go .btn.primary{flex:1 1 100%}
+/* 一時的に増えたエナジー（過充電・境界の欠片など）：水色で、最大値の分と区別する */
+.pip.on.tmp{background:linear-gradient(160deg,#e8fdff,#5fdcff 45%,#1b8fc4);filter:drop-shadow(0 0 3px rgba(95,220,255,.95))}
+.etext.tmp{color:#bff3ff;text-shadow:0 0 6px rgba(95,220,255,.7)}
