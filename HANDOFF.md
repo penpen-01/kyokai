@@ -28,6 +28,7 @@
 ## 作業の約束
 - push の前に必ず `git fetch` → rebase（オーナーがカード工房から game-data.json を直接公開するため）。オーナーが工房で編集中のときは、game-data.json を先に書き換えない（上書きされる）
 - リリースごとに `sw.js` の `CACHE` の番号を上げる。game-data.json を変えたら `version` も1つ上げ、オーナーに「工房をリロードして」と伝える（開いたままの工房から公開すると古いデータで上書きされる）
+- パックの販売と開放戦は、前の弾を飛ばせないようにする（第2弾を全部開放してから第3弾の開放戦、開放戦に勝ってからその弾のパック。js/game.js の gateLockedBy と setOpen）。新しい弾を足すときも必ず確かめる（オーナー 11-29）
 - 新しい能力（KEYWORDS）を足すときは、印の系統 fam（atk 攻め＝赤・grd 守り＝金・res 耐性＝青・spc 特殊＝紫・bad 欠点＝灰）を書く。耐性なら印は「耐」になるので、右下に添える字 sub も書く（オーナー 11-27 案C）
 - イラストは `tools/art/put.py` で入れる（400×560 の WebP、`art/<ID>-<ハッシュ>.webp`、version を上げる）。依頼文の作り方とコツは `tools/art/README.md`
 - シミュレーションは `tools/sim/`（README あり）。開放戦デッキの勝率は `node tools/sim/gate_eval.js 試合数 出力.json`（先に `python3 -m http.server 8765`）
