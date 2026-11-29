@@ -1,6 +1,6 @@
 {
- "version": 268,
- "updated": "2026-11-27",
+ "version": 270,
+ "updated": "2026-11-29",
  "config": {
   "PLAYER_HP": 20,
   "START_HAND": 5,
@@ -72,7 +72,8 @@
   "ADMINS": [
    "b5738afee77a9fd7f6df6f279fc12cee0cc1631b9d154a3fdb46e3e5710ac266"
   ],
-  "SAMPLE_DECKS": true
+  "SAMPLE_DECKS": true,
+  "PUSH_OUT": 1
  },
  "packs": [
   {
@@ -1548,6 +1549,20 @@
    "stones": 0,
    "tickets": 0,
    "senTickets": 3,
+   "cards": {},
+   "picks": {}
+  },
+  {
+   "id": "mm1129owabi",
+   "date": "2026-11-29",
+   "until": "2026-12-13",
+   "title": "カード・ルールの調整とお詫び",
+   "body": "いつも「境界の召喚士」を遊んでくれて、ありがとうございます。\n本日、ルールとカードの調整を行いました。\n\n━━━━━━━━━━━━━━\n■ ルールの追加：押し出し\n━━━━━━━━━━━━━━\n場がいっぱい（4体）のときでも、手札のキャラを出せるようになりました。\n・自分の場のキャラを1体選んで、墓地へ「押し出し」てから出します\n・押し出したキャラは「倒された」扱いになりません（倒されたときの効果は発動しません）\n・効果でキャラを出すカードは、押し出すか、押し出さないかを選べます\n・やめることもできます\n\n━━━━━━━━━━━━━━\n■ カードの調整（12枚）\n━━━━━━━━━━━━━━\n【白面九尾タマモ】登場時のダメージをなくしました\n【狐火】相手キャラにだけ1ダメージ（相手プレイヤーには当たらない）。相手の場にキャラがいなくても使える\n【化け狐】「化け葉」を手札に加えるのは、詠唱1（先にカードを1枚使っている）のときだけ。「狐火」はいつも加える\n【眠りの魔女】10/10 → 9/6\n【過充電】使える条件：自分のエナジーの最大値が3以上\n【召喚の角笛】使える条件：自分のエナジーの最大値が3以上\n【個人転送】コスト 1 → 3\n【非常電源】コスト 2 → 4\n【妖精の囁き】コストを下げる効果は、そのターンだけ（次のターンには残らない）\n【再起動プロトコル】手札を入れ替えて、同じ枚数を引く（1枚多く引く効果をなくしました）\n【自壊のコード】コスト 6 → 5\n【剣聖ヴァルトール】5/5 → 6/6\n※過充電などで一時的に増えたエナジーは、「エナジーの最大値」には入りません（画面では水色で表示されます）\n\n━━━━━━━━━━━━━━\n■ お詫び\n━━━━━━━━━━━━━━\n一部のカードが強くなりすぎていたのは、運営のミスです。デッキを組んでくれていたみなさん、申し訳ありませんでした。\nお詫びとして、10000G をお届けします。\n近日公開予定の第3弾「碧海と深淵の唄」のパックに向けて、ぜひ取っておいてください。\n\n※このメールの受け取り期限は 12月13日 までです。\n※届いていないときは、アプリを一度完全に閉じてから開き直してください。\n\nこれからも「境界の召喚士」をよろしくお願いします！",
+   "to": "before",
+   "gold": 10000,
+   "stones": 0,
+   "tickets": 0,
+   "senTickets": 0,
    "cards": {},
    "picks": {}
   }
@@ -4767,7 +4782,8 @@
    "effects": [
     {
      "kind": "discount",
-     "n": 1
+     "n": 1,
+     "turn": true
     },
     {
      "kind": "player",
@@ -4866,7 +4882,10 @@
      "n": 5
     }
    ],
-   "art": "art/f-horn-678d14d7db.webp"
+   "art": "art/f-horn-678d14d7db.webp",
+   "req": {
+    "maxE": 3
+   }
   },
   {
    "id": "f-dragonwake",
@@ -5083,7 +5102,7 @@
    "effects": [
     {
      "kind": "refresh",
-     "n": 1
+     "n": 0
     }
    ],
    "art": "art/x-reboot-cd6ac934c6.webp"
@@ -5108,7 +5127,10 @@
     "kind": "life",
     "n": 2
    },
-   "art": "art/x-overcharge-b62910a3e8.webp"
+   "art": "art/x-overcharge-b62910a3e8.webp",
+   "req": {
+    "maxE": 3
+   }
   },
   {
    "id": "x-emp",
@@ -6893,7 +6915,7 @@
    "name": "個人転送",
    "world": "mech",
    "type": "spell",
-   "cost": 1,
+   "cost": 3,
    "glyph": "機",
    "limit": 3,
    "rarity": "rare",
@@ -7104,7 +7126,7 @@
    "name": "自壊のコード",
    "world": "mech",
    "type": "spell",
-   "cost": 6,
+   "cost": 5,
    "glyph": "機",
    "limit": 3,
    "rarity": "rare",
@@ -7225,7 +7247,7 @@
    "name": "非常電源",
    "world": "mech",
    "type": "spell",
-   "cost": 2,
+   "cost": 4,
    "glyph": "機",
    "limit": 3,
    "rarity": "sr",
@@ -8748,8 +8770,8 @@
    "world": "myth",
    "type": "char",
    "cost": 6,
-   "atk": 5,
-   "hp": 5,
+   "atk": 6,
+   "hp": 6,
    "glyph": "神",
    "limit": 3,
    "rarity": "legend",
@@ -8831,7 +8853,7 @@
      "kind": "unit",
      "n": 1,
      "act": "dmg",
-     "to": "enemyRandF"
+     "to": "enemyRand"
     }
    ],
    "token": true,
@@ -9314,7 +9336,9 @@
     {
      "kind": "tokenHand",
      "n": 1,
-     "card": "tk-leaf"
+     "card": "tk-leaf",
+     "cond": "playedGE",
+     "cn": 1
     },
     {
      "kind": "tokenHand",
@@ -9523,8 +9547,8 @@
    "world": "fan",
    "type": "char",
    "cost": 5,
-   "atk": 10,
-   "hp": 10,
+   "atk": 9,
+   "hp": 6,
    "glyph": "幻",
    "limit": 3,
    "rarity": "rare",
@@ -10000,14 +10024,6 @@
     "stealth"
    ],
    "effects": [
-    {
-     "kind": "unit",
-     "n": 1,
-     "act": "dmg",
-     "to": "enemyRand",
-     "per": "played",
-     "split": true
-    },
     {
      "kind": "tokenHand",
      "n": 1,
