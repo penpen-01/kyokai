@@ -1,5 +1,5 @@
 {
- "version": 275,
+ "version": 276,
  "updated": "2026-11-29",
  "config": {
   "PLAYER_HP": 20,
@@ -10872,8 +10872,8 @@
    "world": "myth",
    "type": "char",
    "cost": 7,
-   "atk": 6,
-   "hp": 6,
+   "atk": 7,
+   "hp": 7,
    "glyph": "神",
    "limit": 3,
    "rarity": "ur",
@@ -11749,7 +11749,7 @@
    "effects": [
     {
      "kind": "unit",
-     "n": 3,
+     "n": 4,
      "act": "dmg",
      "to": "enemy1"
     },
@@ -12733,7 +12733,7 @@
    "effects": [
     {
      "kind": "unit",
-     "n": 3,
+     "n": 4,
      "act": "dmg",
      "to": "enemy1"
     },
