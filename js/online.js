@@ -485,7 +485,7 @@ const Online = {
       } else if (a.t === "pick") {
         done = resolvePick(1, Array.isArray(a.sel) ? a.sel.map(Number) : Object.values(a.sel || {}).map(Number));
       } else if (a.t === "cheatT") {
-        done = resolveCheatT(1, a.v === "auto" || a.v === "face" ? a.v : +a.v);
+        done = a.v === "face" ? resolveCheatT(1, "face") : resolveCheatT(1, +a.v);   // おまかせは受け付けない
       } else if (a.t === "end") {
         endTurn(1); done = true;
       }

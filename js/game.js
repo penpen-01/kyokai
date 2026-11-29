@@ -376,9 +376,13 @@ function resolvePick(pi, sel, inline) {
         log(`${cname(id)}がコストを払わずに現れた！（次の自分のターンの終わりまで攻撃できない）`);
         if (!SIM) { fx("cutin", id, "cutin" + pi); fx(unitSel(u.uid), id, "land"); }
         // 登場時の効果の対象：人が出したときは選ぶ（2026-11-29 オーナー：召喚歌でケートスを出したとき選べなかった）。CPU・試算は自動
-        const roles = cheatRoles(pi, DEF[id]);
-        if (roles.length && !SIM && !digAuto(pi)) { S.cheatT = { pi, uid: u.uid, id, roles, t: {} }; log(`${pname(pi)}は${cname(id)}の対象を選んでいる。`); }
-        else runEffects(pi, DEF[id], autoTargets(pi, u), u);
+        // 手札から出したときと同じ：選べる相手がいなければ空振り、1体だけならそれ、2体以上なら人は選ぶ（CPUは選べる相手から選ぶ）。11-29
+        const d2 = DEF[id], t = {}, need = [];
+        cheatRoles(pi, d2).forEach(r => { const o = targetOpts(pi, r, d2).filter(v => !(r === "enemy2" && v === t.enemy));
+          if (!o.length) return; if (o.length === 1) { t[r] = o[0]; return; }
+          if (SIM || digAuto(pi)) t[r] = o[Math.floor(Math.random() * o.length)]; else need.push(r); });
+        if (need.length) { S.cheatT = { pi, uid: u.uid, id, roles: need, t }; log(`${pname(pi)}は${cname(id)}の対象を選んでいる。`); }
+        else runEffects(pi, d2, t, u);
       }
     }
   }
@@ -489,14 +493,14 @@ const CheatPick = {
   after() {
     const C = S && !S.over && S.cheatT && S.cheatT.pi === ME ? S.cheatT : null;
     if (!C) { if (this.el) { this.el.remove(); this.el = null; } this.sel = null; this.key = ""; return; }
-    const role = C.roles.find(r => C.t[r] == null), key = `${S.gid}|${C.uid}|${role}`;
+    const role = C.roles.find(r => C.t[r] === undefined), key = `${S.gid}|${C.uid}|${role}`;
     if (key !== this.key) { this.sel = null; this.key = key; }
     if (!this.el) { this.el = document.createElement("div"); this.el.className = "mullp digp pickp pushp in"; document.body.appendChild(this.el); }
     this.paint();
   },
   paint() {
     const C = S.cheatT; if (!C || !this.el) return;
-    const d = DEF[C.id], role = C.roles.find(r => C.t[r] == null); if (!role) return;
+    const d = DEF[C.id], role = C.roles.find(r => C.t[r] === undefined); if (!role) return;
     const opts = targetOpts(ME, role, d).filter(v => !(role === "enemy2" && v === C.t.enemy));
     const units = opts.map(v => v === "face" ? null : findUnit(v)).filter(Boolean);
     const what = isEnemyRole(role) ? "相手キャラ" : role === "any" ? "キャラ" : "自分のキャラ";
@@ -508,7 +512,6 @@ const CheatPick = {
       <div class="pick-go">
         <button type="button" class="btn primary" data-act="cheatGo" ${this.sel == null ? "disabled" : ""}>${this.sel == null ? "対象を選んでください" : "これに決める"}</button>
         ${opts.includes("face") ? `<button type="button" class="btn" data-act="cheatFace">相手プレイヤーに</button>` : ""}
-        <button type="button" class="btn" data-act="cheatAuto">おまかせ（ランダム）</button>
       </div></div>`;
   },
   toggle(uid) { this.sel = this.sel === uid ? null : uid; Sound.play("tap"); this.paint(); },
@@ -1536,14 +1539,19 @@ function trigUnits(pi, when, except, extra) {
 }
 /* 登場時以外の効果の対象：ランダムに選ぶ（倒れかけのキャラは選ばない） */
 /* 召喚歌で出したキャラの登場時効果のうち、対象を選ぶもの */
-function cheatRoles(pi, d) { return cardTargetRoles(d).filter(r => r !== "sacrifice" && targetOpts(pi, r, d).length > (r === "enemy2" ? 1 : 0)); }
+function cheatRoles(pi, d) { return cardTargetRoles(d).filter(r => r !== "sacrifice"); }
 /* 召喚歌で出したキャラの対象を1つ選ぶ（"auto"＝おまかせ）。全部そろったら登場時効果を発動する */
 function resolveCheatT(pi, pickV) {
   const C = S.cheatT; if (!C || C.pi !== pi) return false;
-  const d = DEF[C.id], role = C.roles.find(r => C.t[r] == null);
-  if (pickV === "auto") { const a = autoTargets(pi, null); C.roles.forEach(r => { if (C.t[r] == null) C.t[r] = r === "enemy2" ? undefined : a[r]; }); }
+  const d = DEF[C.id], role = C.roles.find(r => C.t[r] === undefined);
+  if (pickV === "auto") C.roles.forEach(r => { if (C.t[r] != null) return; const o = targetOpts(pi, r, d).filter(v => !(r === "enemy2" && v === C.t.enemy)); C.t[r] = o.length ? o[Math.floor(Math.random() * o.length)] : null; });   // 選ばずにターンが終わったとき（時間切れなど）だけ
   else { if (!role || !targetOpts(pi, role, d).includes(pickV) || (role === "enemy2" && pickV === C.t.enemy)) return false; C.t[role] = pickV; }
-  if (C.roles.some(r => C.t[r] == null) && pickV !== "auto") { if (!SIM) render(); return true; }
+  if (C.roles.some(r => C.t[r] === undefined) && pickV !== "auto") {
+    // 次の対象が1つしかなければ、そのまま決める
+    const nr = C.roles.find(r => C.t[r] === undefined), o = targetOpts(pi, nr, d).filter(v => !(nr === "enemy2" && v === C.t.enemy));
+    if (o.length > 1) { if (!SIM) render(); return true; }
+    C.t[nr] = o.length ? o[0] : null; if (C.roles.some(r => C.t[r] === undefined)) { if (!SIM) render(); return true; }
+  }
   S.cheatT = null;
   const u = S.players[pi].field.find(x => x.uid === C.uid);
   if (u) runEffects(pi, d, C.t, u);
@@ -3874,7 +3882,6 @@ function handleAct(act, el) {
     case "cheatT": CheatPick.toggle(+el.dataset.uid); break;
     case "cheatGo": CheatPick.go(); break;
     case "cheatFace": doCheatT("face"); break;
-    case "cheatAuto": doCheatT("auto"); break;
     case "play": case "playGear": {
       if (!ui.sel || ui.sel.kind !== "hand" || !canAct()) return;
       const idx = ui.sel.idx;
