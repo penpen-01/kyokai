@@ -1,5 +1,5 @@
 {
- "version": 264,
+ "version": 265,
  "updated": "2026-11-27",
  "config": {
   "PLAYER_HP": 20,
@@ -12533,7 +12533,8 @@
    "limit": 3,
    "rarity": "common",
    "keywords": [
-    "guard"
+    "guard",
+    "silenceproof"
    ],
    "effects": [],
    "armor": 1,
