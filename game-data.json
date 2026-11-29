@@ -1,5 +1,5 @@
 {
- "version": 272,
+ "version": 273,
  "updated": "2026-11-29",
  "config": {
   "PLAYER_HP": 20,
@@ -14,7 +14,7 @@
   "COPY_MAX": 3,
   "DECK_MAX": 10,
   "DECK_SLOT_COST": 1500,
-  "DECK_SLOT_MAX": 10,
+  "DECK_SLOT_MAX": 20,
   "DAILY_N": 3,
   "STARTING_GOLD": 1000,
   "REWARD_EASY": 100,

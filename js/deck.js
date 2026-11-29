@@ -150,14 +150,13 @@ const Decks = {
   problems(deck) {
     const pr = deckProblems(deck, DEF, CONFIG, this.unbound(deck) ? null : id => this.owned(id));
     // 限定構築（世界限定）のデッキ：30枚すべて決めた世界のカード
-    if (deck && deck.fmt === "world" && Object.keys(deck.cards || {}).some(id => DEF[id] && DEF[id].world !== deck.world))
-      pr.push(`限定構築のデッキなので、${WORLDS[deck.world] || ""}のカードだけにしてください`);
     return pr;
   },
-  isWorld(deck) { return !!(deck && deck.fmt === "world" && WORLDS[deck.world]); },
+  // 限定構築はやめた（2026-11-29 オーナー）。前に作った限定構築のデッキも、ふつうのマイデッキとして扱う（データは書き換えない）
+  isWorld(deck) { return false; },
   /* 限定構築のデッキか（縛りのあるルール用の別枠。世界限定 world と、縛りなし ltd） */
-  isLtd(deck) { return !!(deck && (this.isWorld(deck) || deck.fmt === "ltd")); },
-  fmtOf(deck) { return this.isWorld(deck) ? { fmt: "world", world: deck.world } : deck && deck.fmt === "ltd" ? { fmt: "ltd" } : {}; },
+  isLtd(deck) { return false; },
+  fmtOf(deck) { return {}; },
   kindOf(d) { return d.free ? "sample" : this.isLtd(d) ? "world" : "mine"; },
   isValid(deck) { return !!deck && this.problems(deck).length === 0; },
   // 入れられる枚数：持っていないカードも上限まで入れられる（保存はできる・対戦には使えない）
@@ -271,6 +270,7 @@ const Decks = {
     const samp = this.sampleOK() && !this.free();
     if (this.listTab === "sample" && !samp) this.listTab = "mine";
     if (this.listTab === "cpu" && !this.free()) this.listTab = "mine";
+    if (this.listTab === "world") this.listTab = "mine";
     const tab = this.listTab;
     const list = tab === "cpu" ? PRESETS : all.filter(d => this.kindOf(d) === tab);
     const tabBtn = (v, label, n) => `<button type="button" role="tab" data-act="deckListTab" data-v="${v}" aria-pressed="${tab === v}">${label}${n != null ? ` <small>${n}</small>` : ""}</button>`;
@@ -282,7 +282,6 @@ const Decks = {
       ${msg ? `<p class="onl-msg">${esc(msg)}</p>` : ""}
       ${true ? `<div class="seg wide dl-tabs" role="tablist">
         ${tabBtn("mine", this.free() ? "自分のデッキ" : "マイデッキ", `${all.filter(d => this.kindOf(d) === "mine").length}/${this.max("mine")}`)}
-        ${tabBtn("world", "限定構築", `${all.filter(d => this.kindOf(d) === "world").length}/${this.max("world")}`)}
         ${samp ? tabBtn("sample", "サンプル", `${all.filter(d => d.free).length}/${CONFIG.DECK_MAX}`) : ""}
         ${this.free() ? tabBtn("cpu", "CPU用") : ""}
       </div>` : ""}
