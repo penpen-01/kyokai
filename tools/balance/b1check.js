@@ -39,6 +39,7 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
     // 再起動：同じ枚数
     fresh(); ['squire', 'pegasus', 'archer'].forEach(id => hand(0, id)); i = hand(0, 'x-reboot'); playCard(0, i, {}); ok('再起動：入れ替えて同じ枚数', S.players[0].hand.length === 3, S.players[0].hand.length);
     ok('眠りの魔女：9/6', DEF['f2-icequeen'].atk === 9 && DEF['f2-icequeen'].hp === 6);
+    fresh(); { const cm = addUnit(0, 'x-commander'); cm.born = 0; const a0 = cm.atk; addUnit(0, 'squire'); cleanup(); const a1 = cm.atk; endTurn(0); const a2 = cm.atk; ok('コマンダー：攻撃+1はそのターンだけ', a1 > a0 && a2 === a0, [a0, a1, a2]); }
     ok('押し出しが有効', pushOn());
     return R;
   });

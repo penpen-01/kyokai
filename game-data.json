@@ -1,5 +1,5 @@
 {
- "version": 265,
+ "version": 266,
  "updated": "2026-11-27",
  "config": {
   "PLAYER_HP": 20,
@@ -10410,8 +10410,8 @@
    "name": "墓守の翁",
    "world": "myth",
    "type": "char",
-   "cost": 2,
-   "atk": 2,
+   "cost": 1,
+   "atk": 1,
    "hp": 1,
    "glyph": "神",
    "limit": 3,
@@ -10431,7 +10431,7 @@
    "name": "黄泉の舟唄",
    "world": "myth",
    "type": "spell",
-   "cost": 2,
+   "cost": 1,
    "glyph": "神",
    "limit": 3,
    "rarity": "common",
@@ -10498,10 +10498,10 @@
      "cnt": 1
     },
     {
-     "kind": "tokenField",
-     "n": 2,
+     "kind": "reviveSel",
+     "n": 3,
      "when": "revived",
-     "card": "tk-funa"
+     "cnt": 1
     }
    ],
    "set": "3",
@@ -10522,6 +10522,16 @@
     "ghost"
    ],
    "effects": [
+    {
+     "kind": "player",
+     "n": 2,
+     "act": "draw",
+     "who": "self"
+    },
+    {
+     "kind": "toss",
+     "n": 2
+    },
     {
      "kind": "unit",
      "n": 1,
@@ -10571,11 +10581,11 @@
    "effects": [
     {
      "kind": "mill",
-     "n": 2
+     "n": 1
     },
     {
      "kind": "player",
-     "n": 2,
+     "n": 3,
      "when": "revived",
      "act": "heal",
      "who": "self"
@@ -11254,6 +11264,12 @@
     {
      "kind": "player",
      "n": 1,
+     "act": "heal",
+     "who": "self"
+    },
+    {
+     "kind": "player",
+     "n": 1,
      "when": "revived",
      "act": "draw",
      "who": "self"
@@ -11267,7 +11283,7 @@
    "name": "亡者の手招き",
    "world": "fan",
    "type": "spell",
-   "cost": 2,
+   "cost": 1,
    "glyph": "幻",
    "limit": 3,
    "rarity": "common",
@@ -11297,7 +11313,7 @@
    "effects": [
     {
      "kind": "mill",
-     "n": 2
+     "n": 3
     },
     {
      "kind": "unit",
@@ -12210,7 +12226,7 @@
    "effects": [
     {
      "kind": "reviveSel",
-     "n": 2,
+     "n": 3,
      "when": "turnStart",
      "cnt": 1,
      "mod": "rush"
@@ -12288,11 +12304,13 @@
    "glyph": "機",
    "limit": 3,
    "rarity": "ur",
-   "keywords": [],
+   "keywords": [
+    "ghost"
+   ],
    "effects": [
     {
      "kind": "reviveSel",
-     "n": 5,
+     "n": 7,
      "cnt": 1,
      "mod": "rusty"
     }

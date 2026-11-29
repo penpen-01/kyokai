@@ -129,6 +129,11 @@ const { chromium } = require('playwright');
         ok('沈黙耐性：リヴァイアサンは沈黙しない（守護のまま）', !lv.silenced && kw(lv, 'guard'), [lv.silenced, kw(lv, 'guard')]); ok('沈黙耐性：ほかのキャラは沈黙する', sq.silenced);
         ok('沈黙耐性：文', cardText(DEF['m3-leviathan']).includes('沈黙耐性'), cardText(DEF['m3-leviathan'])); }
       fresh(); { const w = put(0, 'f2-icequeen'); w.wakeIn = 1; endTurn(0); endTurn(1); ok('眠りの魔女：目覚めは今までどおり', w.silenced && !kw(w, 'noattack') && w.ready, [w.silenced, w.ready]); }
+      // 14i. 亡霊の強化（11-27）
+      fresh(); { S.players[0].hand = []; S.players[0].deck = ['squire', 'm3-eirei', 'pegasus', 'archer']; play(0, 'm3-hatamochi'); ok('旗手：2枚引いて2枚捨てる（手札が空でも出せる）', S.players[0].hand.length === 0 && S.players[0].gy.length >= 2, [S.players[0].hand, S.players[0].gy]); }
+      fresh(); { S.players[0].gy = ['m3-centurion', 'f3-gaikotsu']; play(0, 'f3-tamayobi'); const f = S.players[0].field.map(u => u.id); ok('百人隊長：墓地から出たときにコスト3以下の亡霊を出す', f.includes('m3-centurion') || f.includes('f3-gaikotsu'), f); }
+      fresh(); { S.players[0].gy = ['x3-senkan']; play(0, 'x3-rusty'); const sk = S.players[0].field.find(u => u.id === 'x3-senkan'); ok('ラスティ：コスト7以下の幽霊戦艦を出す（亡霊を失い装甲1）', sk && !kw(sk, 'ghost'), sk && sk.kws); ok('ラスティ：亡霊', kw(S.players[0].field.find(u => u.id === 'x3-rusty'), 'ghost')); }
+      fresh(); put(0, 'x3-dock'); S.players[0].gy = ['m3-suihei']; endTurn(0); endTurn(1); ok('幽霊ドック：コスト3以下を出す', S.players[0].field.some(u => u.id === 'm3-suihei'));
       // 15. 天秤
       fresh(); put(0, 'squire'); put(0, 'x-gigas'); put(1, 'garm'); put(1, 'squire'); play(0, 'm3-tenbin');
       ok('天秤：両方の一番高いキャラ', !S.players[0].field.some(u => u.id === 'x-gigas') && !S.players[1].field.some(u => u.id === 'garm'));

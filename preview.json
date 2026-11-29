@@ -67,6 +67,35 @@
    "art": "art/x-reboot-cd6ac934c6.webp"
   },
   {
+   "id": "x-commander",
+   "name": "指揮機コマンダー",
+   "world": "mech",
+   "type": "char",
+   "cost": 5,
+   "atk": 3,
+   "hp": 5,
+   "glyph": "指",
+   "limit": 3,
+   "rarity": "rare",
+   "keywords": [],
+   "effects": [
+    {
+     "kind": "tokenField",
+     "n": 1,
+     "card": "tk-drone"
+    },
+    {
+     "kind": "unit",
+     "n": 1,
+     "when": "allyEnter",
+     "act": "atk",
+     "to": "self",
+     "turn": true
+    }
+   ],
+   "art": "art/x-commander-34a6cf9829.webp"
+  },
+  {
    "id": "m2-transfer",
    "name": "個人転送",
    "world": "mech",
