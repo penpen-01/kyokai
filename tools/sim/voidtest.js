@@ -1,0 +1,26 @@
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'); const ROOT = path.resolve(__dirname, '../..');
+(async () => {
+  const b = await chromium.launch(); const p = await b.newPage();
+  await p.route('http://kyokai.local/**', r => { const u = new URL(r.request().url()); const f = path.join(ROOT, decodeURIComponent(u.pathname)); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' }); const e = path.extname(f); r.fulfill({ status: 200, contentType: { '.js': 'application/javascript', '.html': 'text/html', '.json': 'application/json', '.css': 'text/css' }[e] || 'application/octet-stream', body: fs.readFileSync(f) }); });
+  await p.route(/^(?!http:\/\/kyokai\.local)/, r => r.abort());
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://kyokai.local/index.html?draft'); await p.waitForFunction(() => typeof CARDS !== 'undefined' && CARDS.length > 0);
+  const R = await p.evaluate(() => {
+    const out = [], ok = (n, c, i) => out.push((c ? 'OK   ' : 'FAIL ') + n + (i !== undefined ? '  ' + JSON.stringify(i) : ''));
+    const filler = Object.fromEntries(['squire', 'st-recruit', 'pegasus', 'archer', 'st-golem'].map(id => [id, 6]));
+    Account.status = 'ready'; Account.data = Account.fix({ gold: 5 }); Account.data.tut = 1; Account.save = () => {}; Account.saveNow = () => {};
+    const base = () => { startBattle({ kind: 'practice', level: 'normal', mine: { name: 'a', cards: filler }, opp: { name: 'b', cards: filler }, streak: false, practice: true });
+      S.phase = 'play'; S.turn = ME; S.over = false; const me = S.players[ME]; me.maxE = 10; me.e = 10; me.field = []; S.players[OP].field = []; return me; };
+    let me = base(); const A = addUnit(ME, 'squire'), O = addUnit(ME, 'x3-orca'); cleanup(); const a0 = A.atk;
+    banishUnit(ME, O); cleanup(); ok('オルカが亜空間：味方の攻撃+1が消える', A.atk === a0 - 1, [a0, A.atk]);
+    returnFromVoid(ME); cleanup(); ok('戻ると+1が戻る', A.atk === a0, A.atk);
+    me = base(); const N = addUnit(ME, 'x3-lux'), R = addUnit(ME, 'x3-iruka'); cleanup(); const h0 = R.maxHp; banishUnit(ME, N); cleanup(); ok('ルクスが亜空間：HP+1が消える', R.maxHp === h0 - 1, [h0, R.maxHp]);
+    me = base(); const Oc = addUnit(ME, 'f3-octa'); const c0 = effCost(ME, DEF['bolt'], -1); banishUnit(ME, Oc); const c1 = effCost(ME, DEF['bolt'], -1); ok('オクタが亜空間：魔法のコスト軽減なし', c1 === c0 + 2, [c0, c1]);
+    me = base(); const B = addUnit(ME, 'squire'), O2 = addUnit(ME, 'x3-orca'); cleanup(); banishUnit(ME, B); O2.hp = 0; destroyUnit && destroyUnit(O2); cleanup(); returnFromVoid(ME); cleanup(); ok('亜空間の間にオルカが倒れた：戻ったとき+1なし', B.atk === DEF['squire'].atk, B.atk);
+    me = base(); me.gy = ['tk-funa', 'squire']; me.hand = ['x3-haizai']; playCard(ME, 0, {}); ok('廃材あさり：船幽霊は選べない', !S.pick ? me.hand.includes('squire') : !S.pick.ids.includes('tk-funa'), S.pick && S.pick.ids); S.pick = null;
+    me = base(); me.gy = ['x3-senkan']; me.hand = ['m3-touro']; playCard(ME, 0, {}); if (S.pick) resolvePick(ME, [0]); ok('灯籠で幽霊戦艦（7）', me.field.some(u => u.id === 'x3-senkan'), me.field.map(u => u.id));
+    return out;
+  });
+  R.forEach(x => console.log(x)); if (errs.length) console.log('PAGE ERRORS', [...new Set(errs)].slice(0, 5));
+  await b.close();
+})();

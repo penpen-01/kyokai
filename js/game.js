@@ -1236,7 +1236,7 @@ function effect(pi, e, targets, self) {
     }
     case "wakeTimer": if (self && self.hp > 0) { self.wakeIn = n; fx(unitSel(self.uid), `目覚めまで${n}`, "trig"); } break;
     case "recycle": {
-      const pick = gyChars(me).filter(id => !e.world || DEF[id].world === e.world).slice(-n);
+      const pick = gyChars(me).filter(id => !DEF[id].token && (!e.world || DEF[id].world === e.world)).slice(-n);   // トークン（船幽霊）は山札に入れない
       pick.forEach(id => { gyTake(me, id); me.deck.splice(Math.floor(Math.random() * (me.deck.length + 1)), 0, id); });
       S.recycled = pick.length;
       log(pick.length ? `墓地の${pick.map(cname).join("・")}を山札に混ぜた。` : "山札に戻せるキャラがいなかった。");
@@ -1387,7 +1387,7 @@ function effect(pi, e, targets, self) {
         if (me.hand.length >= CONFIG.HAND_MAX) { log("手札がいっぱいで、戻せなかった。"); break; }
         gyTake(me, e.card); me.hand.push(e.card); log(`${pname(pi)}は墓地の${cname(e.card)}を手札に戻した。`); break;
       }
-      const ids = [...new Set(gyChars(me))];
+      const ids = [...new Set(gyChars(me).filter(id => !DEF[id].token))];   // トークン（船幽霊）は手札に戻さない
       if (!ids.length) { log("墓地にキャラがいなかった。"); break; }
       if (S.pick) break;
       S.pick = { pi, kind: "revive", toHand: true, ids, max: Math.min(n || 1, CONFIG.HAND_MAX - me.hand.length), total: 0, mod: "" };

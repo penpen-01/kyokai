@@ -1,5 +1,5 @@
 {
- "version": 277,
+ "version": 278,
  "updated": "2026-11-29",
  "config": {
   "PLAYER_HP": 20,
@@ -10574,7 +10574,7 @@
    "effects": [
     {
      "kind": "reviveSel",
-     "n": 6,
+     "n": 7,
      "cnt": 1,
      "mod": "rush"
     }
