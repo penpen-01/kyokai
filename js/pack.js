@@ -495,7 +495,10 @@ const Packs = {
       if (i % 5 === 0) follow(el);
       i++;
       const show = () => { el.classList.remove("wait"); el.classList.add("pop"); if (r >= 2) Sound.play("rare", r); t = setTimeout(step, r >= 2 ? 160 : 45); };
-      if (r >= 3) { Motion.cutin(x.id, ME, x.para ? "パラレル 獲得！" : x.isNew ? "NEW 獲得！" : "獲得！", { art: this.paraArt(x) }); t = setTimeout(show, 760); }
+      const cut = () => { Motion.cutin(x.id, ME, x.para ? "パラレル 獲得！" : x.isNew ? "NEW 獲得！" : "獲得！", { art: this.paraArt(x) }); t = setTimeout(show, 760); };
+      // パラレルの番：めくるのを止めて専用の演出 → カットイン → 続きをめくる（11-30 オーナー）
+      if (x.para && !Motion.reduced) { this.paraFx(() => { if (!stop) cut(); }); }
+      else if (r >= 3) cut();
       else show();
     };
     step();
@@ -610,8 +613,7 @@ const Packs = {
 
   /* 10連：パラレルが入っているときだけ、めくる前に専用の演出をはさむ（11-30） */
   multiReveal(L) {
-    if (!L.pfDone && !Motion.reduced && L.rows.flat().some(x => x.para)) { L.pfDone = true; this.busy = true; this.paraFx(() => { this.busy = false; this.showMulti(true); }); return; }
-    this.showMulti(true);
+    this.showMulti(true);   // パラレルの演出は、めくっている途中でパラレルの番が来たときにはさむ（revealMulti）
   },
   paraFx(done) {
     const old = document.getElementById("parafx"); if (old) old.remove();
