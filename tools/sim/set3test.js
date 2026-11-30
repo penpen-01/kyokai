@@ -64,7 +64,7 @@ const { chromium } = require('playwright');
       put(1, 'squire'); S.players[0].hand = [];
       play(0, 'tk-j-cradle'); play(0, 'tk-j-flash');
       ok('使ったクラゲ魔法を数える', S.players[0].jellyN === 2);
-      { S.players[0].gy.push('f3-puka', 'tk-chibi'); const jn = S.players[0].gy.filter(id => DEF[id] && DEF[id].type === 'char' && DEF[id].tribe === 'jelly').length; const h0 = S.players[1].hp; play(0, 'tk-j-tide'); ok('満ち潮：墓地のクラゲの数だけダメージ', jn > 0 && h0 - S.players[1].hp === jn, { jn, d: h0 - S.players[1].hp }); }
+      { S.players[0].gy.push('f3-puka', 'tk-chibi'); const jn = S.players[0].gy.filter(id => DEF[id] && DEF[id].type === 'char' && DEF[id].tribe === 'jelly').length; const h0 = S.players[1].hp; S.players[0].e = 10; play(0, 'tk-j-tide'); ok('満ち潮：墓地のクラゲの数だけダメージ', jn > 0 && h0 - S.players[1].hp === jn, { jn, d: h0 - S.players[1].hp }); }
       // 10. オクタ（コスト-2）・ノクトの力
       fresh(); S.players[0].deck = ['squire', 'm3-kraken']; const gj = put(0, 'm3-gyojin'); S.players[0].hand = []; gj.hp = 0; cleanup(); ok('魚人兵：倒されると山札から海獣', S.players[0].hand.includes('m3-kraken'), S.players[0].hand);
       fresh(); const ub = put(1, 'm3-umibouzu'); const ua = put(0, 'pegasus'); attack(0, ua.uid, ub.uid); ok('海坊主：攻撃してきたキャラを行動不能', ua.frozen || !S.players[0].field.includes(ua), { frozen: ua.frozen, hp: ua.hp });

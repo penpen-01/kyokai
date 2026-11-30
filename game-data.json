@@ -1,5 +1,5 @@
 {
- "version": 282,
+ "version": 283,
  "updated": "2026-11-29",
  "config": {
   "PLAYER_HP": 20,
@@ -12201,12 +12201,6 @@
    "effects": [
     {
      "kind": "unit",
-     "n": 3,
-     "act": "dmg",
-     "to": "enemy1"
-    },
-    {
-     "kind": "unit",
      "n": 1,
      "act": "dmg",
      "to": "enemyAll"
@@ -12263,6 +12257,12 @@
     "unbreakable"
    ],
    "effects": [
+    {
+     "kind": "reviveSel",
+     "n": 3,
+     "cnt": 1,
+     "mod": "rush"
+    },
     {
      "kind": "reviveSel",
      "n": 3,
@@ -13280,7 +13280,7 @@
    "name": "満ち潮の夜",
    "world": "fan",
    "type": "spell",
-   "cost": 5,
+   "cost": 6,
    "glyph": "幻",
    "limit": 0,
    "rarity": "legend",

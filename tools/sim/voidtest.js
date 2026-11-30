@@ -28,8 +28,8 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
     ok('CPU捨てる：骸骨（墓地から出たとき）を捨てる', tryToss(['m3-hotaru', 'f3-veil', 'f3-grave', 'f3-gaikotsu', 'm3-funauta']) === 'f3-gaikotsu', tryToss(['m3-hotaru', 'f3-veil', 'f3-grave', 'f3-gaikotsu', 'm3-funauta']));
     ok('CPU捨てる：亡霊がいなくてもホタルは捨てない', tryToss(['m3-hotaru', 'm3-funauta', 'x3-iruka']) !== 'm3-hotaru', tryToss(['m3-hotaru', 'm3-funauta', 'x3-iruka']));
     ok('CPU捨てる：ヴェール・グレイヴより普通の亡霊', !['f3-veil', 'f3-grave'].includes(tryToss(['f3-veil', 'f3-grave', 'x3-shinsui'])), tryToss(['f3-veil', 'f3-grave', 'x3-shinsui']));
-    me = base(); const en2 = S.players[OP]; ['tk-chibi', 'st-golem'].forEach(id => { const u = addUnit(OP, id); u.born = 0; }); me.hand = ['x3-shinsui']; playCard(ME, 0, { enemy: en2.field[1].uid }); cleanup();
-    ok('浸水警備機：全体1＋1体に3', !en2.field.some(u => u.id === 'tk-chibi') || en2.field.find(u => u.id === 'tk-chibi').hp <= 0, en2.field.map(u => [u.id, u.hp])); ok('浸水文', true, cardText(DEF['x3-shinsui']));
+    me = base(); const en2 = S.players[OP]; ['tk-chibi', 'st-golem'].forEach(id => { const u = addUnit(OP, id); u.born = 0; }); me.hand = ['x3-shinsui']; playCard(ME, 0, {}); cleanup();
+    ok('浸水警備機：全体1', !en2.field.some(u => u.id === 'tk-chibi') || en2.field.find(u => u.id === 'tk-chibi').hp <= 0, en2.field.map(u => [u.id, u.hp])); ok('浸水文', true, cardText(DEF['x3-shinsui']));
     return out;
   });
   R.forEach(x => console.log(x)); if (errs.length) console.log('PAGE ERRORS', [...new Set(errs)].slice(0, 5));
