@@ -58,9 +58,10 @@ const Packs = {
   /* パラレル：1パックごとに PARA_RATE（0.1%単位）で当たりを引き、当たったら、まだ持っていないパラレルから1つを選ぶ。
      出せるパラレルがないパックでは引かない。当たると最後の1枚が「元のカード＋別イラスト」になる */
   paraRate() { return Math.max(0, Math.min(1000, +CONFIG.PARA_RATE || 0)) / 1000; },
-  rollPara(pack, skip) {
+  rollPara(pack, skip, test) {
     if (typeof Skins === "undefined" || !this.paraRate()) return null;
-    const cands = Skins.paraCands(this.pool(pack).map(c => c.id), skip);
+    // test（運営のテスト開封）：持っているかは見ない（何も持っていない人と同じ条件）
+    const cands = test ? SKINS.filter(s => Skins.isPara(s) && Skins.ready(s) && this.pool(pack).some(c => c.id === s.card) && !(skip && skip.has(s.id))) : Skins.paraCands(this.pool(pack).map(c => c.id), skip);
     if (!cands.length || Math.random() >= this.paraRate()) return null;
     return cands[Math.floor(Math.random() * cands.length)];
   },
@@ -70,7 +71,8 @@ const Packs = {
   paraTag(x) { return x && x.para ? `<span class="paratag">★パラレル</span>` : ""; },
 
   /* n パックまとめて開ける（10連は n=10）。結果は1パックずつ（rows）にも分けて持つ */
-  open(pack, byTicket, n = 1) {
+  open(pack, byTicket, n = 1, test = false) {
+    if (test) return this.openTest(pack, n);
     if (Account.status !== "ready" && Account.status !== "offline") return { ok: false, msg: "アカウントを読み込めていないため、パックを開けられません。" };
     const sr = byTicket === "sr";   // SR以上確定パック券：最後の1枚が必ず SR 以上
     if (sr && Account.srTickets < n) return { ok: false, msg: "SR以上確定パック券を持っていません。" };
@@ -125,12 +127,56 @@ const Packs = {
     return { ok: true };
   },
 
+  /* ---------- 運営のテスト開封（11-30）：G・カード・パラレル・履歴はどれも増えない。閉じているパック（公開前）も引ける ---------- */
+  rollPack(pack, paras) {
+    const para = this.rollPara(pack, paras, true), row = [];
+    for (let i = 0; i < pack.size; i++) {
+      const isLast = i === pack.size - 1;
+      const id = para && isLast ? para.card : this.rollCard(pack, isLast ? pack.odds.last : pack.odds.normal);
+      if (id) row.push({ id, isNew: false, ...(para && isLast ? { para: para.id } : {}) });
+    }
+    if (para) paras.add(para.id);
+    return row;
+  },
+  openTest(pack, n) {
+    const paras = new Set(), rows = Array.from({ length: n }, () => this.rollPack(pack, paras));
+    if (n > 1) { this.last = { pack, rows, multi: n, stage: "pack", shown: false, test: true, ready: this.preload(rows.flat().map(x => x.id), [...paras]) }; this.detailId = null; return { ok: true }; }
+    const cards = rows[0], rank = x => x.para ? 99 : RARITY_ORDER.indexOf(DEF[x.id].rarity);
+    cards.sort((a, b) => rank(a) - rank(b));
+    this.last = { pack, cards, stage: "pack", idx: 0, faceUp: false, test: true, ready: this.preload(cards.map(x => x.id), [...paras]) };
+    this.detailId = null;
+    return { ok: true };
+  },
+  /* 1000パック分を引いた集計（画面には出さず、数だけ） */
+  testStats(pack, n = 1000) {
+    const paras = new Set(), byR = {}, byId = {}; let legendPacks = 0, paraN = 0;
+    for (let k = 0; k < n; k++) {
+      const row = this.rollPack(pack, paras);
+      if (row.some(x => x.para)) paraN++;
+      if (row.some(x => DEF[x.id].rarity === "legend")) legendPacks++;
+      row.forEach(x => { const r = DEF[x.id].rarity; byR[r] = (byR[r] || 0) + 1; if (r === "legend" || r === "ur") byId[x.id] = (byId[x.id] || 0) + 1; });
+    }
+    this.stat = { pack, n, byR, byId, legendPacks, paraN, paraKinds: paras.size };
+  },
+  statHTML() {
+    const T = this.stat; if (!T) return "";
+    const all = T.n * T.pack.size, pct = (a, b) => (a / b * 100).toFixed(2) + "%";
+    const list = r => this.pool(T.pack).filter(c => c.rarity === r).map(c => `<li>${esc(c.name)}<b>${T.byId[c.id] || 0}枚</b></li>`).join("");
+    return `<div class="dmodal" data-act="packStatClose"><div class="dmodal-in pk-oddsbox pk-stat" role="dialog" aria-label="テスト集計" data-act="noop">
+      <b class="dm-name">テスト集計（運営用）</b><small class="hint">${esc(T.pack.name)}・${T.n}パック（${all}枚）。G もカードも増えていません</small>
+      <table><tr><th>レア度</th><th>枚数</th><th>割合</th></tr>${RARITY_ORDER.map(r => `<tr><td>${RARITY_SHORT[r]}</td><td>${T.byR[r] || 0}</td><td>${pct(T.byR[r] || 0, all)}</td></tr>`).join("")}</table>
+      <p>レジェンドが1枚以上出たパック：<b>${T.legendPacks}</b>（${pct(T.legendPacks, T.n)}）<br>パラレルが出たパック：<b>${T.paraN}</b>（${pct(T.paraN, T.n)}。設定は ${+(this.paraRate() * 100).toFixed(2)}%）<br><small>パラレルは同じものが2回出ないので、種類がなくなると出なくなります（今回 ${T.paraKinds} 種）</small></p>
+      <details><summary>レジェンド・UR の内訳</summary><ul class="pk-statlist">${list("legend")}${list("ur")}</ul></details>
+      <div class="pre-btns"><button type="button" class="btn" data-act="packStat" data-id="${esc(T.pack.id)}">もう一度 ${T.n}パック</button><button type="button" class="btn" data-act="packStatClose">閉じる</button></div></div></div>`;
+  },
+
   /* ---------- 画面 ---------- */
   /* パックの選択：弾ごとのパックを横に並べ、スワイプ（またはタブ）で選ぶ */
   shortName(p) { return p.set ? `第${p.set.replace("-", "弾-")}` : "第1弾"; },
   showShop(msg) {
     this.logOpen = false;
-    const open = PACKS.filter(p => p.open && setOpen(p.set));
+    const admin = typeof adminOn === "function" && adminOn();
+    const open = PACKS.filter(p => (p.open && setOpen(p.set)) || admin);   // 運営は公開前のパックも見られる（テスト開封だけできる）
     const acctNote = Account.status === "ready" ? "" : Account.status === "offline" ? `<p class="callout warn"><b>オフラインです</b>通信できるところで開き直してから、パックを開けてください。</p>`
       : Account.status === "free" ? `<p class="callout"><b>試遊モード</b>パックは開けません（すべてのカードを使えます）。</p>`
       : `<p class="callout warn"><b>アカウントを読み込めていません</b>通信状態を確認して、開き直してください。</p>`;
@@ -157,6 +203,10 @@ const Packs = {
           ${tk > 0 ? `<button type="button" class="pk-chip" data-act="packOpenTicket" data-id="${esc(p.id)}" ${can ? "" : "disabled"}>券で1パック<small>${tk}枚</small></button>` : ""}
           ${tk >= 10 ? `<button type="button" class="pk-chip" data-act="packOpenTicket10" data-id="${esc(p.id)}" ${can ? "" : "disabled"}>券で10パック</button>` : ""}
         </div>` : ""}
+        ${admin ? `<div class="pk-admin"><small>運営テスト（G・カードは増えない）${p.open && setOpen(p.set) ? "" : "・<b>公開前</b>"}</small>
+          <button type="button" class="pk-chip" data-act="packTest" data-id="${esc(p.id)}">1パック</button>
+          <button type="button" class="pk-chip" data-act="packTest10" data-id="${esc(p.id)}">10パック</button>
+          <button type="button" class="pk-chip" data-act="packStat" data-id="${esc(p.id)}">1000パック集計</button></div>` : ""}
         <div class="pk2-links">
           <button type="button" class="linkbtn" data-act="packList" data-id="${esc(p.id)}">封入カード</button>
           <button type="button" class="linkbtn" data-act="packOdds" data-id="${esc(p.id)}">排出率</button>
@@ -171,7 +221,7 @@ const Packs = {
       ${open.length ? `
         <div class="pk2-tabs ${open.length === 1 ? "one" : ""}" role="tablist">${open.map(p => `<button type="button" role="tab" data-act="packPick" data-id="${esc(p.id)}" aria-selected="${p.id === this.cur}"><small>${esc(this.shortName(p))}</small>${esc(title(p).nm)}</button>`).join("")}</div>
         <div class="pk2-track ${open.length === 1 ? "one" : ""}" id="pk-track">${open.map(slide).join("")}</div>
-        ${this.oddsHTML()}`
+        ${this.oddsHTML()}${this.statHTML()}`
         : `<p class="callout">今は買えるパックがありません。</p>`}
     </div>`, "start", true);
     this.bindTrack();
@@ -364,12 +414,12 @@ const Packs = {
       </button>`;
     };
     openOverlay(`<div class="panel wide rs">
-      <div class="topbar"><button type="button" class="btn sm" data-act="packs">← パック</button><b>開封結果</b>${goldTag(Account.gold)}</div>
+      <div class="topbar"><button type="button" class="btn sm" data-act="packs">← パック</button><b>${L.test ? "テスト開封（運営）" : "開封結果"}</b>${goldTag(Account.gold)}</div>
       <div class="rs-head"><small>${esc(L.pack.name)}</small>
         <p>${newN ? `<b class="rs-newn">NEW ${newN}枚</b>` : ""}いちばんの当たり：${best.para ? `<b class="rs-para">★パラレル</b>` : ""}<i class="rtag r-${DEF[best.id].rarity}">${RARITY_SHORT[DEF[best.id].rarity]}</i>${esc(DEF[best.id].name)}</p></div>
       <div class="rs-grid n${n}">${L.cards.map(card).join("")}</div>
       <div class="pre-btns rs-btns">
-        ${Account.tickets > 0 ? `<button type="button" class="btn primary" data-act="packOpenTicket" data-id="${esc(L.pack.id)}">もう1パック<small>（券 残り${Account.tickets}）</small></button>`
+        ${L.test ? `<button type="button" class="btn primary" data-act="packTest" data-id="${esc(L.pack.id)}">もう1パック（テスト）</button>` : Account.tickets > 0 ? `<button type="button" class="btn primary" data-act="packOpenTicket" data-id="${esc(L.pack.id)}">もう1パック<small>（券 残り${Account.tickets}）</small></button>`
           : `<button type="button" class="btn primary" data-act="packOpen" data-id="${esc(L.pack.id)}" ${Account.gold < L.pack.price ? "disabled" : ""}>もう1パック（${L.pack.price}G）</button>`}
         <button type="button" class="btn" data-act="packs">パック一覧へ</button>
       </div>
@@ -390,11 +440,11 @@ const Packs = {
     let k = 0;
     const cell = x => { const c = DEF[x.id];
       return `<button type="button" class="mslot r-${c.rarity} ${x.para ? "para" : ""} ${play ? "wait" : ""}" data-n="${k++}" data-act="packDetail" data-id="${esc(c.id)}" aria-label="${esc(c.name)}${x.para ? "（パラレル）" : ""}">${x.isNew ? `<span class="newtag">NEW</span>` : ""}${x.para ? `<span class="newtag para">★</span>` : ""}${this.cardOf(x)}</button>`; };
-    const again = L.byTicket
+    const again = L.test ? `<button type="button" class="btn primary" data-act="packTest10" data-id="${esc(L.pack.id)}">もう10パック（テスト）</button>` : L.byTicket
       ? `<button type="button" class="btn primary" data-act="packOpenTicket10" data-id="${esc(L.pack.id)}" ${Account.tickets >= 10 ? "" : "disabled"}>もう10パック（パック券 残り${Account.tickets}枚）</button>`
       : `<button type="button" class="btn primary" data-act="packOpen10" data-id="${esc(L.pack.id)}" ${Account.gold >= L.pack.price * 10 ? "" : "disabled"}>もう10パック（${L.pack.price * 10}G）</button>`;
     openOverlay(`<div class="panel wide">
-      <div class="topbar"><button type="button" class="btn sm" data-act="packs">← パック</button><b>10パック</b>${goldTag(Account.gold)}</div>
+      <div class="topbar"><button type="button" class="btn sm" data-act="packs">← パック</button><b>${L.test ? "テスト10パック（運営）" : "10パック"}</b>${goldTag(Account.gold)}</div>
       <div class="ms-grid n${L.pack.size}">${L.rows.map((row, i) => `<div class="ms-row"><span class="ms-no">${i + 1}</span>${row.map(cell).join("")}</div>`).join("")}</div>
       <div class="ms-sum ${play ? "hidden-until" : ""}">
         <div class="ms-counts">${RARITY_ORDER.map(r => `<span class="r-${r}"><i class="rtag r-${r}">${RARITY_SHORT[r]}</i>${cnt(r)}</span>`).join("")}<span class="ms-new">NEW ${newN}</span></div>
@@ -567,6 +617,16 @@ const Packs = {
         this.showOpening();
         return true;
       }
+      case "packTest": case "packTest10": {   // 運営のテスト開封
+        const p = PACKS.find(x => x.id === (el && el.dataset.id));
+        if (!p || !(typeof adminOn === "function" && adminOn())) return true;
+        this.stopReveal(); this.listId = null;
+        this.open(p, false, act === "packTest10" ? 10 : 1, true);
+        this.showOpening();
+        return true;
+      }
+      case "packStat": { const p = PACKS.find(x => x.id === (el && el.dataset.id)); if (p && typeof adminOn === "function" && adminOn()) { this.cur = p.id; this.testStats(p); this.showShop(); } return true; }
+      case "packStatClose": this.stat = null; this.showShop(); return true;
       case "packOdds": this.oddsId = el.dataset.id; this.cur = el.dataset.id; this.showShop(); return true;
       case "packOddsClose": this.oddsId = null; this.showShop(); return true;
       case "packPick": if (this.pickTo) this.pickTo(el.dataset.id); return true;

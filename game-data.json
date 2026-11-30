@@ -1,5 +1,5 @@
 {
- "version": 285,
+ "version": 286,
  "updated": "2026-11-29",
  "config": {
   "PLAYER_HP": 20,
@@ -3349,9 +3349,9 @@
    "id": "p3-f3-nocto",
    "kind": "art",
    "name": "灯姫の舞",
-   "desc": "深海の灯姫ノクトのパラレル（GPT）。",
+   "desc": "深海の灯姫ノクトのパラレル。",
    "price": 10000,
-   "art": "ui/alt/p3-f3-nocto.webp",
+   "art": "ui/alt/p3-f3-nocto-b.webp",
    "admin": true,
    "card": "f3-nocto"
   },

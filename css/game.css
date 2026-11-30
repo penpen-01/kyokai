@@ -4119,3 +4119,11 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 @keyframes fin-flashs{0%,64%{opacity:0}72%{opacity:.9}100%{opacity:0}}
 @keyframes fin-fade{from{opacity:0}}
 .finisher.reduced,.finisher.reduced *{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important}
+
+/* 運営のテスト開封（js/pack.js。11-30） */
+.pk-admin{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 0;padding:8px;border:1px dashed rgba(255,120,120,.6);border-radius:10px;background:rgba(255,80,80,.08)}
+.pk-admin small{flex-basis:100%;color:#ffb3b3}
+.pk-stat table{margin:6px 0}
+.pk-stat p{font-size:13px;line-height:1.6;margin:8px 0}
+.pk-statlist{max-height:40vh;overflow:auto;padding-left:1.2em;font-size:13px}
+.pk-statlist li b{float:right;font-weight:700}
