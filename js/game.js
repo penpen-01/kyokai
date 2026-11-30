@@ -949,25 +949,78 @@ function bpSee(id) {
 }
 function bossPhase2() {
   const B = S.boss, b = S.players[1];
-  B.phase = 2; b.hp = B.hp2; b.maxHp = b.hp; b.ward = 1;
-  if (B.face2 && DEF[B.face2]) b.icon = B.face2;
-  log(`${pname(1)}が本気になった！ 体力が${b.hp}に戻り、結界を張った。`);
-  if (!SIM) { fx("cutin", B.face2 || "", "cutin1|本気を出した！"); sfx("destroy"); }
-  // 両方の場を全体破壊
-  [0, 1].forEach(pi => S.players[pi].field.filter(u => u.hp > 0).forEach(u => fxDestroy(u)));
-  cleanup();
-  if (B.rec && DEF[B.rec] && !fieldFull(b)) {
-    const u = addUnit(1, B.rec); u.replica = true; u.ready = false;
-    log(`設計図が崩れ、${cname(B.rec)}の「白い複製体」が現れた！`);
-    if (!SIM) fx(unitSel(u.uid), "白い複製体", "trig");
-  } else log("設計図は何も記録していなかった。");
-  delete B.rec;
-  // プレイヤーのターンの途中なら、そのターンはここで終わる（演出のあと）
-  if (S.turn === 0 && !SIM && !S.over) {
-    B.halt = true; const g = S;
-    setTimeout(async () => { await Motion.idle(); if (S !== g || S.over || !S.boss || !S.boss.halt) return; S.boss.halt = false; if (S.turn === 0) { ui = { sel: null, mode: null }; endTurn(0); } }, 300);
-  }
+  B.phase = 2; B.trans = true; B.halt = true;   // trans：演出の途中（体力0のままでも決着にしない）
+  const g = S;
+  const st = {
+    icon() { if (B.face2 && DEF[B.face2]) b.icon = B.face2; log(`${pname(1)}が本気になった！`); },
+    wipe() { [0, 1].forEach(pi => S.players[pi].field.filter(u => u.hp > 0).forEach(u => fxDestroy(u))); cleanup(); },
+    hp() { b.hp = B.hp2; b.maxHp = b.hp; log(`${pname(1)}の体力が${b.hp}に戻った。`); },
+    ward() { b.ward = 1; log(`${pname(1)}は結界を張った。`); },
+    replica() {
+      if (B.rec && DEF[B.rec] && !fieldFull(b)) { const u = addUnit(1, B.rec); u.replica = true; u.ready = false; log(`設計図が崩れ、${cname(B.rec)}の「白い複製体」が現れた！`); return u; }
+      log("設計図は何も記録していなかった。"); return null;
+    },
+    done() {
+      delete B.rec; B.trans = false;
+      // プレイヤーのターンの途中なら、そのターンはここで終わる
+      if (S.turn === 0 && !S.over && !SIM) { ui = { sel: null, mode: null }; B.halt = false; endTurn(0); }
+      else B.halt = false;
+      if (!SIM) render();
+    }
+  };
+  if (SIM || MODE !== "cpu" || typeof document === "undefined") { st.icon(); st.wipe(); st.hp(); st.ward(); st.replica(); st.done(); return; }
+  AlbionRise.play(g, B, st);
 }
+/* 本気の演出（11-30 オーナー：力を入れる）。順番：倒した……？→鼓動→本気の絵→両方の場を破壊→体力の回復→結界→設計図から白い複製体。
+   タップで一気に最後まで進む。動きを減らす設定では短く */
+const AlbionRise = {
+  play(g, B, st) {
+    const R = Motion.reduced, k = R ? 0.35 : 1;
+    const app = document.getElementById("app");
+    const v = document.createElement("div"); v.className = "alb-rise"; v.setAttribute("role", "alert");
+    const art = DEF[B.face2] && DEF[B.face2].art;
+    v.innerHTML = `<i class="ar-vig"></i><div class="ar-down"><b>撃破……？</b></div>
+      <div class="ar-reveal">${art ? `<div class="ar-art" style="background-image:url('${esc(art)}')"></div>` : ""}<i class="ar-flash"></i>
+        <div class="ar-txt"><small>${esc(S.players[1].name)}</small><b data-t="本気">本気</b><span>白き捕食者が、真の力を解き放つ</span></div></div>
+      <i class="ar-wave"></i><small class="ar-skip">タップで進む</small>`;
+    document.body.appendChild(v);
+    const snd = (n, l) => { try { Sound.play(n, l); } catch (e) {} };
+    const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+    const avatar = () => document.querySelector('#app .avatar[data-player="1"]');
+    let fast = false, i = 0, timer = null;
+    const steps = [
+      [0, () => { app && app.classList.add("alb-down"); const a = avatar(); if (a) a.classList.add("alb-crack"); v.classList.add("s-down"); snd("destroy"); vib(40); }],
+      [700, () => snd("hit")],
+      [1300, () => { v.classList.add("s-beat"); snd("lose"); vib([80, 140, 80]); }],
+      [2100, () => { st.icon(); app && app.classList.remove("alb-down"); const a = avatar(); if (a) a.classList.remove("alb-crack"); v.classList.remove("s-down"); v.classList.add("s-reveal"); render(); snd("burst", 2); vib([30, 40, 200]); }],
+      [2350, () => snd("rare", 2)],
+      [3900, () => { v.classList.add("s-wave"); v.classList.remove("s-reveal");
+        // 盤面のカードを順番に砕く（見た目だけ。このあと本当に破壊する）
+        const els = [...document.querySelectorAll("#app .field [data-uid]")];
+        els.forEach((el, j) => setTimeout(() => { if (!fast && S === g) { try { Motion.shatter(el); } catch (e) {} if (j < 4) snd("destroy"); } }, j * 90 * k));
+        snd("swing"); vib(60); }],
+      [4700, () => { st.wipe(); render(); }],
+      [5300, () => { st.hp(); render(); fx(playerSel(1), `+${S.players[1].hp}`, "heal"); const a = avatar(); if (a) a.classList.add("alb-revive"); snd("heal", 2); }],
+      [6000, () => { st.ward(); render(); fx(playerSel(1), "結界", "wardup"); snd("wardUp"); }],
+      [6700, () => { // 設計図の光が、ボスの場へ飛んでいく
+        const from = document.querySelector("#app .cnt-bp"), to = document.querySelector('#app .field[data-zone="1"] .slot:not(:has([data-uid]))') || document.querySelector('#app .field[data-zone="1"]');
+        if (from && to && B.rec) { const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(); const o = document.createElement("i"); o.className = "ar-orb"; document.body.appendChild(o);
+          try { o.animate([{ left: a.left + a.width / 2 + "px", top: a.top + a.height / 2 + "px", opacity: 0, scale: .4 }, { opacity: 1, scale: 1, offset: .2 }, { left: b.left + b.width / 2 + "px", top: b.top + b.height / 2 + "px", opacity: 1, scale: 1.6 }], { duration: 650 * k, easing: "cubic-bezier(.5,0,.3,1)", fill: "forwards" }); } catch (e) {}
+          setTimeout(() => o.remove(), 700 * k); snd("flip"); } }],
+      [7400, () => { const u = st.replica(); render(); if (u) { fx(unitSel(u.uid), u.id, "land"); fx(unitSel(u.uid), "白い複製体", "trig"); snd("rare"); vib(40); } const a = avatar(); if (a) a.classList.remove("alb-revive"); }],
+      [8300, () => { v.classList.add("out"); setTimeout(() => v.remove(), 300); st.done(); }]
+    ];
+    const run = () => {
+      if (S !== g) { v.remove(); app && app.classList.remove("alb-down"); return; }
+      const [, fn] = steps[i++]; try { fn(); } catch (e) { console.error(e); }
+      if (i >= steps.length) return;
+      if (fast) return run();
+      timer = setTimeout(run, (steps[i][0] - steps[i - 1][0]) * k);
+    };
+    v.addEventListener("click", () => { if (fast) return; fast = true; clearTimeout(timer); v.classList.add("fast"); run(); });
+    timer = setTimeout(run, 0);
+  }
+};
 
 function runEffects(pi, d, targets, self, list) {
   const prev = S.randUsed; S.randUsed = new Set();
@@ -1838,6 +1891,7 @@ function forfeit(pi, reason) {
 
 function checkWin() {
   const [a, b] = S.players;
+  if (S.boss && S.boss.trans) return false;   // 本気の演出の途中
   if (S.boss && S.boss.phase === 1 && b.hp <= 0 && a.hp > 0 && S.specialWin == null) { bossPhase2(); return false; }   // 前半を削りきった：本気になる
   if (a.hp > 0 && b.hp > 0 && S.specialWin == null) return false;
   S.over = true;
@@ -2126,6 +2180,8 @@ async function cpuTurn() {
   if (S !== g) return;
   const plan = typeof Tut !== "undefined" && Tut.on() ? Tut.cpuActions() : null;   // チュートリアルは決まった動き
   for (let guard = 0; guard < 30 && !S.over; guard++) {
+    while (S === g && S.boss && S.boss.halt) await sleep(120);   // ボスの本気の演出の間は待つ
+    if (S !== g || S.over) return;
     const a = plan ? (plan.length ? plan.shift()() : null) : cpuChoose(1);
     if (plan && !a && plan.length) continue;
     if (!a) break;
@@ -2134,6 +2190,8 @@ async function cpuTurn() {
     await Motion.idle();
     if (S !== g) return;
   }
+  while (S === g && S.boss && S.boss.halt) await sleep(120);
+  if (S !== g) return;
   busy = false;
   if (!S.over) endTurn(1);
 }
