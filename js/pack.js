@@ -589,8 +589,8 @@ const Packs = {
       if (stg) stg.insertAdjacentHTML("beforeend", L.hi === 3 ? `<span class="os-burst para" aria-hidden="true"></span><span class="os-prism" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--x:${Math.round(Math.random() * 100)}%;--d:${(Math.random() * .8).toFixed(2)}s;--s:${(6 + Math.random() * 10).toFixed(0)}px"></i>`).join("")}</span>`
         : `<span class="os-burst ${L.hi >= 2 ? "legend" : L.hi ? "ur" : ""}" aria-hidden="true"></span>`);
       document.querySelectorAll(".bp-wrap .foil").forEach(f => f.classList.add("torn"));
-      setTimeout(() => this.whenReady(L, () => { this.busy = false; if (L.multi) { L.stage = "done"; this.showMulti(true); } else { L.stage = "reveal"; L.idx = 0; L.faceUp = false; this.showReveal(); } }), L.hi ? 1500 : 900);
-    } else this.whenReady(L, () => { if (L.multi) { L.stage = "done"; this.showMulti(true); } else { L.stage = "reveal"; this.showReveal(); } });
+      setTimeout(() => this.whenReady(L, () => { this.busy = false; if (L.multi) { L.stage = "done"; this.multiReveal(L); } else { L.stage = "reveal"; L.idx = 0; L.faceUp = false; this.showReveal(); } }), L.hi ? 1500 : 900);
+    } else this.whenReady(L, () => { if (L.multi) { L.stage = "done"; this.multiReveal(L); } else { L.stage = "reveal"; this.showReveal(); } });
   },
 
   flip() {
@@ -608,6 +608,11 @@ const Packs = {
     } else go();
   },
 
+  /* 10連：パラレルが入っているときだけ、めくる前に専用の演出をはさむ（11-30） */
+  multiReveal(L) {
+    if (!L.pfDone && !Motion.reduced && L.rows.flat().some(x => x.para)) { L.pfDone = true; this.busy = true; this.paraFx(() => { this.busy = false; this.showMulti(true); }); return; }
+    this.showMulti(true);
+  },
   paraFx(done) {
     const old = document.getElementById("parafx"); if (old) old.remove();
     const w = document.createElement("div");
