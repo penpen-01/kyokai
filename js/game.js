@@ -350,7 +350,10 @@ function pickBest(pi) {
     return P.ids.map((id, i) => i).sort((a, b) => sc(P.ids[b]) - sc(P.ids[a])).slice(0, P.max);
   }
   if (P.kind === "hand") {   // 捨てる：亡霊か一番安いキャラ／出す・下げる：一番重いキャラ
-    const sc = x => { const c = DEF[x.id]; return P.act === "toss" ? (isGhostCard(x.id) ? 100 : 0) - c.cost - RARITY_ORDER.indexOf(c.rarity) : c.cost * 10 + RARITY_ORDER.indexOf(c.rarity); };
+    // 捨てる（11-30 見直し）：墓地から出たときの効果がある亡霊を先に。登場時の効果が強いカード（ホタル・ヴェール・グレイヴなど）は手札に残す
+    const playV = c => (c.effects || []).filter(e => whenOf(e) === "play" && e.kind !== "mill").reduce((a, e) => a + effValue(e), 0);
+    const tossV = c => (isGhostCard(c.id) ? 100 : 0) + (isGhostCard(c.id) && (c.effects || []).some(e => whenOf(e) === "revived") ? 20 : 0) - playV(c) * 15 - c.cost - RARITY_ORDER.indexOf(c.rarity);
+    const sc = x => { const c = DEF[x.id]; return P.act === "toss" ? tossV(c) : c.cost * 10 + RARITY_ORDER.indexOf(c.rarity); };
     return P.hand.map((x, i) => i).sort((a, b) => sc(P.hand[b]) - sc(P.hand[a])).slice(0, P.max || 1);
   }
   // 道連れ：相手キャラの平均より安い自分のキャラ（亡霊は墓地から戻せるので安く見る）を、相手の数まで

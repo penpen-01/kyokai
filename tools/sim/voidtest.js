@@ -24,6 +24,12 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
     { const g0 = gyChars(me).filter(isGhostCard).length; sk.hp = 0; destroyUnit(sk); cleanup(); ok('ラスティで出した戦艦が墓地へ：亡霊として数える・また出せる', gyChars(me).filter(isGhostCard).length === g0 + 1 && reviveCands(ME, { n: 7 }).includes('x3-senkan'), me.gy); }
     me = base(); me.hand = ['m3-eiji']; me.hp = 10; playCard(ME, 0, {}); ok('兵長：登場時2回復', me.hp === 12, me.hp);
     ok('文', true, [cardText(DEF['m3-eiji']), cardText(DEF['m3-hatamochi']), cardText(DEF['x3-rusty'])]);
+    me = base(); const tryToss = h => { S.pick = { pi: ME, kind: 'hand', act: 'toss', hand: h.map((id, i) => ({ i, id })), max: 1 }; const r = pickBest(ME).map(i => h[i]); S.pick = null; return r[0]; };
+    ok('CPU捨てる：骸骨（墓地から出たとき）を捨てる', tryToss(['m3-hotaru', 'f3-veil', 'f3-grave', 'f3-gaikotsu', 'm3-funauta']) === 'f3-gaikotsu', tryToss(['m3-hotaru', 'f3-veil', 'f3-grave', 'f3-gaikotsu', 'm3-funauta']));
+    ok('CPU捨てる：亡霊がいなくてもホタルは捨てない', tryToss(['m3-hotaru', 'm3-funauta', 'x3-iruka']) !== 'm3-hotaru', tryToss(['m3-hotaru', 'm3-funauta', 'x3-iruka']));
+    ok('CPU捨てる：ヴェール・グレイヴより普通の亡霊', !['f3-veil', 'f3-grave'].includes(tryToss(['f3-veil', 'f3-grave', 'x3-shinsui'])), tryToss(['f3-veil', 'f3-grave', 'x3-shinsui']));
+    me = base(); const en2 = S.players[OP]; ['tk-chibi', 'st-golem'].forEach(id => { const u = addUnit(OP, id); u.born = 0; }); me.hand = ['x3-shinsui']; playCard(ME, 0, { enemy: en2.field[1].uid }); cleanup();
+    ok('浸水警備機：全体1＋1体に3', !en2.field.some(u => u.id === 'tk-chibi') || en2.field.find(u => u.id === 'tk-chibi').hp <= 0, en2.field.map(u => [u.id, u.hp])); ok('浸水文', true, cardText(DEF['x3-shinsui']));
     return out;
   });
   R.forEach(x => console.log(x)); if (errs.length) console.log('PAGE ERRORS', [...new Set(errs)].slice(0, 5));

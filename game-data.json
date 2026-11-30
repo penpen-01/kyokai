@@ -1,5 +1,5 @@
 {
- "version": 281,
+ "version": 282,
  "updated": "2026-11-29",
  "config": {
   "PLAYER_HP": 20,
@@ -12204,6 +12204,12 @@
      "n": 3,
      "act": "dmg",
      "to": "enemy1"
+    },
+    {
+     "kind": "unit",
+     "n": 1,
+     "act": "dmg",
+     "to": "enemyAll"
     },
     {
      "kind": "unit",
