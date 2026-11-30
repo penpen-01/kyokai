@@ -3192,7 +3192,7 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 @keyframes hileg{0%{filter:drop-shadow(0 0 20px #ff6b9a)}33%{filter:drop-shadow(0 0 20px #ffd36e)}66%{filter:drop-shadow(0 0 20px #6ec8ff)}100%{filter:drop-shadow(0 0 20px #ff6b9a)}}
 
 /* ===== 下のメニュー（ホーム以外）と左下のデッキボタン（2026-11-20） ===== */
-.gnav-bar{position:fixed;left:0;right:0;bottom:0;z-index:45;margin:0;grid-template-columns:repeat(6,minmax(0,1fr));padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+.gnav-bar{position:fixed;left:0;right:0;bottom:0;z-index:45;margin:0;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
 .gnav-bar[hidden],#overlay[hidden] ~ .gnav-bar,#overlay[hidden] ~ .gfab{display:none}
 .gnav-bar .navbtn.on b{color:var(--gold)}
 .gnav-bar .navbtn.on svg{stroke:#ffe9a8;filter:drop-shadow(0 0 6px rgba(255,214,120,.6))}

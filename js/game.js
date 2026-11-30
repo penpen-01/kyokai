@@ -2985,8 +2985,10 @@ const GNav = {
       const back = ((/(?:^|\s)nv-back-(\w+)/.exec(head)) || [])[1] || ((/class="topbar"[^>]*>\s*<button[^>]*data-act="(\w+)"/.exec(html)) || [])[1] || "back";
       const goldOK = Account.status !== "none" && Account.status !== "free";
       const b = (act, ic, label, t) => `<button type="button" class="navbtn ${tab === t ? "on" : ""}" data-act="${act}" ${tab === t ? 'aria-current="page"' : ""}>${ic}<b>${label}</b></button>`;
-      nav.innerHTML = `<button type="button" class="navbtn gback" data-act="${back}" aria-label="戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><b>戻る</b></button>
-        ${b("goHome", HOME_IMG("home"), "ホーム", "home")}${b("decks", HOME_IMG("decks"), "デッキ", "decks")}${b("packs", HOME_IMG("packs"), "パック", "packs")}${goldOK ? b("shop", HOME_IMG("shop"), "ショップ", "shop") : ""}${b("cards", HOME_IMG("cards"), "カード", "cards")}`;
+      // 11-30 フィードバック：下のメニューはどの画面でも5つで固定（並びがずれないように）。戻るは上の帯の「戻る」に任せる。上に戻るボタンがない画面だけ、下に戻るを出す
+      const topBack = /class="topbar"[^>]*>\s*<button/.test(html);
+      nav.innerHTML = `${topBack ? "" : `<button type="button" class="navbtn gback" data-act="${back}" aria-label="戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><b>戻る</b></button>`}
+        ${b("goHome", HOME_IMG("home"), "ホーム", "home")}${b("decks", HOME_IMG("decks"), "デッキ", "decks")}${b("packs", HOME_IMG("packs"), "パック", "packs")}${goldOK ? b("shop", HOME_IMG("shop"), "ショップ", "shop") : `<button type="button" class="navbtn" disabled>${HOME_IMG("shop")}<b>ショップ</b></button>`}${b("cards", HOME_IMG("cards"), "カード", "cards")}`;
     }
     const f = on && has("nv-fab");
     fab.hidden = !f; o.classList.toggle("gfab-on", f);
