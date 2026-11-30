@@ -170,6 +170,8 @@ const Account = {
       ...(d.bossNext ? { bossNext: true } : {}),
       bossPityEx: Math.max(0, Math.floor(+d.bossPityEx || 0)),   // 超級の隠しボス（黄泉丸）
       ...(d.bossNextEx ? { bossNextEx: true } : {}),
+      bossPityKy: Math.max(0, Math.floor(+d.bossPityKy || 0)),   // 極級の隠しボス（アルビオン）
+      ...(d.bossNextKy ? { bossNextKy: true } : {}),
       // パック券を魔石と交換した数（その日の分。1日の上限 CONFIG.TICKET_DAY。11-30）
       ...(d.tkDay && /^\d{4}-\d{2}-\d{2}$/.test(d.tkDay.d) ? { tkDay: { d: d.tkDay.d, n: Math.max(0, Math.floor(+d.tkDay.n || 0)) } } : {}),
       // パックの開封履歴（直近100パック）{ t: 時刻, p: パックID, c: [カードID] }

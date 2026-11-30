@@ -409,7 +409,7 @@ const DEFAULT_CONFIG = {
   // ここから下はゲームの裏側（報酬・配布）
   STARTING_GOLD: 100, REWARD_EASY: 30, REWARD_NORMAL: 60, REWARD_HARD: 120, REWARD_EX: 450, REWARD_KYOKU: 500, REWARD_ONLINE: 300, REWARD_ONLINE_LOSE: 100, ONLINE_MIN_TURNS: 6, ONLINE_DAY_MAX: 10,
   STREAK_STEP: 10, STREAK_MAX: 50,
-  BOSS_RATE: 5, BOSS_PITY: 20, BOSS_HP: 25, MAINT: 0, BOSS_EX_ON: 0, BOSS_EX_RATE: 5, BOSS_EX_PITY: 20, BOSS_EX_HP: 30, SAMPLE_ONLINE_DAY: 3, SAMPLE_CPU: 1, SAMPLE_SET3: 1, PUSH_OUT: 0,
+  BOSS_RATE: 5, BOSS_PITY: 20, BOSS_HP: 25, MAINT: 0, BOSS_EX_ON: 0, BOSS_EX_RATE: 5, BOSS_EX_PITY: 20, BOSS_EX_HP: 30, BOSS_KY_RATE: 5, BOSS_KY_PITY: 20, BOSS_KY_HP: 15, BOSS_KY_HP2: 10, SAMPLE_ONLINE_DAY: 3, SAMPLE_CPU: 1, SAMPLE_SET3: 1, PUSH_OUT: 0,
   // ショップ：上限を超えたカードを分解したときの魔石と、交換に必要な魔石（レア度ごと）・パック券
   STONE_GET_COMMON: 5, STONE_GET_RARE: 20, STONE_GET_SR: 50, STONE_GET_UR: 150, STONE_GET_LEGEND: 400,
   STONE_COST_COMMON: 40, STONE_COST_RARE: 100, STONE_COST_SR: 400, STONE_COST_UR: 1000, STONE_COST_LEGEND: 3000,
@@ -457,6 +457,10 @@ const CONFIG_INFO = {
   BOSS_EX_RATE:  { label: "超級の隠しボス（黄泉丸）：超級に勝ったとき次に出る確率（%）", min: 0, max: 100, group: "eco" },
   BOSS_EX_PITY:  { label: "超級の隠しボス：天井（超級でこの回数勝つと必ず出る）", min: 1, max: 999, group: "eco" },
   BOSS_EX_HP:    { label: "超級の隠しボス：ボスの体力", min: 1, max: 99, group: "eco" },
+  BOSS_KY_RATE:  { label: "極級の隠しボス（アルビオン）：極級に勝ったとき次に出る確率（%）。限定レジェンドが決まるまでは出ない", min: 0, max: 100, group: "eco" },
+  BOSS_KY_PITY:  { label: "極級の隠しボス：天井（極級でこの回数勝つと必ず出る）", min: 1, max: 999, group: "eco" },
+  BOSS_KY_HP:    { label: "極級の隠しボス：前半の体力（0にすると本気になる）", min: 1, max: 99, group: "eco" },
+  BOSS_KY_HP2:   { label: "極級の隠しボス：本気（後半）の体力", min: 1, max: 99, group: "eco" },
   SAMPLE_ONLINE_DAY: { label: "サンプルデッキ：友達との対戦で1日に使える回数", min: 0, max: 99, group: "eco" },
   SAMPLE_CPU:    { label: "サンプルデッキ：CPU戦でも使える（1＝使える・0＝使えない。正式リリースで0に）", min: 0, max: 1, group: "eco" },
   PUSH_OUT:      { label: "押し出し：場がいっぱいのとき、自分のキャラ1体を墓地へ押し出してキャラを出せる（1＝使える・0＝使えない。お知らせと同時に1に。運営用アカウントはCPU戦で先に試せる）", min: 0, max: 1, group: "eco" },
@@ -1082,7 +1086,7 @@ function normalizeData(data) {
     // boss：受け取ると次の上級戦で隠しボスが出る（テスト用）。repeat：同じアカウントで何度でも使える
     ...(x.boss ? { boss: true } : {}), ...(x.repeat ? { repeat: true } : {}),
     // bossTest：受け取ると、その場で隠しボス（"ex"＝冥府の剣鬼）と検証の対戦ができる。報酬なし・非公開のボスでも戦える
-    ...(x.bossTest === "ex" || x.bossTest === "hard" ? { bossTest: x.bossTest } : {}),
+    ...(["ex", "hard", "kyoku"].includes(x.bossTest) ? { bossTest: x.bossTest } : {}),
     // paraUndo：持っているパラレルの一覧を出し、選んだものを手放せる（11-30：パック券のループで手に入れすぎた分を戻す）
     ...(x.paraUndo ? { paraUndo: true } : {})
   }));

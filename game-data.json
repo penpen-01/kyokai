@@ -1,5 +1,5 @@
 {
- "version": 294,
+ "version": 297,
  "updated": "2026-12-01",
  "config": {
   "PLAYER_HP": 20,
@@ -1596,6 +1596,29 @@
    "level": "kyoku"
   },
   {
+   "id": "boss-albion",
+   "name": "創造の間",
+   "cards": {
+    "m3-siren": 2,
+    "f3-selkie": 2,
+    "m3-trident": 1,
+    "m3-shoukan": 3,
+    "m3-aspido": 1,
+    "m3-charybdis": 2,
+    "m3-kraken": 3,
+    "m3-azuria": 2,
+    "m3-leviathan": 3,
+    "m3-ketos": 3,
+    "y2-gale": 3,
+    "m3-gyojin": 2,
+    "m3-fue": 1,
+    "m-hammer": 1,
+    "spring": 1
+   },
+   "key": "m3-leviathan",
+   "level": "boss"
+  },
+  {
    "id": "gate-sea",
    "name": "深淵の海獣団",
    "cards": {
@@ -1621,6 +1644,16 @@
   }
  ],
  "serials": [
+  {
+   "h": "65d63d1f4690419e5259306f18fd536164e27bdf4ce0b8875a018e7dc8c9ee9e",
+   "label": "テスト：アルビオンを呼ぶ",
+   "gold": 0,
+   "cards": {},
+   "until": "2026-12-31",
+   "created": "2026-12-01",
+   "repeat": true,
+   "bossTest": "kyoku"
+  },
   {
    "h": "30ae49e737fb74aab02a59eaca6e647578a3e366aaba7e727d701c84c8095d5d",
    "label": "パラレルを手放す",
@@ -10302,6 +10335,40 @@
    "token": true,
    "note": "超級の隠しボスの顔（対戦画面のアイコン用。場には出ない）",
    "art": "art/b-yomimaru-f295cdb1c5.webp"
+  },
+  {
+   "id": "b-albion",
+   "name": "純白の捕食者 アルビオン",
+   "world": "mech",
+   "type": "char",
+   "cost": 0,
+   "atk": 0,
+   "hp": 1,
+   "glyph": "白",
+   "limit": 0,
+   "rarity": "legend",
+   "keywords": [],
+   "effects": [],
+   "token": true,
+   "note": "極級の隠しボスの顔（対戦画面のアイコン用。場には出ない）",
+   "art": "art/b-albion-174bfc8133.webp"
+  },
+  {
+   "id": "b-albion2",
+   "name": "アルビオン（本気）",
+   "world": "mech",
+   "type": "char",
+   "cost": 0,
+   "atk": 0,
+   "hp": 1,
+   "glyph": "白",
+   "limit": 0,
+   "rarity": "legend",
+   "keywords": [],
+   "effects": [],
+   "token": true,
+   "note": "極級の隠しボスの本気の顔（後半のアイコン・カットイン用。場には出ない）",
+   "art": "art/b-albion2-688e7e8685.webp"
   },
   {
    "id": "b-meifu",

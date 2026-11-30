@@ -933,8 +933,40 @@ function addUnit(pi, id) {
   const d = DEF[id];
   const u = { uid: ++S.uidN, id, atk: d.atk, hp: d.hp, maxHp: d.hp, born: S.turnNo, ready: (d.keywords.includes("haste") || d.keywords.includes("rush")) && !d.keywords.includes("noattack") && !calmOn(pi) };
   S.players[pi].field.push(u);
+  if (S.boss && S.boss.bp && S.boss.phase === 1 && pi === 0) bpSee(id);
   trigUnits(pi, "allyEnter", u);
   return u;
+}
+/* ---------- 体力が2本のボス（アルビオン。11-30）----------
+   設計図：ボスの横の装置（場のキャラではないので、何も触れられない）。プレイヤーが出したキャラのうち、
+   コストが一番高いもの（同じなら攻撃力が高いもの）を覚える。特殊勝利のキャラ・トークンの顔などは読み取らない。
+   前半の体力を0にすると本気：あふれたダメージは消える・プレイヤーのそのターンは終わる・両方の場を全体破壊（不壊は残る）・
+   体力が後半の分になり結界が付く・設計図が崩れて「白い複製体」（元のカードの数値と能力。登場時の効果は出ない）が出る */
+function bpSee(id) {
+  const c = DEF[id]; if (!c || c.type !== "char" || /^b-/.test(id) || (c.effects || []).some(e => e.kind === "winTimer")) return;
+  const r = S.boss.rec && DEF[S.boss.rec];
+  if (!r || c.cost > r.cost || (c.cost === r.cost && (c.atk || 0) > (r.atk || 0))) S.boss.rec = id;
+}
+function bossPhase2() {
+  const B = S.boss, b = S.players[1];
+  B.phase = 2; b.hp = B.hp2; b.maxHp = b.hp; b.ward = 1;
+  if (B.face2 && DEF[B.face2]) b.icon = B.face2;
+  log(`${pname(1)}が本気になった！ 体力が${b.hp}に戻り、結界を張った。`);
+  if (!SIM) { fx("cutin", B.face2 || "", "cutin1|本気を出した！"); sfx("destroy"); }
+  // 両方の場を全体破壊
+  [0, 1].forEach(pi => S.players[pi].field.filter(u => u.hp > 0).forEach(u => fxDestroy(u)));
+  cleanup();
+  if (B.rec && DEF[B.rec] && !fieldFull(b)) {
+    const u = addUnit(1, B.rec); u.replica = true; u.ready = false;
+    log(`設計図が崩れ、${cname(B.rec)}の「白い複製体」が現れた！`);
+    if (!SIM) fx(unitSel(u.uid), "白い複製体", "trig");
+  } else log("設計図は何も記録していなかった。");
+  delete B.rec;
+  // プレイヤーのターンの途中なら、そのターンはここで終わる（演出のあと）
+  if (S.turn === 0 && !SIM && !S.over) {
+    B.halt = true; const g = S;
+    setTimeout(async () => { await Motion.idle(); if (S !== g || S.over || !S.boss || !S.boss.halt) return; S.boss.halt = false; if (S.turn === 0) { ui = { sel: null, mode: null }; endTurn(0); } }, 300);
+  }
 }
 
 function runEffects(pi, d, targets, self, list) {
@@ -1806,6 +1838,7 @@ function forfeit(pi, reason) {
 
 function checkWin() {
   const [a, b] = S.players;
+  if (S.boss && S.boss.phase === 1 && b.hp <= 0 && a.hp > 0 && S.specialWin == null) { bossPhase2(); return false; }   // 前半を削りきった：本気になる
   if (a.hp > 0 && b.hp > 0 && S.specialWin == null) return false;
   S.over = true;
   S.winner = S.specialWin != null ? S.specialWin : a.hp <= 0 && b.hp <= 0 ? "draw" : a.hp <= 0 ? 1 : 0;
@@ -2107,7 +2140,7 @@ async function cpuTurn() {
 
 /* ---------- 自分の操作（CPU戦・ホストはその場で処理、ゲストはホストに送る） ---------- */
 function canAct() {
-  return S && !S.over && S.phase === "play" && S.turn === ME && !busy && !S.dig && !S.pick && !S.cheatT && !(typeof Online !== "undefined" && Online.blocked());
+  return S && !S.over && S.phase === "play" && S.turn === ME && !busy && !S.dig && !S.pick && !S.cheatT && !(S.boss && S.boss.halt) && !(typeof Online !== "undefined" && Online.blocked());
 }
 function doPlay(idx, targets, gear) {
   if (!canAct()) return;
@@ -2157,7 +2190,8 @@ function pbarHTML(pi) {
   const status = typeof Online !== "undefined" && MODE === "online" && pi === OP ? Online.oppStatusHTML() : "";
   // 歯車の枚数（相手のも見える）と、このターンに使ったカードの枚数（詠唱・タマモなどの目安）
   const gearN = gearsOf(p), usedN = S.phase === "play" && S.turn === pi && !S.over ? (p.played || 0) : 0;
-  const extra = `${p.ward ? `<i class="cnt-ward">結界</i>` : ""}${gearN ? `<i class="cnt-gear">歯車 ${gearN}</i>` : ""}${usedN ? `<i class="cnt-used">使用 ${usedN}枚</i>` : ""}`;
+  const bp = pi === 1 && S.boss && S.boss.bp ? (S.boss.phase === 1 ? `<i class="cnt-bp" title="設計図：${S.boss.rec ? esc(cname(S.boss.rec)) : "記録なし"}（本気になったとき、記録したキャラの白い複製体が現れる）" aria-label="設計図：${S.boss.rec ? esc(cname(S.boss.rec)) : "記録なし"}">${S.boss.rec && DEF[S.boss.rec].art ? `<span class="bp-pic" style="background-image:url('${esc(DEF[S.boss.rec].art)}')"></span>` : ""}設計図</i>` : `<i class="cnt-bp on">本気</i>`) : "";
+  const extra = `${bp}${p.ward ? `<i class="cnt-ward">結界</i>` : ""}${gearN ? `<i class="cnt-gear">歯車 ${gearN}</i>` : ""}${usedN ? `<i class="cnt-used">使用 ${usedN}枚</i>` : ""}`;
   const left = pi === OP
     ? `<button type="button" class="menubtn" data-act="menu" aria-label="メニュー">${MENU_ICON}</button><span class="counts"><i><span class="mback" aria-hidden="true"></span>手札 ${p.hand.length}</i><i><span class="mback" aria-hidden="true"></span>山札 ${p.deck.length}</i>${extra}</span>`
     : `${DATA_INFO.draft ? '<span class="draftbadge">試遊中</span>' : ""}${typeof Stamps !== "undefined" ? Stamps.btnHTML() : ""}<span class="counts"><i>手札 ${p.hand.length}/${CONFIG.HAND_MAX}</i>${extra}</span>`;
@@ -2239,7 +2273,7 @@ function fieldHTML(pi) {
       ui.mode === "target" && Object.values(ui.picked).includes(u.uid) ? "sel" : "",
       ui.sel && ui.sel.kind === "unit" && ui.sel.uid === u.uid ? "sel" : ""
     ].join(" ");
-    s += `<div class="slot">${cardHTML(DEF[u.id], { unit: u, pi, cls, showCost: false, attrs: `data-uid="${u.uid}" data-owner="${pi}"` })}</div>`;
+    s += `<div class="slot">${cardHTML(DEF[u.id], { unit: u, pi, cls: cls + (u.replica ? " replica" : ""), showCost: false, attrs: `data-uid="${u.uid}" data-owner="${pi}"` })}</div>`;
   }
   return `<div class="field" data-zone="${pi}" style="--cols:${CONFIG.FIELD_MAX}">${s}</div>`;
 }
@@ -2893,7 +2927,7 @@ function runFx(sel, text, cls) {
   if (sel === "sfx") { Sound.play(text); return; }
   if (cls === "lunge") { Motion.lunge(sel, text); return; }
   if (sel === "cast") { Motion.cast(text, +cls.slice(4)); return; }
-  if (sel === "cutin") { Motion.cutin(text, +cls.slice(5)); return; }
+  if (sel === "cutin") { const [n, label] = cls.slice(5).split("|"); Motion.cutin(text, +n, label); return; }   // cutin1|文 で下の文を替える
   if (sel === "finisher") { Motion.finisher(text, +cls.slice(3)); return; }
   if (sel === "draw") { Motion.draw(+text); return; }
   if (cls === "land") { Motion.land(); return; }
@@ -3382,7 +3416,7 @@ function giveReward(res) {
   // 隠しボス：上級に勝つたびに、次の上級戦でボスが出るかを決める（天井つき）。ボスに勝つと報酬
   if (counts && B) {
     const BZ = BOSSES[CPU_LEVEL];
-    if (B.kind === "cpu" && BZ && (CPU_LEVEL !== "ex" || bossExOn()) && res === "win" && !Account.data[BZ.next] && PRESETS.some(p => p.id === BZ.deck)) {
+    if (B.kind === "cpu" && BZ && (CPU_LEVEL !== "ex" || bossExOn()) && (CPU_LEVEL !== "kyoku" || kyokuLive()) && (BZ.legends || []).length && res === "win" && !Account.data[BZ.next] && PRESETS.some(p => p.id === BZ.deck)) {
       const pity = (Account.data[BZ.pity] || 0) + 1;
       if (pity >= (CONFIG[BZ.cfg + "PITY"] || 20) || Math.random() * 100 < (CONFIG[BZ.cfg + "RATE"] || 0)) { Account.data[BZ.next] = true; Account.data[BZ.pity] = 0; r.bossSign = CPU_LEVEL; }
       else Account.data[BZ.pity] = pity;
@@ -3650,13 +3684,19 @@ const BOSSES = {
     sign: "……境界が、揺らいでいる。<small>次の上級戦で、何かが起こるかもしれない</small>" },
   ex: { deck: "boss-yomi", name: "冥府の剣鬼 黄泉丸", field: "b-meifu", face: "b-yomimaru", next: "bossNextEx", pity: "bossPityEx", cfg: "BOSS_EX_", hp: 30,
     legends: ["b-y-valk", "b-y-murasame", "b-y-zantetsu"], warn: "冥府開門", title: "冥府の門が開く──", win: "冥府の剣鬼を斬り伏せた！", cls: "meifu",
-    sign: "……どこかで、冥府の鐘が鳴っている。<small>次の超級戦で、何かが起こるかもしれない</small>" }
+    sign: "……どこかで、冥府の鐘が鳴っている。<small>次の超級戦で、何かが起こるかもしれない</small>" },
+  // 極級（11-30 オーナー案）：体力が2本。前半を削りきると本気になる（顔が変わる・両方の場を全体破壊・結界・設計図が読み取ったキャラの「白い複製体」）。
+  // 限定レジェンドが決まるまでは乱入しない（legends が空）。体力は BOSS_KY_HP（前半）・BOSS_KY_HP2（本気）
+  kyoku: { deck: "boss-albion", name: "純白の捕食者 アルビオン", face: "b-albion", face2: "b-albion2", next: "bossNextKy", pity: "bossPityKy", cfg: "BOSS_KY_", hp: 15, hp2: 10, blueprint: true,
+    legends: [], warn: "未知の生命反応", title: "白き創造主が目覚める──", win: "純白の捕食者を退けた！", cls: "albion",
+    sign: "……どこかで、白い何かが生まれようとしている。<small>次の極級戦で、何かが起こるかもしれない</small>" }
 };
+const bossLv = lv => lv === "ex" || lv === "kyoku" ? lv : "hard";
 const BOSS = BOSSES.hard;   // 古い呼び方（上級のボス）
 /* 検証用（シリアルの bossTest）：非公開のボスとも戦える。報酬・クエスト・連勝なし */
 function startBossTest(lv) {
   const mine = Decks.readyDeck(); if (!mine) return;
-  CPU_LEVEL = lv === "ex" ? "ex" : "hard";
+  CPU_LEVEL = bossLv(lv);
   startBossGame(mine, lv, true);
 }
 /* ticket＝情報屋の挑戦状で挑む（ふだんの乱入の予定はそのまま残す） */
@@ -3667,10 +3707,13 @@ function startBossGame(mine, lv = "hard", test = false, ticket = false) {
   // 弱体の御札（情報屋）：持っていれば、このボス戦で使ってなくなる
   const charm = !test && Account.data && Account.data.charm && Account.data.charm[lv];
   if (charm) { delete Account.data.charm[lv]; Account.saveNow(); }
-  bossIntro(B, () => startBattle({ kind: "boss", level: lv === "ex" ? "ex" : "hard", mine, opp: { ...deck, icon: B.face }, oppName: B.name, reward: test ? 0 : CONFIG[REWARD_KEY[lv]], streak: false, extra: { boss: lv, ...(test ? { test: true } : {}), ...(ticket ? { ticket: true } : {}) },
+  bossIntro(B, () => startBattle({ kind: "boss", level: bossLv(lv), mine, opp: { ...deck, icon: B.face }, oppName: B.name, reward: test ? 0 : CONFIG[REWARD_KEY[lv]], streak: false, extra: { boss: lv, ...(test ? { test: true } : {}), ...(ticket ? { ticket: true } : {}) },
     setup: S => {
       const b = S.players[1];
       b.hp = charm ? (CONFIG.CHARM_HP || 20) : (CONFIG[B.cfg + "HP"] || B.hp); b.maxHp = b.hp;
+      // 体力が2本のボス：前半の体力。弱体の御札は前半を半分に（11-30 オーナー：前半を削る。くわしくは後で）
+      if (B.hp2) { b.hp = CONFIG[B.cfg + "HP"] || B.hp; if (charm) b.hp = Math.max(1, Math.ceil(b.hp / 2)); b.maxHp = b.hp;
+        S.boss = { lv, phase: 1, hp2: CONFIG[B.cfg + "HP2"] || B.hp2, face2: B.face2, ...(B.blueprint ? { bp: true, rec: null } : {}) }; }
       if (charm) log(`弱体の御札の力で、${B.name}の体力が${b.hp}になった。`);
       if (DEF[B.field]) {
         const u = addUnit(1, B.field); u.ready = false;

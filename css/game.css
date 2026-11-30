@@ -4236,3 +4236,9 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .fn-star{position:relative;font-style:normal;font-size:22px;width:30px;text-align:center;color:#ffd45c}
 .fn-star.f2{color:#7cc8ff}.fn-star.f3{color:#ff9ad0}
 .fn-star small{position:absolute;right:-2px;bottom:-2px;font-size:9px;font-weight:800;color:#c9cde0}
+/* 極級の隠しボス（アルビオン。11-30）：設計図と白い複製体 */
+.counts .cnt-bp{display:inline-flex;align-items:center;gap:3px;color:#e8f4ff;background:rgba(160,200,255,.14);border:1px solid rgba(190,220,255,.45);border-radius:6px;padding:0 5px 0 2px;white-space:nowrap}
+.counts .cnt-bp .bp-pic{width:16px;height:16px;border-radius:3px;background:#222 center 20%/cover;filter:grayscale(1) brightness(1.4);box-shadow:0 0 4px rgba(200,225,255,.9)}
+.counts .cnt-bp.on{color:#ffd0d0;background:rgba(255,60,60,.18);border-color:rgba(255,110,110,.6)}
+.card.replica .art img,.card.replica img{filter:grayscale(1) brightness(1.5) contrast(.85)}
+.card.replica{box-shadow:0 0 0 2px rgba(235,245,255,.85),0 0 14px rgba(200,225,255,.8)}
