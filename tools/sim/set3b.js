@@ -23,7 +23,7 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
     me = base(); me.gy = ['m3-eirei', 'm3-suihei']; me.hand = ['m3-hotaru']; playCard(ME, 0, {}); if (S.pick) resolvePick(ME, [0, 1]);
     ok('ホタル：守護', me.field.filter(u => ['m3-eirei','m3-suihei'].includes(u.id)).every(u => kw(u, 'guard')), me.field.map(u => u.id));
     me = base(); const en = S.players[OP]; ['st-golem', 'st-golem'].forEach(id => { const u = addUnit(OP, id); u.born = 0; }); const hp0 = en.field.reduce((a, u) => a + u.hp, 0);
-    me.hand = ['x3-nautilus']; playCard(ME, 0, {}); ok('ノーチラス：合計8ダメージ', hp0 - en.field.reduce((a, u) => a + Math.max(0, u.hp), 0) === 8 || en.field.length < 2, [hp0, en.field.map(u => u.hp)]);
+    me.hand = ['x3-nautilus']; const tg = en.field[0]; playCard(ME, 0, { enemy: tg.uid }); ok('ノーチラス：選んだ相手を凍結', tg.frozen, tg);
     me = base(); me.hand = ['tk-s-kit']; playCard(ME, 0, {}); ok('工具箱：修理パーツ2枚', me.hand.filter(x => x === 'tk-part').length === 2, me.hand);
     ['f3-daikoushin', 'm3-hotaru', 'm3-touro', 'x3-nautilus', 'tk-s-kit'].forEach(id => ok('文 ' + id, true, cardText(DEF[id])));
     return out;

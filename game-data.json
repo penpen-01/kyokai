@@ -1,5 +1,5 @@
 {
- "version": 283,
+ "version": 284,
  "updated": "2026-11-29",
  "config": {
   "PLAYER_HP": 20,
@@ -12833,10 +12833,9 @@
    "effects": [
     {
      "kind": "unit",
-     "n": 2,
-     "act": "dmg",
-     "to": "enemyRand",
-     "rep": 4
+     "n": 1,
+     "act": "freeze",
+     "to": "enemy1"
     }
    ],
    "set": "3",
