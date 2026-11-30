@@ -3154,7 +3154,7 @@ function showOptions() {
       <button type="button" class="optrow" data-act="account"><b>アカウント</b><small>引き継ぎコードの確認・別の端末から引き継ぐ</small></button>
       ${DATA_INFO.draft ? "" : `<button type="button" class="optrow" data-act="fbOpen"><b>ご意見・感想</b><small>不具合の報告や、ほしい機能を送る</small></button>`}
       <button type="button" class="optrow" data-act="soundPanel"><b>音の設定</b><small>現在：${Sound.on ? "オン" : "オフ"}</small></button>
-      ${Account.data && Account.status !== "free" ? `<button type="button" class="optrow" data-act="scMode"><b>ホームの飾り棚</b><small>現在：${Account.data.scMode === "fav" ? "お気に入りのカードだけを回す" : "持っているカードをすべて回す"}（押すと切り替え）</small></button>` : ""}
+      ${Account.data && Account.status !== "free" ? `<button type="button" class="optrow" data-act="scMode"><b>ホームの飾り棚</b><small>現在：${Account.data.scMode === "fav" ? `お気に入り1（${esc(Account.favName(1))}）のカードだけを回す` : "持っているカードをすべて回す"}（押すと切り替え）</small></button>` : ""}
       <button type="button" class="optrow" data-act="ecoToggle" aria-pressed="${Eco.on}"><b>省エネモード</b><small>現在：${Eco.on ? "オン（ずっと動き続ける光や回転を止めて、本体の発熱と電池の減りをおさえる）" : "オフ"}</small></button>
       <button type="button" class="optrow" data-act="toTitleApp"><b>タイトル画面に戻る</b><small>起動したときの画面に戻る</small></button>
       <button type="button" class="optrow" data-act="appReload"><b>最新の状態に読み込み直す</b><small>アップデートが来たときに。アプリを閉じなくても、最新の状態でタイトル画面から始まります</small></button>
@@ -3990,7 +3990,7 @@ function handleAct(act, el) {
     case "soundPanel": Sound.showPanel(); break;
     case "grave": showGrave(+el.dataset.p); break;
     case "fxToggle": Fx.toggle(); showOptions(); break;
-    case "scMode": if (Account.data) { if (Account.data.scMode === "fav") delete Account.data.scMode; else Account.data.scMode = "fav"; Account.save(); toast(Account.data.scMode === "fav" ? (CARDS.some(c => Account.isFav(c.id) && Account.owned(c.id) > 0) ? "飾り棚にお気に入りのカードだけを回します" : "飾り棚にお気に入りのカードだけを回します（まだお気に入りがないので、今はすべてのカード）") : "飾り棚に持っているカードをすべて回します"); } showOptions(); break;
+    case "scMode": if (Account.data) { if (Account.data.scMode === "fav") delete Account.data.scMode; else Account.data.scMode = "fav"; Account.save(); toast(Account.data.scMode === "fav" ? (CARDS.some(c => Account.isFav(c.id, 1) && Account.owned(c.id) > 0) ? "飾り棚にお気に入り1のカードだけを回します" : "飾り棚にお気に入り1のカードだけを回します（まだ入れていないので、今はすべてのカード）") : "飾り棚に持っているカードをすべて回します"); } showOptions(); break;
     case "favNames": FavNames.show(); return;
     case "favNamesSave": FavNames.save(); return;
     case "favNamesClose": FavNames.close(); return;
