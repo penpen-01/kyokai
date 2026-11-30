@@ -323,7 +323,7 @@ function pickOK(P, sel) {
   if (!Array.isArray(sel)) return false;
   const u = [...new Set(sel.map(Number))].filter(i => i >= 0 && i < (P.kind === "revive" || P.kind === "gyBack" ? P.ids.length : P.kind === "hand" ? P.hand.length : P.uids.length));
   if (u.length !== sel.length || u.length > P.max) return false;
-  if ((P.kind === "hand" || P.kind === "push") && u.length !== (P.max || 1)) return false;   // 手札から選ぶとき・押し出すときは、決めた数ちょうど
+  if ((P.kind === "hand" || (P.kind === "push" && !P.opt)) && u.length !== (P.max || 1)) return false;   // 手札から選ぶとき・押し出すときは、決めた数ちょうど
   if (P.kind === "revive" && P.total && u.reduce((a, i) => a + DEF[P.ids[i]].cost, 0) > P.total) return false;
   return true;
 }
@@ -353,8 +353,11 @@ function pickBest(pi) {
   }
   if (P.kind === "push") {   // 押し出す：弱いキャラから（亡霊は墓地からまた出せるので安く見る）
     const me = S.players[pi];
-    return P.uids.map((uid, i) => ({ i, u: me.field.find(x => x.uid === uid) })).filter(x => x.u)
-      .map(x => ({ i: x.i, v: unitValue(x.u) - (kw(x.u, "ghost") ? 2 : 0) })).sort((a, b) => a.v - b.v).slice(0, P.max).map(x => x.i);
+    const L = P.uids.map((uid, i) => ({ i, u: me.field.find(x => x.uid === uid) })).filter(x => x.u)
+      .map(x => ({ i: x.i, v: unitValue(x.u) - (kw(x.u, "ghost") ? 2 : 0) })).sort((a, b) => a.v - b.v).slice(0, P.max);
+    // トークン：出すトークンより弱いキャラだけ押し出す（押し出さなくてもよい）
+    if (P.token) { const c = DEF[P.token.card], tv = c ? unitValue({ id: c.id, atk: c.atk || 0, hp: c.hp || 1, maxHp: c.hp || 1, kws: [] }) : 0; return L.filter(x => x.v < tv).map(x => x.i); }
+    return L.map(x => x.i);
   }
   if (P.kind === "gyBack") {   // 相手の墓地を山札に戻す：亡霊・クラゲ・重いキャラから
     const sc = id => { const c = DEF[id]; if (!c) return -9; return (isGhostCard(id) ? 20 : 0) + (c.tribe === "jelly" && c.type === "char" ? 15 : 0) + (c.type === "char" ? 5 : 0) + c.cost; };
@@ -398,7 +401,7 @@ function reviveDo(pi, P, sel) {
 }
 function resolvePick(pi, sel, inline) {
   const P = S.pick; if (!P || P.pi !== pi) return false;
-  if (!pickOK(P, sel)) { if (!inline) return false; sel = P.kind === "hand" || P.kind === "push" ? pickBest(pi) : []; }
+  if (!pickOK(P, sel)) { if (!inline) return false; sel = P.kind === "hand" || (P.kind === "push" && !P.opt) ? pickBest(pi) : []; }
   if (S.finPend && S.finPend.pi === pi) finFire();
   S.pick = null;
   const me = S.players[pi];
@@ -440,7 +443,12 @@ function resolvePick(pi, sel, inline) {
   }
   if (P.kind === "push") {
     sel.forEach(i => pushOut(pi, P.uids[i]));
-    reviveDo(pi, P.then, P.then.sel);
+    if (P.then) reviveDo(pi, P.then, P.then.sel);
+    if (P.token) {   // トークンを出す（押し出して空いた分まで）
+      let k = 0;
+      for (let i = 0; i < P.token.n && !fieldFull(me); i++) { addUnit(pi, P.token.card); k++; }
+      log(k ? `${cname(P.token.card)}が${k}体現れた。` : "場に空いている場所がなく、トークンを出せなかった。");
+    }
   }
   if (P.kind === "revive") reviveDo(pi, P, sel);
   else if (P.kind === "gyBack") {
@@ -479,14 +487,14 @@ const Pick = {
     const me = S.players[ME];
     const items = P.kind === "revive" || P.kind === "gyBack" ? P.ids.map(id => ({ id })) : P.kind === "hand" ? P.hand.map(x => { const i = me.hand[x.i] === x.id ? x.i : me.hand.indexOf(x.id); return { id: x.id, cost: DEF[x.id] && i >= 0 ? effCost(ME, DEF[x.id], i) : undefined }; }) : P.uids.map(uid => { const u = me.field.find(x => x.uid === uid); return { id: u ? u.id : "", u }; });
     const sum = P.kind === "revive" ? this.sel.reduce((a, i) => a + DEF[P.ids[i]].cost, 0) : 0;
-    const head = P.kind === "hand" ? ({ toss: `捨てるカードを${P.max > 1 ? P.max + "枚" : ""}選ぶ`, cutOne: "コストを下げるカードを選ぶ", cheat: "出すキャラを選ぶ" }[P.act] || "手札から選ぶ") : P.kind === "push" ? `押し出すキャラを${P.max}体選ぶ` : P.kind === "gyBack" ? `相手の山札に戻すカードを${P.max}枚まで選ぶ` : P.kind === "revive" ? (P.toHand ? `手札に戻すキャラを${P.max > 1 ? `${P.max}体まで` : "1体"}選ぶ` : `${P.any ? "キャラ" : "亡霊"}を${P.max > 1 ? `${P.max}体まで` : "1体"}選ぶ`) : "道連れにするキャラを選ぶ";
-    const sub = P.kind === "hand" ? `手札から${P.max || 1}枚（${this.sel.length} / ${P.max || 1}）` : P.kind === "push" ? `場がいっぱいになるので、自分のキャラを墓地へ押し出します（${this.sel.length} / ${P.max}体）` : P.kind === "gyBack" ? `相手の墓地から山札に戻します（${this.sel.length} / ${P.max}枚）` : P.kind === "revive" ? (P.toHand ? `墓地から手札に戻します（${this.sel.length} / ${P.max}体）` : `墓地から場に出します（${P.total ? `合計コスト ${sum} / ${P.total}` : `${this.sel.length} / ${P.max}体`}）${(() => { const f = Math.max(0, CONFIG.FIELD_MAX - me.field.length - voidOf(me).length); return P.max > f ? `。場の空きは${f}つ。こえる分は、あとで自分のキャラを押し出します` : ""; })()}`) : `${this.sel.length}体を選択中。同じ数の相手キャラがランダムに破壊されます`;
+    const head = P.kind === "hand" ? ({ toss: `捨てるカードを${P.max > 1 ? P.max + "枚" : ""}選ぶ`, cutOne: "コストを下げるカードを選ぶ", cheat: "出すキャラを選ぶ" }[P.act] || "手札から選ぶ") : P.kind === "push" ? (P.opt ? `押し出すキャラを${P.max}体まで選ぶ` : `押し出すキャラを${P.max}体選ぶ`) : P.kind === "gyBack" ? `相手の山札に戻すカードを${P.max}枚まで選ぶ` : P.kind === "revive" ? (P.toHand ? `手札に戻すキャラを${P.max > 1 ? `${P.max}体まで` : "1体"}選ぶ` : `${P.any ? "キャラ" : "亡霊"}を${P.max > 1 ? `${P.max}体まで` : "1体"}選ぶ`) : "道連れにするキャラを選ぶ";
+    const sub = P.kind === "hand" ? `手札から${P.max || 1}枚（${this.sel.length} / ${P.max || 1}）` : P.kind === "push" ? (P.token ? `${DEF[P.token.card] ? DEF[P.token.card].name : ""}を${P.token.n}体出します。場の空きが足りない分、自分のキャラを墓地へ押し出せます（${this.sel.length} / ${P.max}体）。押し出さなければ、出る数が減ります` : `場がいっぱいになるので、自分のキャラを墓地へ押し出します（${this.sel.length} / ${P.max}体）`) : P.kind === "gyBack" ? `相手の墓地から山札に戻します（${this.sel.length} / ${P.max}枚）` : P.kind === "revive" ? (P.toHand ? `墓地から手札に戻します（${this.sel.length} / ${P.max}体）` : `墓地から場に出します（${P.total ? `合計コスト ${sum} / ${P.total}` : `${this.sel.length} / ${P.max}体`}）${(() => { const f = Math.max(0, CONFIG.FIELD_MAX - me.field.length - voidOf(me).length); return P.max > f ? `。場の空きは${f}つ。こえる分は、あとで自分のキャラを押し出します` : ""; })()}`) : `${this.sel.length}体を選択中。同じ数の相手キャラがランダムに破壊されます`;
     this.el.innerHTML = `<div class="mullp-in">
       <div class="pg-title sm"><b>${esc(head)}</b></div>
       <p class="pick-sub">${esc(sub)}</p>
       <div class="dig-row pick-row">${items.map((x, i) => `<div class="dig-c ${this.sel.includes(i) ? "on" : ""}"><button type="button" class="dig-card" data-act="pickT" data-i="${i}" aria-pressed="${this.sel.includes(i)}" aria-label="${esc(DEF[x.id] ? DEF[x.id].name : "")}">${DEF[x.id] ? cardHTML(DEF[x.id], { static: true, cost: x.cost }) : ""}${x.u ? `<span class="pick-st">${x.u.atk}/${x.u.hp}</span>` : ""}</button>
         <button type="button" class="cdlink pick-info" data-tk="${esc(x.id)}">効果を見る</button></div>`).join("")}</div>
-      <div class="pick-go"><button type="button" class="btn primary" data-act="pickGo" ${(P.kind === "hand" || P.kind === "push") && this.sel.length !== (P.max || 1) ? "disabled" : ""}>${P.kind === "push" ? (this.sel.length === P.max ? "これで決定" : `${P.max}体選んでください`) : P.kind === "hand" ? (this.sel.length === (P.max || 1) ? "これで決定" : `${P.max || 1}枚選んでください`) : this.sel.length ? "これで決定" : P.kind === "gyBack" ? "戻さない" : P.kind === "revive" ? (P.toHand ? "戻さない" : "出さない") : "破壊しない"}</button></div></div>`;
+      <div class="pick-go"><button type="button" class="btn primary" data-act="pickGo" ${(P.kind === "hand" || (P.kind === "push" && !P.opt)) && this.sel.length !== (P.max || 1) ? "disabled" : ""}>${P.kind === "push" ? (P.opt ? (this.sel.length ? "これで決定" : "押し出さない") : this.sel.length === P.max ? "これで決定" : `${P.max}体選んでください`) : P.kind === "hand" ? (this.sel.length === (P.max || 1) ? "これで決定" : `${P.max || 1}枚選んでください`) : this.sel.length ? "これで決定" : P.kind === "gyBack" ? "戻さない" : P.kind === "revive" ? (P.toHand ? "戻さない" : "出さない") : "破壊しない"}</button></div></div>`;
   },
   toggle(i) {
     const P = S && S.pick; if (!P) return;
@@ -760,7 +768,9 @@ function roleSide(pi, role) { return isEnemyRole(role) ? opp(pi) : pi; }
    運営用アカウントは、CPU戦などで先に試せる（対人戦は両方の画面でルールがそろわないので、PUSH_OUT が 1 になってから） */
 const pushOn = () => !!(CONFIG.PUSH_OUT) || (adminOn() && MODE !== "online");
 const SUMMON_KINDS = new Set(["tokenField", "revive", "reviveSel", "cheat", "summon", "callCard", "mendCard"]);
-const summonsByEffect = d => playEffects(d).some(e => SUMMON_KINDS.has(e.kind) || (e.kind === "unit" && (e.act === "copy" || e.act === "steal")));
+// トークンを出す・墓地から選んで出すは、出す数が決まってから「押し出すキャラを選ぶ」画面を出すので、使う前には聞かない（11-30 天馬の群れ・ヴェール）
+const AFTER_PUSH = new Set(["tokenField", "reviveSel"]);
+const summonsByEffect = d => playEffects(d).some(e => (SUMMON_KINDS.has(e.kind) && !AFTER_PUSH.has(e.kind)) || (e.kind === "unit" && (e.act === "copy" || e.act === "steal")));
 function pushRoles(pi, d) {
   if (!d || !pushOn() || !S || !S.players[pi]) return [];
   const p = S.players[pi], sac = d.pay && d.pay.kind === "sacrifice" ? 1 : 0, out = [];
@@ -930,6 +940,7 @@ function addUnit(pi, id) {
 function runEffects(pi, d, targets, self, list) {
   const prev = S.randUsed; S.randUsed = new Set();
   const L = list || playEffects(d);
+  S.inPlay = (S.inPlay || 0) + 1;   // カードを使ったときの効果の中（自動で働く効果では押し出さない）
   try {
     for (let i = 0; i < L.length; i++) {
       const had = !!S.pick;
@@ -937,7 +948,7 @@ function runEffects(pi, d, targets, self, list) {
       // 人が選ぶ画面を開いたら、残りの効果は選び終わってから（舟唄：捨ててから引く）
       if (!had && S.pick && S.pick.pi === pi) { if (i + 1 < L.length) S.pick.rest = { card: d.id, i: i + 1, targets: targets || {}, self: self ? self.uid : null }; break; }
     }
-  } finally { S.randUsed = prev; }
+  } finally { S.randUsed = prev; S.inPlay = Math.max(0, (S.inPlay || 1) - 1); if (!S.inPlay) delete S.inPlay; }
 }
 /* 選ぶ画面のあとに、残っていた効果を続ける */
 function runRest(pi, R) {
@@ -1303,6 +1314,14 @@ function effect(pi, e, targets, self) {
     case "tokenField": {
       const t = DEF[e.card];
       if (!t || t.type !== "char") break;
+      // 押し出し（11-30）：出す数が空きより多ければ、あふれる分だけ押し出すキャラを選べる（押し出さなくてもよい。そのぶん出る数が減る）
+      { const free = Math.max(0, CONFIG.FIELD_MAX - me.field.length - voidOf(me).length), own = me.field.filter(u => u.hp > 0).map(u => u.uid);
+        if (S.inPlay && pushOn() && n > free && own.length && !S.pick) {
+          S.pick = { pi, kind: "push", uids: own, max: Math.min(n - free, own.length), opt: true, token: { card: t.id, n } };
+          if (SIM || digAuto(pi)) resolvePick(pi, pickBest(pi), true);
+          else log(`${pname(pi)}は押し出すキャラを選んでいる。`);
+          break;
+        } }
       let k = 0;
       for (let i = 0; i < n && !fieldFull(me); i++) { addUnit(pi, t.id); k++; }
       log(k ? `${cname(t.id)}が${k}体現れた。` : "場に空いている場所がなく、トークンを出せなかった。");
