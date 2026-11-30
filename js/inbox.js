@@ -51,20 +51,29 @@ const Inbox = {
     </div>`, "start", true);
   },
 
+  /* 読んだメール（11-30）：受け取り済み・付録のないメールは一度見たら、次からは題名だけに縮める（タップで全部）。この端末に覚える */
+  MAIL_SEEN_KEY: "kyokai-mail-seen",
+  mailSeen() { try { return JSON.parse(localStorage.getItem(this.MAIL_SEEN_KEY)) || {}; } catch { return {}; } },
   showMail(msg) {
     const list = this.mailList(), all = list.filter(m => this.hasGift(m) && !this.got(m.id));
+    const seen = this.mailSeen(), done = m => this.got(m.id) || (!this.hasGift(m) && seen[m.id]);
+    try { const s2 = { ...seen }; list.filter(m => !this.hasGift(m)).forEach(m => { s2[m.id] = 1; }); localStorage.setItem(this.MAIL_SEEN_KEY, JSON.stringify(s2)); } catch {}
+    const nDone = list.filter(done).length;
     openOverlay(`<div class="panel wide">
       <div class="topbar"><button type="button" class="btn sm" data-act="back">← 戻る</button><b>メール</b>${all.length > 1 ? `<button type="button" class="btn sm primary" data-act="inboxTakeAll">まとめて受け取る</button>` : ""}</div>
       ${msg ? `<p class="callout warn">${esc(msg)}</p>` : ""}
       ${this.myPicks().map(([id, n]) => `<div class="ib-gift pick-have"><span><b>${esc(this.pickDef(id).name)}</b>を${n}枚持っています</span><button type="button" class="btn sm primary" data-act="pickOpen" data-id="${esc(id)}">カードと交換する</button></div>`).join("")}
       ${list.length ? list.map(m => {
         const gift = this.hasGift(m), got = this.got(m.id);
+        const inner = `${m.body ? `<div class="ib-body">${this.body(m.body)}</div>` : ""}
+          ${gift ? `<div class="ib-gift"><span>${esc(this.giftText(m))}</span>${got ? `<em>受け取り済み</em>` : `<button type="button" class="btn sm primary" data-act="inboxTake" data-id="${esc(m.id)}">受け取る</button>`}</div>` : ""}`;
+        if (done(m)) return `<details class="ib-item mail done"><summary><span class="ib-date">${esc(m.date)}</span><b>${esc(m.title)}</b>${got ? `<em class="ib-got">受け取り済み</em>` : ""}</summary>${inner}</details>`;
         return `<section class="ib-item mail ${gift && !got ? "new" : ""}">
           <div class="ib-head"><span class="ib-date">${esc(m.date)}</span><b>${esc(m.title)}</b>${m.until && !got ? `<small>${esc(m.until)}まで</small>` : ""}</div>
-          ${m.body ? `<div class="ib-body">${this.body(m.body)}</div>` : ""}
-          ${gift ? `<div class="ib-gift"><span>${esc(this.giftText(m))}</span>${got ? `<em>受け取り済み</em>` : `<button type="button" class="btn sm primary" data-act="inboxTake" data-id="${esc(m.id)}">受け取る</button>`}</div>` : ""}
+          ${inner}
         </section>`;
       }).join("") : `<p class="callout">メールはまだありません。</p>`}
+      ${nDone ? `<p class="hint">読んだメール・受け取り済みのメールは、題名だけを表示しています。タップすると全部見られます。</p>` : ""}
     </div>`, "start", true);
   },
 

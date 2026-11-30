@@ -3991,6 +3991,10 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .dmodal > .dmodal-in{margin:auto;max-height:calc(100vh - var(--dmt) - var(--dmb));max-height:calc(100dvh - var(--dmt) - var(--dmb));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .dmodal-body > .btn[data-act$="Close"]{position:sticky;bottom:-14px;z-index:3;margin-bottom:-14px;background:var(--panel);box-shadow:0 -14px 14px -2px var(--panel),0 14px 0 var(--panel)}
 .card .perb.tideb{background:linear-gradient(180deg,#3aa0e8,#1d5fae);box-shadow:0 0 8px rgba(90,180,255,.85);font-size:10px;top:26%}   /* 満ち潮の夜：今使ったときのダメージ */
+/* 亡者の大行進：墓地の亡霊があと何体で使えるか（11-30） */
+.card .perb.gyb{display:flex;flex-direction:column;align-items:center;line-height:1.1;top:24%;padding:2px 7px;font-size:10px;background:linear-gradient(180deg,#3c6b5e,#1d3b33);box-shadow:0 0 8px rgba(110,230,190,.6)}
+.card .perb.gyb small{font-size:8px;font-weight:700;opacity:.85}
+.card .perb.gyb.ok{background:linear-gradient(180deg,#2fd9a0,#0f8f6a);box-shadow:0 0 10px rgba(110,255,200,.9)}
 /* 押し出しを選ぶ画面：決定ボタンは1段目いっぱい、「押し出さない」「やめる」は2段目 */
 .pushp .pick-go{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%}
 .pushp .pick-go .btn{flex:1 1 40%;white-space:nowrap}
@@ -4003,7 +4007,7 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
    満ち潮の夜：夜空と月 → 海が満ちて光るクラゲが昇る → 大波が画面を飲む
    亡者の大行進：霧の中を亡霊の列が横切る → 前の列が迫ってくる
    深淵の召喚歌：深海で魔法陣が回り、音符が渦を巻く → 巨大な目が開き、光の柱が立つ */
-.finisher{--t:2.8s;position:fixed;inset:0;z-index:66;overflow:hidden;cursor:pointer;pointer-events:auto;animation:fin-life var(--t) ease both;font-family:var(--f-display)}
+.finisher{--t:2.2s;position:fixed;inset:0;z-index:66;overflow:hidden;cursor:pointer;pointer-events:auto;animation:fin-life var(--t) ease both;font-family:var(--f-display)}
 @keyframes fin-life{0%{opacity:0}6%{opacity:1}90%{opacity:1}100%{opacity:0}}
 .finisher *{position:absolute}
 .finisher i{display:block;font-style:normal}
@@ -4076,7 +4080,7 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .finisher .fin-row .eye{fill:#c8fff0}
 .finisher .fin-row.r1{top:47%;--gap:4vw;color:rgba(70,125,112,.55);z-index:1}
 .finisher .fin-row.r1 i{width:8vw}
-.finisher .fin-row.r2{top:54%;--gap:6vw;color:rgba(30,70,62,.92);z-index:2;animation-duration:2.5s}
+.finisher .fin-row.r2{top:54%;--gap:6vw;color:rgba(30,70,62,.92);z-index:2;animation-duration:2s}
 .finisher .fin-row.r2 i{width:13vw}
 
 .finisher .fin-row.r3{top:60%;--gap:9vw;color:#04100e;z-index:3;animation:fin-march3 var(--t) linear both}
@@ -4195,3 +4199,16 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .homenav.home5 .navbtn.on::after{content:"";position:absolute;bottom:-4px;left:30%;right:30%;height:2px;border-radius:2px;background:var(--gold)}
 =======
 >>>>>>> parent of 688984a (CPU戦に極級の予告（準備中・新しいボスも登場予定・第3弾の開放戦に勝つと解放）（確認用）)
+/* ショップ：パック券の枚数（11-30） */
+.dm-text .tk-n{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 10px;flex-wrap:wrap}
+.dm-text .tk-n b{min-width:52px;text-align:center;font-size:24px;color:var(--gold)}
+.dm-text .tk-n b small{font-size:12px;margin-left:2px;color:var(--muted)}
+.dm-text .tk-n .btn{min-width:38px;padding-left:8px;padding-right:8px}
+/* メール：読んだもの・受け取り済みは題名だけ（11-30） */
+.ib-item.mail.done{padding:9px 14px;opacity:.82}
+.ib-item.mail.done[open]{opacity:1}
+.ib-item.mail.done summary{position:relative;padding-right:22px}
+.ib-item.mail.done summary b{font-size:14px}
+.ib-item.mail.done summary::after{content:"›";position:absolute;right:2px;top:50%;transform:translateY(-50%);font-size:18px;color:var(--muted);transition:transform .15s}
+.ib-item.mail.done[open] summary::after{transform:translateY(-50%) rotate(90deg)}
+.ib-item.mail.done .ib-got{font-style:normal;font-size:10px;color:var(--muted)}

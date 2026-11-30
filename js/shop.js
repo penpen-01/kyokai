@@ -106,16 +106,20 @@ const Shop = {
     this.showDismantle(`${n}枚を分解して、魔石を${s}個手に入れました（所持 ${Account.stones}）。`);
   },
 
-  buyTicket() {
+  /* パック券：何枚交換するか（11-30 オーナー：数を選べるように） */
+  ticketN: 1,
+  ticketMax() { const tc = this.ticketCost(); return tc > 0 ? Math.max(1, Math.min(99, Math.floor(Account.stones / tc))) : 99; },
+  buyTicket(n = 1) {
     if (!this.usable()) return;
-    const cost = this.ticketCost();
+    n = Math.max(1, Math.min(99, Math.floor(+n || 1)));
+    const cost = this.ticketCost() * n;
     if (Account.stones < cost) { Keeper.react("poor", "trouble"); return this.show(`魔石が足りません（あと${cost - Account.stones}個）。`); }
     Account.data.stones -= cost;
     Keeper.react("buy", "happy");
-    Account.data.tickets = Account.tickets + 1; Titles.bump("stoneUse", cost);
+    Account.data.tickets = Account.tickets + n; Titles.bump("stoneUse", cost);
     Account.saveNow();
     Sound.play("click");
-    this.show(`パック券を1枚手に入れました（所持${Account.tickets}枚）。パックの画面で使えます。`);
+    this.show(`パック券を${n}枚手に入れました（所持${Account.tickets}枚）。パックの画面で使えます。`);
   },
 
   /* デッキ枠を1つ増やす（マイデッキ・限定構築の上限がそれぞれ1つ増える） */
@@ -289,7 +293,9 @@ const Shop = {
     const k = this.hubAsk; if (!k) return "";
     const t = k === "slot"
       ? { title: "デッキ枠を1つ増やしますか？", body: `魔石<b>${slotCost}</b>個を使います（所持 ${Account.stones} → ${Account.stones - slotCost}）。マイデッキ・限定構築の枠が、それぞれ ${Decks.max("mine")} → ${Decks.max("mine") + 1}個になります。`, yes: "増やす" }
-      : { title: "パック券と交換しますか？", body: `魔石<b>${tc}</b>個を使って、パック券を1枚手に入れます（魔石 ${Account.stones} → ${Account.stones - tc}）。`, yes: "交換する" };
+      : (() => { const mx = this.ticketMax(), n = this.ticketN = Math.max(1, Math.min(mx, this.ticketN || 1)), c = tc * n;
+          return { title: "パック券と交換しますか？", body: `<span class="tk-n"><button type="button" class="btn sm" data-act="shopTkN" data-v="-10" ${n <= 1 ? "disabled" : ""}>−10</button><button type="button" class="btn sm" data-act="shopTkN" data-v="-1" ${n <= 1 ? "disabled" : ""}>−</button><b>${n}<small>枚</small></b><button type="button" class="btn sm" data-act="shopTkN" data-v="1" ${n >= mx ? "disabled" : ""}>＋</button><button type="button" class="btn sm" data-act="shopTkN" data-v="10" ${n >= mx ? "disabled" : ""}>＋10</button><button type="button" class="btn sm" data-act="shopTkN" data-v="max" ${n >= mx ? "disabled" : ""}>最大</button></span>
+            魔石<b>${c}</b>個を使って、パック券を${n}枚手に入れます（魔石 ${Account.stones} → ${Account.stones - c}）。`, yes: `${n}枚交換する` }; })();
     return `<div class="dmodal" data-act="shopHubNo">
       <div class="dmodal-in confirmbox" role="alertdialog" aria-label="交換の確認" data-act="noop">
         <b class="dm-name">${t.title}</b>
@@ -440,14 +446,15 @@ const Shop = {
       }
       case "shopAskNo": this.ask = null; this.showDismantle(); return true;
       case "shopAskYes": { const a = this.ask; this.ask = null; if (a) this.dismantle(a.all ? null : this.sel); return true; }
-      case "shopTicket": this.hubAsk = "ticket"; this.show(); return true;
+      case "shopTicket": this.hubAsk = "ticket"; this.ticketN = 1; this.show(); return true;
+      case "shopTkN": { const v = el.dataset.v; const n0 = this.ticketN || 1; this.ticketN = v === "max" ? this.ticketMax() : Math.max(1, Math.min(this.ticketMax(), n0 === 1 && +v === 10 ? 10 : n0 + (+v || 0)));   /* 1枚から＋10 は10枚 */ Sound.play("tap"); this.show(); return true; }
       case "shopLimited": if (!limitedOn()) return true; this.limAsk = null; this.showLimited(); return true;
       case "limAsk": this.limAsk = el.dataset.id; this.showLimited(); return true;
       case "limNo": this.limAsk = null; this.showLimited(); return true;
       case "limYes": { const id = this.limAsk; this.limAsk = null; this.buyLimited(id); return true; }
       case "shopSlot": this.hubAsk = "slot"; this.show(); return true;
       case "shopHubNo": this.hubAsk = null; this.show(); return true;
-      case "shopHubYes": { const k = this.hubAsk; this.hubAsk = null; if (k === "slot") this.buySlot(); else if (k === "ticket") this.buyTicket(); else this.show(); return true; }
+      case "shopHubYes": { const k = this.hubAsk; this.hubAsk = null; if (k === "slot") this.buySlot(); else if (k === "ticket") this.buyTicket(this.ticketN); else this.show(); return true; }
       case "shopRar": this.rar = el.dataset.v; this.showTrade(); return true;
       case "shopNeed": this.onlyNeed = !!el.checked; this.showTrade(); return true;
       case "shopDetail": this.detailId = el.dataset.id; this.showTrade(); return true;

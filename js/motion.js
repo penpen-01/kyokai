@@ -131,7 +131,7 @@ const Motion = {
   /* ---------- 決め手の専用演出（11-30）：満ち潮の夜・亡者の大行進・深淵の召喚歌。カットインの代わりに約2.8秒。タップで飛ばせる ---------- */
   finisher(id, pi) {
     const d = DEF[id], kind = FINISHERS[id]; if (!d || !kind) return this.cutin(id, pi);
-    const mine = pi === ME, R = this.reduced, ms = R ? 700 : 2800;
+    const mine = pi === ME, R = this.reduced, ms = R ? 700 : 2200;   // 11-30 オーナー「少し長い」で 2.8→2.2秒（css の --t と合わせる）
     const old = document.getElementById("finisher"); if (old) old.remove();
     const rnd = (a, b) => (a + Math.random() * (b - a)).toFixed(2);
     const rep = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
@@ -179,9 +179,9 @@ const Motion = {
     document.body.appendChild(w);
     if (typeof Sound !== "undefined") {
       const at = (t, n, l) => setTimeout(() => { if (w.isConnected) Sound.play(n, l); }, R ? 0 : t);
-      if (kind === "tide") { at(0, "open"); at(900, "burst"); at(2050, "rare"); }
-      else if (kind === "march") { at(0, "creak"); at(700, "go"); at(1400, "go"); at(2050, "burst"); }
-      else { at(0, "open"); at(800, "rare"); at(1600, "burst"); }
+      if (kind === "tide") { at(0, "open"); at(710, "burst"); at(1610, "rare"); }
+      else if (kind === "march") { at(0, "creak"); at(550, "go"); at(1100, "go"); at(1610, "burst"); }
+      else { at(0, "open"); at(630, "rare"); at(1260, "burst"); }
     }
     setTimeout(() => w.remove(), ms);
     this.hold(ms);
