@@ -12,3 +12,7 @@
 - `gate_eval.js`：開放戦デッキの勝率（`node tools/sim/gate_eval.js 100 out.json`）
 - `rr.js`：上級・開放戦・超級デッキの総当たり（`node tools/sim/rr.js 100 out.json`。13デッキ×100試合で約10分）
 - 第3弾：`set3test.js`（新しい仕組みの確認。全部 OK になるはず）・`set3sim.js`（第3弾デッキ同士の勝率）・`gate3_eval.js`（開放戦「深淵の海獣団」）・`set3ui.js`（選ぶ画面などのスクリーンショット）。どれも先に http.server 8765
+
+## 極級の候補デッキの勝率（kyoku_eval.js、11-30）
+`node tools/sim/kyoku_eval.js 組あたり試合数 コード一覧.txt [何番目だけ 例 1,3] [出力.json]`
+デッキコード（KYK2:…）を1行に1つ書いたファイルを渡す。上級・開放戦・超級の CPU デッキ14個と、上級の考え方どうしで戦わせる（先後ランダム・押し出しあり）。サーバーは要らない。30戦×14デッキ＝420戦で約2〜3分、誤差はおよそ±5%
