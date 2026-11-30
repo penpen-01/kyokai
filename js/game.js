@@ -1455,6 +1455,7 @@ function effect(pi, e, targets, self) {
       if (!k) { log("墓地にクラゲがいないので、満ち潮は起きなかった。"); break; }
       boltFx(pi, self, [playerSel(opp(pi))]);
       log(`満ち潮！${pname(opp(pi))}に${k}ダメージ。`); hitPlayer(opp(pi), k);
+      if (S.players[opp(pi)].hp <= 0) fx("wait", "", "wait:500");   // とどめ：決め手の演出のすぐあとに勝敗が重ならないよう、ダメージを見せる間だけ置く（満ち潮の夜だけ。11-30）
       break;
     }
     case "handSteal": {
@@ -1575,9 +1576,7 @@ function tideDmg(pi, e) {
 }
 function hitPlayer(pi, n) {
   if (n > 0 && S.players[pi].ward) { S.players[pi].ward = 0; fx(playerSel(pi), "結界", "wardbreak"); log(`${pname(pi)}の結界がダメージを防いだ。`); return; }
-  S.players[pi].hp -= n; fx(playerSel(pi), "-" + n, "dmg"); if (n > 0) { stat(opp(pi), "face", n); statMax(opp(pi), "maxHit", n); }
-  if (S.players[pi].hp <= 0) fx("wait", "", "wait:900");   // とどめ：ダメージを見せてから決着の演出へ（11-30 満ち潮の夜で同時に起きていた）
-}
+  S.players[pi].hp -= n; fx(playerSel(pi), "-" + n, "dmg"); if (n > 0) { stat(opp(pi), "face", n); statMax(opp(pi), "maxHit", n); }}
 /* 一番大きかった値を残す（称号の「一度に大きなダメージ」） */
 function statMax(pi, k, n) { if (!S || pi == null || pi < 0) return; const st = S.stats || (S.stats = [{}, {}]); if (n > (st[pi][k] || 0)) st[pi][k] = n; }
 /* クエスト用の数（この対戦で何をしたか）。S の中に持つので、CPU の読みの中の数は捨てられ、対人戦でも両方に届く */
@@ -3991,8 +3990,10 @@ function handleAct(act, el) {
     case "soundPanel": Sound.showPanel(); break;
     case "grave": showGrave(+el.dataset.p); break;
     case "fxToggle": Fx.toggle(); showOptions(); break;
-    case "scMode": if (Account.data) { if (Account.data.scMode === "fav") delete Account.data.scMode; else Account.data.scMode = "fav"; Account.save(); toast(Account.data.scMode === "fav" ? ((Account.data.cardFav || []).some(id => Account.owned(id) > 0) ? "飾り棚にお気に入りのカードだけを回します" : "飾り棚にお気に入りのカードだけを回します（まだお気に入りがないので、今はすべてのカード）") : "飾り棚に持っているカードをすべて回します"); } showOptions(); break;
-    case "cardFav": { const id = el.dataset.id; if (!DEF[id] || !(Account.owned(id) > 0)) break; Account.toggleFav(id); Sound.play("click"); if (typeof Shop !== "undefined") Shop.tradeRedraw(); break; }
+    case "scMode": if (Account.data) { if (Account.data.scMode === "fav") delete Account.data.scMode; else Account.data.scMode = "fav"; Account.save(); toast(Account.data.scMode === "fav" ? (CARDS.some(c => Account.isFav(c.id) && Account.owned(c.id) > 0) ? "飾り棚にお気に入りのカードだけを回します" : "飾り棚にお気に入りのカードだけを回します（まだお気に入りがないので、今はすべてのカード）") : "飾り棚に持っているカードをすべて回します"); } showOptions(); break;
+    case "cardFav": { const id = el.dataset.id, g = +el.dataset.g || 1; if (!DEF[id] || !(Account.owned(id) > 0)) break; Account.toggleFav(id, g); Sound.play("click");
+      { const on = Account.isFav(id, g); el.classList.toggle("on", on); el.setAttribute("aria-pressed", on); el.firstChild.textContent = on ? "★" : "☆"; }   // その場で見た目を切り替える
+      if (typeof Shop !== "undefined") Shop.tradeRedraw(); break; }
     case "ecoToggle": Eco.toggle(); showOptions(); break;
     case "nameEdit": showName(); break;
     case "nameSave": { const n = setPlayerName($("#pl-name") && $("#pl-name").value); showName(n ? `「${n}」にしました` : "名前を入れてください"); break; }

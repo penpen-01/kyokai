@@ -2634,6 +2634,12 @@ html.eco .card.mako .shine,html.nofx .card.mako .shine,html.eco .card.mako .art:
 .favbtn{all:unset;cursor:pointer;display:inline-grid;place-items:center;width:30px;height:30px;margin-left:6px;vertical-align:middle;border-radius:50%;font-size:20px;line-height:1;color:#8a8fa8;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15)}
 .favbtn.on{color:#ffd45c;border-color:rgba(255,212,92,.6);background:rgba(255,212,92,.12);text-shadow:0 0 8px rgba(255,212,92,.6)}
 .favbtn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* お気に入り1〜3（11-30）：金・青・桃の★ */
+.favbtns{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle}
+.favbtns .favbtn{margin-left:0;position:relative;width:30px;height:30px;font-size:18px}
+.favbtn small{position:absolute;right:-2px;bottom:-3px;font-size:9px;font-weight:800;line-height:1;padding:1px 3px;border-radius:6px;background:#1b1f36;color:#c9cde0;text-shadow:none}
+.favbtn.f2.on{color:#7cc8ff;border-color:rgba(124,200,255,.6);background:rgba(124,200,255,.12);text-shadow:0 0 8px rgba(124,200,255,.6)}
+.favbtn.f3.on{color:#ff9ad0;border-color:rgba(255,154,208,.6);background:rgba(255,154,208,.12);text-shadow:0 0 8px rgba(255,154,208,.6)}
 
 /* ---- 選定戦（2026-11-17） ---- */
 .panel.sen{max-width:560px}

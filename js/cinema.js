@@ -139,7 +139,7 @@ const Cinema = {
       this.sfx(520, () => Sound.play(v === "tie" ? "click" : "hit"));
       this.sfx(620, () => Sound.play(v === "win" ? "rare" : v === "lose" ? "destroy" : "click"));
     }
-    return Motion.reduced ? 1000 : 1500;
+    return Motion.reduced ? 900 : 1200;   // 11-30 オーナー「気持ちもう少し短く」1.5→1.2秒（結果を見せたあとの余韻を詰める）
   },
 
   /* ---------- 先攻／後攻：紋章が叩きつけられ、後ろで光が回り、光の輪が広がる ---------- */

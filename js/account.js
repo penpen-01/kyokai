@@ -36,11 +36,13 @@ const Account = {
   normCode(s) { return String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); },
 
   /* 所持数（試遊中はすべて上限まで持っている扱い） */
-  isFav(id) { return !!(this.data && (this.data.cardFav || []).includes(id)); },
-  toggleFav(id) {
+  // お気に入りは3つに分けられる（11-30 オーナー：用途別に）。1＝cardFav（前からの分）、2＝cardFav2、3＝cardFav3。g を省くと「どれかに入っている」
+  favKey(g) { return g === 2 ? "cardFav2" : g === 3 ? "cardFav3" : "cardFav"; },
+  isFav(id, g) { if (!this.data) return false; return (g ? [g] : [1, 2, 3]).some(k => (this.data[this.favKey(k)] || []).includes(id)); },
+  toggleFav(id, g = 1) {
     if (!this.data) return;
-    const L = this.data.cardFav || [];
-    this.data.cardFav = L.includes(id) ? L.filter(x => x !== id) : [...L, id];
+    const k = this.favKey(g), L = this.data[k] || [];
+    this.data[k] = L.includes(id) ? L.filter(x => x !== id) : [...L, id];
     this.save();
   },
   owned(id) {
@@ -147,7 +149,7 @@ const Account = {
       ...(Array.isArray(d.stampOwn) ? { stampOwn: d.stampOwn.filter(x => /^[\w-]{1,40}$/.test(x)) } : {}),
       ...(Array.isArray(d.iconFav) ? { iconFav: d.iconFav.filter(x => /^[\w-]{1,40}$/.test(x)).slice(0, 30) } : {}),
       // お気に入りのカード（カード一覧・デッキ編成の絞り込み、ホームの飾り棚）と、飾り棚に回すカード（fav＝お気に入りだけ）
-      ...(Array.isArray(d.cardFav) ? { cardFav: [...new Set(d.cardFav.filter(x => /^[\w-]{1,40}$/.test(x)))].slice(0, 400) } : {}),
+      ...Object.fromEntries(["cardFav", "cardFav2", "cardFav3"].filter(k => Array.isArray(d[k])).map(k => [k, [...new Set(d[k].filter(x => /^[\w-]{1,40}$/.test(x)))].slice(0, 400)])),
       ...(d.scMode === "fav" ? { scMode: "fav" } : {}),
       // 選定戦：挑戦中の記録（st＝pick/play、r＝何回目、deck、offer＝今の候補、w/l＝勝ち・負け、fight＝対戦中）・最高の勝ち数・挑んだ回数
       ...(d.sen && typeof d.sen === "object" && ["pick", "play"].includes(d.sen.st) ? { sen: { st: d.sen.st, r: Math.max(0, Math.floor(+d.sen.r || 0)),

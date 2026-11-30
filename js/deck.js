@@ -27,7 +27,8 @@ const CardFilter = {
   },
   match(c, f) {
     const has = (k, v) => !f[k] || !f[k].length || f[k].includes(v);
-    return (!(f.fav && f.fav.includes("y")) || Account.isFav(c.id)) && has("type", c.type) && has("world", c.world) && has("cost", this.costKey(c)) && has("rarity", c.rarity) && has("pack", this.packKey(c));
+    // お気に入り：選んだ番号のどれかに入っているカード（y＝1。11-30 に3つに分けた）
+    return (!(f.fav && f.fav.length) || f.fav.some(v => Account.isFav(c.id, v === "y" ? 1 : +v))) && has("type", c.type) && has("world", c.world) && has("cost", this.costKey(c)) && has("rarity", c.rarity) && has("pack", this.packKey(c));
   },
   toggle(f, k, v) {
     if (!Array.isArray(f[k])) f[k] = [];
@@ -38,7 +39,7 @@ const CardFilter = {
   /* 選んだ条件を短い言葉に */
   words(f, skip = []) {
     const w = [];
-    const lab = { fav: () => "お気に入り", type: v => TYPES[v], world: v => WORLDS[v], cost: v => v === "10" ? "10+" : v, rarity: v => RARITY_SHORT[v],
+    const lab = { fav: v => `お気に入り${v === "y" ? 1 : v}`, type: v => TYPES[v], world: v => WORLDS[v], cost: v => v === "10" ? "10+" : v, rarity: v => RARITY_SHORT[v],
       pack: v => (this.packs(CARDS).find(x => x[0] === v) || [v, v])[1] };
     this.KEYS.forEach(k => { if (skip.includes(k) || !f[k] || !f[k].length) return;
       const s = f[k].map(lab[k]).join("・"); w.push(k === "cost" ? `コスト${s}` : s); });
@@ -52,7 +53,7 @@ const CardFilter = {
   },
   rowsHTML(f, act, cards, skip = []) {
     const rows = [
-      ...(Account.data && Account.status !== "free" ? [["fav", "お気に入り", [["y", "★ お気に入りだけ"]]]] : []),
+      ...(Account.data && Account.status !== "free" ? [["fav", "お気に入り", [["y", "★1"], ["2", "★2"], ["3", "★3"]]]] : []),
       ["type", "種類", Object.entries(TYPES)],
       ["world", "世界", Object.entries(WORLDS)],
       ["cost", "コスト", this.COSTS.map(v => [v, v === "10" ? "10+" : v])],
