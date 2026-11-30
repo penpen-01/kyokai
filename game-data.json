@@ -1,5 +1,5 @@
 {
- "version": 287,
+ "version": 288,
  "updated": "2026-11-29",
  "config": {
   "PLAYER_HP": 20,
@@ -48,7 +48,8 @@
   "STONE_COST_SR": 400,
   "STONE_COST_UR": 1000,
   "STONE_COST_LEGEND": 2500,
-  "STONE_TICKET": 300,
+  "STONE_TICKET": 500,
+  "TICKET_DAY": 99,
   "SHOP_FEATURE_OFF": 20,
   "STONE_PER_GOLD": 3,
   "MAKO_U": 5000,
@@ -1457,6 +1458,15 @@
   }
  ],
  "serials": [
+  {
+   "h": "30ae49e737fb74aab02a59eaca6e647578a3e366aaba7e727d701c84c8095d5d",
+   "label": "パラレルを手放す",
+   "gold": 0,
+   "cards": {},
+   "until": "2026-12-14",
+   "created": "2026-11-30",
+   "paraUndo": true
+  },
   {
    "h": "136473882bddf54780ddd46e08051324bab419731346e020dcc6c56d36200560",
    "label": "リリース記念 5000G",

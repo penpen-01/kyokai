@@ -4212,3 +4212,13 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .ib-item.mail.done summary::after{content:"›";position:absolute;right:2px;top:50%;transform:translateY(-50%);font-size:18px;color:var(--muted);transition:transform .15s}
 .ib-item.mail.done[open] summary::after{transform:translateY(-50%) rotate(90deg)}
 .ib-item.mail.done .ib-got{font-style:normal;font-size:10px;color:var(--muted)}
+/* シリアル：パラレルを手放す（11-30） */
+.undo-list{display:flex;flex-direction:column;gap:8px;margin:10px 0 14px}
+.undo-row{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:12px;border:1px solid #2f3660;background:rgba(255,255,255,.035)}
+.undo-row.on{border-color:#ff7a68;background:rgba(255,90,70,.10)}
+.undo-pic{width:52px;flex:none}
+.undo-pic .card{width:52px;font-size:5px}
+.undo-txt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.undo-txt small{color:var(--muted);font-size:11px}
+.undo-ck{width:26px;height:26px;border-radius:50%;border:2px solid #5a6188;display:grid;place-items:center;font-style:normal;font-weight:800;color:#fff}
+.undo-row.on .undo-ck{background:#e2543f;border-color:#ff9a88}

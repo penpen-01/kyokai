@@ -58,6 +58,8 @@ const Serial = {
       if (s.until && today > s.until) { say(`このコードの有効期限（${s.until}）は過ぎています`); return; }
       if (!Account.data.redeemed) Account.data.redeemed = {};
       if (Account.data.redeemed[h] && !s.repeat) { say("このコードはもう受け取っています"); return; }
+      // パラレルを手放す（11-30）：一覧を出して選んでもらう。手放したときに「使った」にする
+      if (s.paraUndo) { this.undo = { h, label: s.label, repeat: !!s.repeat, sel: null }; this.showUndo(); return; }
       // 受け取り
       if (!s.repeat) Account.data.redeemed[h] = Date.now();
       if (s.boss) Account.data.bossNext = true;
@@ -87,8 +89,48 @@ const Serial = {
     }
   },
 
+  /* ---------- パラレルを手放す（11-30）---------- */
+  undo: null,
+  undoList() { return typeof Skins === "undefined" ? [] : SKINS.filter(s => Skins.isPara(s) && Skins.owned(s)); },
+  showUndo(msg) {
+    const U = this.undo; if (!U) return this.show();
+    const list = this.undoList();
+    if (U.sel == null) U.sel = list.map(s => s.id);   // 最初は全部選んだ状態
+    U.sel = U.sel.filter(id => list.some(s => s.id === id));
+    openOverlay(`<div class="panel">
+      <div class="topbar"><button type="button" class="btn sm" data-act="serial">← 戻る</button><b>${esc(U.label)}</b></div>
+      ${msg ? `<p class="callout">${esc(msg)}</p>` : ""}
+      <p class="lead small">持っているパラレルです。<b>手放すものにチェック</b>を付けて、下のボタンを押してください。手放したパラレルは、またパックから出るようになります。元のカードはなくなりません。</p>
+      ${list.length ? `<div class="undo-list">${list.map(s => { const on = U.sel.includes(s.id), c = DEF[s.card];
+        return `<button type="button" class="undo-row ${on ? "on" : ""}" data-act="undoSel" data-id="${esc(s.id)}" aria-pressed="${on}">
+          <span class="undo-pic">${c ? cardHTML(c, { static: true, look: { a: s.art } }) : ""}</span>
+          <span class="undo-txt"><b>${esc(c ? c.name : s.card)}</b><small>${esc(s.name || "")}</small></span><i class="undo-ck">${on ? "✓" : ""}</i></button>`; }).join("")}</div>
+        <button type="button" class="btn primary" data-act="undoGo" ${U.sel.length ? "" : "disabled"}>${U.sel.length}種を手放す</button>`
+        : `<p class="callout">パラレルは持っていません。</p>`}
+    </div>`, "options", true);
+  },
+  async undoGo() {
+    const U = this.undo; if (!U || !U.sel.length || Account.status !== "ready") return;
+    const d = Account.data, ids = new Set(U.sel);
+    const before = { skins: [...(d.skins || [])], alt: { ...(d.alt || {}) }, icon: d.icon };
+    d.skins = (d.skins || []).filter(x => !ids.has(x));
+    const alt = { ...(d.alt || {}) }; Object.keys(alt).forEach(k => { if (ids.has(alt[k])) delete alt[k]; }); d.alt = alt;
+    if (d.icon && ids.has(d.icon)) delete d.icon;   // パラレルのアイコンを付けていたら、おまかせに戻す
+    if (!U.repeat) { d.redeemed = d.redeemed || {}; d.redeemed[U.h] = Date.now(); }
+    const saved = await Account.saveNow();
+    if (!saved) {
+      d.skins = before.skins; d.alt = before.alt; if (before.icon) d.icon = before.icon; if (!U.repeat) delete d.redeemed[U.h];
+      Account.writeCache(); return this.showUndo("保存できませんでした。通信状態を確認して、もう一度試してください");
+    }
+    if (typeof Skins !== "undefined") Skins.apply();
+    const n = ids.size; this.undo = null;
+    toast(`パラレルを${n}種手放しました`); this.show(`パラレルを${n}種手放しました。`, true);
+  },
+
   handleAct(act, el) {
     switch (act) {
+      case "undoSel": { const U = this.undo; if (!U) return true; const id = el.dataset.id; U.sel = U.sel.includes(id) ? U.sel.filter(x => x !== id) : [...U.sel, id]; this.showUndo(); return true; }
+      case "undoGo": this.undoGo(); return true;
       case "serial": this.show(); return true;
       case "serialGo": this.redeem(); return true;
       case "bossTestGo": $("#overlay").hidden = true; startBossTest(el.dataset.v); return true;

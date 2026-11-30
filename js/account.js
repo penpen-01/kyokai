@@ -165,6 +165,8 @@ const Account = {
       ...(d.bossNext ? { bossNext: true } : {}),
       bossPityEx: Math.max(0, Math.floor(+d.bossPityEx || 0)),   // 超級の隠しボス（黄泉丸）
       ...(d.bossNextEx ? { bossNextEx: true } : {}),
+      // パック券を魔石と交換した数（その日の分。1日の上限 CONFIG.TICKET_DAY。11-30）
+      ...(d.tkDay && /^\d{4}-\d{2}-\d{2}$/.test(d.tkDay.d) ? { tkDay: { d: d.tkDay.d, n: Math.max(0, Math.floor(+d.tkDay.n || 0)) } } : {}),
       // パックの開封履歴（直近100パック）{ t: 時刻, p: パックID, c: [カードID] }
       packLog: (Array.isArray(d.packLog) ? d.packLog : Object.values(d.packLog || {})).filter(e => e && Array.isArray(e.c)).slice(-100).map(e => ({ t: +e.t || 0, p: String(e.p || ""), c: e.c.map(String).slice(0, 10) })),
       // CPU戦の連勝数（強さごと）と、終わっていないCPU戦の強さ（途中でやめたら連勝が途切れる）

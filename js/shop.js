@@ -108,15 +108,19 @@ const Shop = {
 
   /* パック券：何枚交換するか（11-30 オーナー：数を選べるように） */
   ticketN: 1,
-  ticketMax() { const tc = this.ticketCost(); return tc > 0 ? Math.max(1, Math.min(99, Math.floor(Account.stones / tc))) : 99; },
+  // 今日あと何枚交換できるか（CONFIG.TICKET_DAY、0 は上限なし。11-30 オーナー：1日99枚まで）
+  ticketLeft() { const cap = Math.max(0, Math.floor(+CONFIG.TICKET_DAY || 0)); if (!cap) return 9999; const t = Account.data && Account.data.tkDay; return Math.max(0, cap - (t && t.d === localDate() ? t.n : 0)); },
+  ticketMax() { const tc = this.ticketCost(); return Math.max(1, Math.min(99, this.ticketLeft(), tc > 0 ? Math.floor(Account.stones / tc) : 99)); },
   buyTicket(n = 1) {
     if (!this.usable()) return;
     n = Math.max(1, Math.min(99, Math.floor(+n || 1)));
+    if (n > this.ticketLeft()) return this.show(this.ticketLeft() ? `今日はあと${this.ticketLeft()}枚まで交換できます。` : "今日はもう交換できません（1日" + CONFIG.TICKET_DAY + "枚まで）。明日また交換できます。");
     const cost = this.ticketCost() * n;
     if (Account.stones < cost) { Keeper.react("poor", "trouble"); return this.show(`魔石が足りません（あと${cost - Account.stones}個）。`); }
     Account.data.stones -= cost;
     Keeper.react("buy", "happy");
     Account.data.tickets = Account.tickets + n; Titles.bump("stoneUse", cost);
+    { const t = Account.data.tkDay, d = localDate(); Account.data.tkDay = { d, n: (t && t.d === d ? t.n : 0) + n }; }
     Account.saveNow();
     Sound.play("click");
     this.show(`パック券を${n}枚手に入れました（所持${Account.tickets}枚）。パックの画面で使えます。`);
@@ -231,8 +235,8 @@ const Shop = {
         <button type="button" class="sh-cat art c-dis" data-act="shopDis" ${use ? "" : "disabled"}>
           <span class="sh-art" style="background-image:url('ui/shop-dis.webp')" aria-hidden="true"></span><b>分解</b><small>${surN ? `ダブり${surN}枚 ・ 最大+${surS}` : "ダブりはありません"}</small>${surN ? `<i class="sh-badge">${surN}</i>` : ""}</button>
         <div class="sh-cat art c-ticket">
-          <span class="sh-art" style="background-image:url('ui/shop-ticket.webp')" aria-hidden="true"></span><b>パック券</b><small>魔石${tc}で1枚 ・ 所持${Account.tickets}枚</small>
-          <button type="button" class="btn sm primary" data-act="shopTicket" ${use && Account.stones >= tc ? "" : "disabled"}>交換する</button></div>
+          <span class="sh-art" style="background-image:url('ui/shop-ticket.webp')" aria-hidden="true"></span><b>パック券</b><small>魔石${tc}で1枚 ・ 所持${Account.tickets}枚${CONFIG.TICKET_DAY ? ` ・ 今日あと${this.ticketLeft()}枚` : ""}</small>
+          <button type="button" class="btn sm primary" data-act="shopTicket" ${use && Account.stones >= tc && this.ticketLeft() > 0 ? "" : "disabled"}>交換する</button></div>
         <div class="sh-cat art c-slot">
           <span class="sh-art" style="background-image:url('ui/shop-slot.webp')" aria-hidden="true"></span><b>デッキ枠</b><small>${slotLeft > 0 ? `魔石${slotCost}で1つ増やす ・ 今${Decks.max("mine")}個` : `もう増やせません（${Decks.max("mine")}個）`}</small>
           <button type="button" class="btn sm primary" data-act="shopSlot" ${use && slotLeft > 0 && Account.stones >= slotCost ? "" : "disabled"}>増やす</button></div>
