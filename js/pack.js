@@ -617,8 +617,8 @@ const Packs = {
     let fin = false; const end = () => { if (fin) return; fin = true; done(); setTimeout(() => w.remove(), 60); };   // 先に次の画面を描いてから消す（前のカードが一瞬見えないように）
     w.addEventListener("click", e => { e.stopPropagation(); end(); });
     document.body.appendChild(w);
-    if (typeof Sound !== "undefined") { Sound.play("rare", 4); setTimeout(() => fin || Sound.play("burst", 2), 850); setTimeout(() => fin || Sound.play("rare", 4), 1150); }
-    setTimeout(end, 1900);
+    if (typeof Sound !== "undefined") { Sound.play("rare", 4); setTimeout(() => fin || Sound.play("burst", 1), 520); }
+    setTimeout(end, 1200);   // 11-30 オーナー：長い・まぶしい → 1.2秒・やわらかい光の輪に
   },
 
   next() {
