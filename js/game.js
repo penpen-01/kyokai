@@ -363,9 +363,12 @@ function pickBest(pi) {
   return P.uids.map((uid, i) => ({ i, u: me.field.find(x => x.uid === uid) })).filter(x => x.u && !kw(x.u, "unbreakable"))
     .map(x => ({ i: x.i, v: unitValue(x.u) - (kw(x.u, "ghost") ? 2 : 0) })).filter(x => x.v < avg).sort((a, b) => a.v - b.v).slice(0, en.length).map(x => x.i);
 }
+/* 選んだあとに見せる決め手の演出を、いま出す */
+function finFire() { const F = S.finPend; S.finPend = null; if (F) fx("finisher", F.id, "fin" + F.pi); }
 function resolvePick(pi, sel, inline) {
   const P = S.pick; if (!P || P.pi !== pi) return false;
   if (!pickOK(P, sel)) { if (!inline) return false; sel = P.kind === "hand" ? pickBest(pi) : []; }
+  if (S.finPend && S.finPend.pi === pi) finFire();
   S.pick = null;
   const me = S.players[pi];
   if (P.kind === "hand" && P.act === "toss") {   // 捨てる：何枚でも。手札の位置がずれないよう、後ろから
@@ -835,7 +838,10 @@ function playCard(pi, idx, targetsIn, useGear) {
   const tnames = roles.filter(r => !["sacrifice", "push", "pushFx"].includes(r)).map(r => { if (targets[r] === "face") return pname(opp(pi)); const u = findUnit(targets[r]); return u ? cname(u.id) : ""; }).filter(Boolean);
   log(`${pname(pi)}：${cname(id)}を${d.type === "char" ? "召喚" : "使用"}${tnames.length ? `（対象：${tnames.join("・")}）` : ""}。`);
   sfx("play");
-  if (typeof FINISHERS !== "undefined" && FINISHERS[id]) fx("finisher", id, "fin" + pi);   // 決め手の専用演出（満ち潮の夜・大行進・召喚歌）
+  // 決め手の専用演出。大行進・召喚歌は出すキャラを選んだあとに見せる（11-30 オーナー）
+  const finAfter = typeof FINISHERS !== "undefined" && FINISHERS[id] && FINISH_AFTER.includes(id);
+  if (finAfter) { fx("cast", id, "cast" + pi); S.finPend = { pi, id }; }
+  else if (typeof FINISHERS !== "undefined" && FINISHERS[id]) fx("finisher", id, "fin" + pi);
   else if (["ur", "legend"].includes(d.rarity) && !d.token) fx("cutin", id, "cutin" + pi);   // UR・レジェンドはカットイン
   else fx("cast", id, "cast" + pi);
   // 代償
@@ -867,6 +873,7 @@ function playCard(pi, idx, targetsIn, useGear) {
   }
   if (dud) log(`場に【クラゲ】がいないので、${cname(id)}は何も起こさなかった。`);
   else try { runEffects(pi, runD, runD === d ? targets : {}, self); } finally { S.gearSpent = 0; S.dmgBonus = 0; S.numBonus = 0; S.recycled = 0; S.milled = null; }
+  if (S.finPend && !S.pick) finFire();   // 選ぶものがなかった（墓地に出せる亡霊がいない など）
   if (isJellySpell(d)) p.jellyN = (p.jellyN || 0) + 1;   // この対戦で使ったクラゲ魔法の数（満ち潮の夜）
   stat(pi, d.type === "spell" ? "spell" : "char");
   if (d.type === "spell") { trigUnits(pi, "spell"); (p.used || (p.used = [])).push(id); gyAdd(p, id); }   // 使った魔法（墓地の画面で見せる）

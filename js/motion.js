@@ -11,6 +11,8 @@
 
 /* 決め手の専用演出があるカード（id → 演出の種類） */
 const FINISHERS = { "tk-j-tide": "tide", "f3-daikoushin": "march", "m3-shoukan": "song" };
+/* 出すキャラを選んだあとに演出するカード */
+const FINISH_AFTER = ["f3-daikoushin", "m3-shoukan"];
 
 const Motion = {
   until: 0,
