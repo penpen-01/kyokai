@@ -62,9 +62,12 @@ const Packs = {
     if (typeof Skins === "undefined" || !this.paraRate()) return null;
     // test（運営のテスト開封）：持っているかは見ない（何も持っていない人と同じ条件）
     const cands = test ? SKINS.filter(s => Skins.isPara(s) && Skins.ready(s) && this.pool(pack).some(c => c.id === s.card) && !(skip && skip.has(s.id))) : Skins.paraCands(this.pool(pack).map(c => c.id), skip);
-    if (!cands.length || Math.random() >= this.paraRate()) return null;
+    if (!cands.length || (!(test && this.forcePara) && Math.random() >= this.paraRate())) return null;
     return cands[Math.floor(Math.random() * cands.length)];
   },
+  /* このパックから出るパラレル（絵があるものだけ）と、そのうち持っているもの */
+  paraList(pack) { if (typeof Skins === "undefined") return []; const ids = new Set(this.pool(pack).map(c => c.id)); return SKINS.filter(s => Skins.isPara(s) && Skins.ready(s) && ids.has(s.card)); },
+  paraOwned(pack) { return this.paraList(pack).filter(s => Skins.owned(s)); },
   paraArt(x) { const s = x && x.para && typeof Skins !== "undefined" && Skins.get(x.para); return s && s.art ? s.art : ""; },
   /* カードの絵（パラレルなら別イラスト）と、パラレルの印 */
   cardOf(x) { const a = this.paraArt(x); return cardHTML(DEF[x.id], { look: a ? { a } : null, static: true }); },
@@ -193,6 +196,7 @@ const Packs = {
         <div class="pk2-meta">
           ${Account.status === "free" ? "" : `<div class="pk2-got"><span>集めたカード <b>${got}</b>/${pool.length}</span><i><s style="width:${pool.length ? Math.round(got / pool.length * 100) : 0}%"></s></i></div>`}
           <div class="pk2-rar">${RARITY_ORDER.map(r => `<span><i class="rtag r-${r}">${RARITY_SHORT[r]}</i>${cnt(r)}</span>`).join("")}</div>
+          ${(() => { const pl = this.paraList(p); return pl.length ? `<div class="pk2-para"><span>★パラレル（別イラスト）入り</span><span>ゲット <b>${Account.status === "free" ? 0 : this.paraOwned(p).length}</b>/${pl.length}種</span></div>` : ""; })()}
         </div>
         <div class="pk-buy">
           <button type="button" class="pk-btn one" data-act="packOpen" data-id="${esc(p.id)}" ${Account.gold < p.price || !can ? "disabled" : ""}><small>1パック</small><b>${p.price}G</b></button>
@@ -206,7 +210,8 @@ const Packs = {
         ${admin ? `<div class="pk-admin"><small>運営テスト（G・カードは増えない）${p.open && setOpen(p.set) ? "" : "・<b>公開前</b>"}</small>
           <button type="button" class="pk-chip" data-act="packTest" data-id="${esc(p.id)}">1パック</button>
           <button type="button" class="pk-chip" data-act="packTest10" data-id="${esc(p.id)}">10パック</button>
-          <button type="button" class="pk-chip" data-act="packStat" data-id="${esc(p.id)}">1000パック集計</button></div>` : ""}
+          <button type="button" class="pk-chip" data-act="packStat" data-id="${esc(p.id)}">1000パック集計</button>
+          ${this.paraList(p).length ? `<button type="button" class="pk-chip" data-act="packTestPara" data-id="${esc(p.id)}">パラレル確定で1パック</button>` : ""}</div>` : ""}
         <div class="pk2-links">
           <button type="button" class="linkbtn" data-act="packList" data-id="${esc(p.id)}">封入カード</button>
           <button type="button" class="linkbtn" data-act="packOdds" data-id="${esc(p.id)}">排出率</button>
@@ -314,6 +319,11 @@ const Packs = {
     openOverlay(`<div class="panel wide">
       <div class="topbar"><button type="button" class="btn sm" data-act="packs">← パック</button><b>封入カード</b></div>
       <p class="lead small">「${esc(p.name)}」から出るカード、全${pool.length}種です。カードを押すと効果を見られます。</p>
+      ${(() => { const pl = this.paraList(p); if (!pl.length) return ""; const got = pl.filter(s => Skins.owned(s));
+        return `<h3 class="sec"><span class="pl-paratag">★パラレル</span>別イラスト<small class="hint">ゲット ${got.length}/${pl.length}種</small></h3>
+          <p class="hint small">1パックにつき${+(this.paraRate() * 100).toFixed(2)}%で、最後の1枚が別イラスト付きになります。まだ出ていないパラレルは、絵が見えません。</p>
+          <div class="pl-grid pl-paras">${pl.map(s => { const c = DEF[s.card], own = Skins.owned(s);
+            return `<div class="pl-para ${own ? "own" : "no"}">${own ? `<img src="${esc(s.art)}" alt="${esc(s.name)}" loading="lazy">` : `<span class="pl-q">？</span>`}<small>${esc(c ? c.name : "")}</small><b>${own ? esc(s.name) : "未入手"}</b></div>`; }).join("")}</div>`; })()}
       ${[...RARITY_ORDER].reverse().map(r => {
         const list = pool.filter(c => c.rarity === r).sort(byCost);
         if (!list.length) return "";
@@ -617,11 +627,13 @@ const Packs = {
         this.showOpening();
         return true;
       }
-      case "packTest": case "packTest10": {   // 運営のテスト開封
+      case "packTestPara": case "packTest": case "packTest10": {   // 運営のテスト開封（packTestPara：パラレルの演出を見るため、必ずパラレルが出る）
         const p = PACKS.find(x => x.id === (el && el.dataset.id));
         if (!p || !(typeof adminOn === "function" && adminOn())) return true;
         this.stopReveal(); this.listId = null;
+        this.forcePara = act === "packTestPara";
         this.open(p, false, act === "packTest10" ? 10 : 1, true);
+        this.forcePara = false;
         this.showOpening();
         return true;
       }

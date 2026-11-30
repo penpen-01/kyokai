@@ -4127,3 +4127,16 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .pk-stat p{font-size:13px;line-height:1.6;margin:8px 0}
 .pk-statlist{max-height:40vh;overflow:auto;padding-left:1.2em;font-size:13px}
 .pk-statlist li b{float:right;font-weight:700}
+/* パラレル：パック選択の表示と、封入カードの一覧（11-30） */
+.pk2-para{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:700;color:#fff4d6;background:linear-gradient(110deg,rgba(255,211,110,.18),rgba(255,155,208,.18),rgba(159,227,255,.18));border:1px solid rgba(255,220,160,.45)}
+.pk2-para span:first-child{background:linear-gradient(110deg,#ffd36e,#ff9bd0,#9fe3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pk2-para b{font-size:14px;color:#ffe08a}
+.pl-paratag{margin-right:6px;font-weight:800;background:linear-gradient(110deg,#ffd36e,#ff9bd0,#9fe3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pl-paras{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));margin-bottom:6px}
+.pl-para{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.pl-para img,.pl-para .pl-q{width:100%;aspect-ratio:5/7;border-radius:8px;object-fit:cover;display:block}
+.pl-para.own img{box-shadow:0 0 0 2px #ffe08a,0 0 12px rgba(255,190,240,.45)}
+.pl-para .pl-q{display:grid;place-items:center;font-size:34px;font-weight:800;color:rgba(255,255,255,.35);background:repeating-linear-gradient(135deg,#141833 0 8px,#1a1f40 8px 16px);box-shadow:inset 0 0 0 1px #343c66}
+.pl-para small{font-size:10px;color:var(--muted);line-height:1.2}
+.pl-para b{font-size:11px;line-height:1.2}
+.pl-para.no b{color:var(--muted)}
