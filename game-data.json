@@ -1,5 +1,5 @@
 {
- "version": 280,
+ "version": 281,
  "updated": "2026-11-29",
  "config": {
   "PLAYER_HP": 20,
@@ -11542,7 +11542,7 @@
     },
     {
      "kind": "unit",
-     "n": 5,
+     "n": 3,
      "when": "revived",
      "act": "dmg",
      "to": "enemyRand"
