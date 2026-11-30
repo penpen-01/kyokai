@@ -1,5 +1,5 @@
 {
- "version": 292,
+ "version": 293,
  "updated": "2026-12-01",
  "config": {
   "PLAYER_HP": 20,
@@ -1560,19 +1560,16 @@
    "cards": {
     "x3-nautilus": 3,
     "m3-scarlet": 3,
-    "f3-suiryu": 2,
     "m3-kraken": 2,
     "m3-ketos": 3,
     "x-overcharge": 3,
     "crystal": 3,
-    "f3-tayori": 1,
     "f-dragonwake": 3,
-    "m3-funauta": 2,
-    "bolt": 1,
-    "f-spring": 1,
-    "y2-prayer": 1,
-    "x3-bunkai": 1,
-    "m-hammer": 1
+    "bolt": 3,
+    "x3-bunkai": 2,
+    "m-hammer": 1,
+    "m3-trident": 2,
+    "m3-ikari": 2
    },
    "key": "x3-nautilus",
    "level": "kyoku"
@@ -1587,14 +1584,13 @@
     "m2-gearknight": 2,
     "x3-tsumini": 2,
     "m2-box": 3,
-    "m2-meister": 2,
+    "m2-meister": 3,
     "m2-automaton": 2,
     "m2-gearsmith": 3,
     "m2-press": 3,
-    "m2-scrap": 2,
     "x3-orca": 3,
-    "m-pact": 1,
-    "m2-copycode": 1
+    "x3-bunkai": 2,
+    "m-hammer": 1
    },
    "key": "x3-gearshark",
    "level": "kyoku"
