@@ -1,5 +1,5 @@
 {
- "version": 288,
+ "version": 289,
  "updated": "2026-11-29",
  "config": {
   "PLAYER_HP": 20,
@@ -51,7 +51,7 @@
   "STONE_TICKET": 500,
   "TICKET_DAY": 99,
   "SHOP_FEATURE_OFF": 20,
-  "STONE_PER_GOLD": 3,
+  "STONE_PER_GOLD": 10,
   "MAKO_U": 5000,
   "MAKO_L": 10000,
   "SEN_ON": 1,
