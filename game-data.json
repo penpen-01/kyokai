@@ -1,5 +1,5 @@
 {
- "version": 293,
+ "version": 294,
  "updated": "2026-12-01",
  "config": {
   "PLAYER_HP": 20,
@@ -1531,7 +1531,7 @@
     "f3-veil": 3,
     "f3-ikarihiki": 1
    },
-   "key": "f3-veil",
+   "key": "m3-hotaru",
    "level": "kyoku"
   },
   {
