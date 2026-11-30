@@ -4001,10 +4001,11 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .fin-sky{inset:0}
 .fin-title{left:0;right:0;top:15%;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;z-index:5;animation:fin-title var(--t) cubic-bezier(.2,.8,.2,1) both}
 .fin-title *{position:static}
+.finisher .fin-title{filter:none;position:absolute}   /* 勝敗画面の .fin-title（ぼかし）と名前がかぶるので打ち消す */
 .fin-title small{font-weight:800;font-size:12px;letter-spacing:.5em;padding-left:.5em;color:#ffe08a;text-shadow:0 0 10px rgba(255,214,120,.8)}
 .fin-title b{font-weight:800;font-size:clamp(34px,11vw,60px);line-height:1.1;letter-spacing:.08em;color:#fff;white-space:nowrap}
 .fin-title span{font-size:13px;letter-spacing:.2em;color:#e9e3ff;text-shadow:0 1px 6px #000}
-@keyframes fin-title{0%,22%{opacity:0;transform:translateY(14px) scale(1.25);filter:blur(8px)}36%{opacity:1;transform:none;filter:none}84%{opacity:1;transform:scale(1.02);filter:none}100%{opacity:0;transform:scale(1.08);filter:blur(4px)}}
+@keyframes fin-title{0%,22%{opacity:0;transform:translateY(14px) scale(1.25)}36%{opacity:1;transform:none}84%{opacity:1;transform:scale(1.02)}100%{opacity:0;transform:scale(1.08)}}
 
 /* 満ち潮の夜 */
 .fin-tide .fin-sky{background:radial-gradient(120% 70% at 50% 18%,#1e3f86 0%,#0b1840 45%,#040818 100%);animation:fin-fade .5s ease both}
@@ -4026,16 +4027,16 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .fin-sea .wv3{top:-10px;animation-duration:1.3s}
 .fin-sea::after{content:"";position:absolute;left:0;right:0;top:40px;bottom:0;background:linear-gradient(#06203f,#020a1c)}
 @keyframes fin-wave{to{transform:translateX(-50%)}}
-.fin-road{left:50%;top:-14px;width:min(40vw,200px);margin-left:calc(min(40vw,200px) / -2);height:72%;z-index:1;background:radial-gradient(50% 100% at 50% 0,rgba(255,240,190,.38),rgba(255,240,190,.08) 60%,transparent 80%);-webkit-mask-image:linear-gradient(#000 30%,transparent);mask-image:linear-gradient(#000 30%,transparent)}
+.fin-road{left:50%;top:-14px;width:min(40vw,200px);margin-left:calc(min(40vw,200px) / -2);height:72%;z-index:1;background:radial-gradient(50% 100% at 50% 0,rgba(255,240,190,.38),rgba(255,240,190,.08) 60%,transparent 80%)}
 .fin-road i{left:50%;width:var(--w);height:2px;border-radius:2px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#fff6d6 30%,#fffbe8 50%,#fff6d6 70%,transparent);box-shadow:0 0 6px rgba(255,240,190,.9);animation:fin-glint .45s var(--d) ease-in-out infinite alternate}
 @keyframes fin-glint{0%{opacity:.25;transform:translateX(-56%) scaleX(.7)}100%{opacity:1;transform:translateX(-44%) scaleX(1)}}
 .fin-jellies{inset:0;z-index:2}
-.fin-jellies i{bottom:-60px;width:var(--w);filter:drop-shadow(0 0 8px var(--jc)) drop-shadow(0 0 18px var(--jc));opacity:0;animation:fin-jelly var(--t) var(--d) ease-out both}
+.fin-jellies i{bottom:-60px;width:var(--w);opacity:0;animation:fin-jelly var(--t) var(--d) ease-out both}
 .fin-jellies svg{position:static;width:100%;height:auto;overflow:visible}
 .fin-jellies .tt{animation:fin-tent .7s var(--k) ease-in-out infinite alternate;transform-origin:top}
 @keyframes fin-tent{to{transform:skewX(8deg)}}
 @keyframes fin-jelly{0%,20%{opacity:0;transform:translateY(0) scaleY(1)}30%{opacity:1}45%{transform:translateY(calc(var(--y) * -.45)) scaleY(.85)}60%{transform:translateY(calc(var(--y) * -.7)) scaleY(1.05)}85%{opacity:1}100%{opacity:0;transform:translateY(calc(var(--y) * -1)) scaleY(.9)}}
-.fin-surge{left:-6%;right:-6%;bottom:-130%;height:130%;z-index:4;filter:drop-shadow(0 -6px 22px rgba(160,240,255,.6));animation:fin-surge var(--t) cubic-bezier(.5,0,.3,1) both}
+.fin-surge{left:-6%;right:-6%;bottom:-130%;height:130%;z-index:4;animation:fin-surge var(--t) cubic-bezier(.5,0,.3,1) both}
 .fin-surge svg{position:absolute;inset:0;width:100%;height:100%}
 .fin-spray{left:0;right:0;top:4%;height:0}
 .fin-spray i{width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(#fff,#bff3ff 60%,transparent 70%);opacity:0;animation:fin-spray var(--t) var(--d) ease-out both}
@@ -4048,12 +4049,12 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 @keyframes fin-shiver{50%{transform:translate(1px,-1px)}}
 .fin-march .fin-moon{right:12%;top:9%;width:min(20vw,100px);aspect-ratio:1}
 .fin-march .fin-moon b{inset:0;border-radius:50%;background:radial-gradient(circle at 40% 40%,#f2fff6,#bfe8cf 60%,#86b79c);box-shadow:0 0 40px 10px rgba(170,255,210,.35);opacity:.8}
-.fin-fog{left:-50%;width:200%;height:40%;background:radial-gradient(40% 50% at 25% 50%,rgba(170,230,210,.22),transparent 70%),radial-gradient(35% 45% at 70% 60%,rgba(170,230,210,.18),transparent 70%);filter:blur(6px);animation:fin-fog 3.2s linear infinite}
+.fin-fog{left:-50%;width:200%;height:40%;background:radial-gradient(40% 50% at 25% 50%,rgba(170,230,210,.22),transparent 70%),radial-gradient(35% 45% at 70% 60%,rgba(170,230,210,.18),transparent 70%);animation:fin-fog 3.2s linear infinite}
 .fin-fog.f1{top:42%}
-.fin-ship{left:8%;top:30%;width:52vw;color:rgba(90,150,135,.45);filter:blur(.6px) drop-shadow(0 0 8px rgba(120,255,205,.3));animation:fin-ship var(--t) ease-in-out both}
+.fin-ship{left:8%;top:30%;width:52vw;color:rgba(90,150,135,.45);animation:fin-ship var(--t) ease-in-out both}
 @keyframes fin-ship{0%{transform:translateX(-6vw) rotate(-2deg);opacity:0}25%{opacity:1}50%{transform:translateX(0) rotate(1.5deg)}100%{transform:translateX(6vw) rotate(-1deg);opacity:.8}}
 .fin-fog.f2{top:58%;animation-duration:2.6s;animation-direction:reverse}
-.fin-fog.f3{bottom:-8%;height:34%;z-index:4;background:linear-gradient(transparent,rgba(150,220,200,.35) 60%,rgba(120,200,180,.5));filter:blur(4px);animation:none}
+.fin-fog.f3{bottom:-8%;height:34%;z-index:4;background:linear-gradient(transparent,rgba(150,220,200,.35) 60%,rgba(120,200,180,.5));animation:none}
 @keyframes fin-fog{to{transform:translateX(25%)}}
 .fin-row{left:0;display:flex;align-items:flex-end;white-space:nowrap;animation:fin-march var(--t) linear both}
 .fin-row i{position:relative;margin-right:var(--gap);animation:fin-bob .5s var(--b) ease-in-out infinite alternate}
@@ -4063,15 +4064,15 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 @keyframes fin-step{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
 .fin-row .flag{transform-box:fill-box;transform-origin:0 50%;animation:fin-flag .35s ease-in-out infinite alternate}
 @keyframes fin-flag{to{transform:skewY(6deg) scaleX(.92)}}
-.fin-row .eye{fill:#b6ffe2;filter:drop-shadow(0 0 2px #5fffc0) drop-shadow(0 0 5px #2fd9a0)}
+.fin-row .eye{fill:#c8fff0}
 .fin-row.r1{top:47%;--gap:4vw;color:rgba(70,125,112,.55);z-index:1}
 .fin-row.r1 i{width:8vw}
 .fin-row.r2{top:54%;--gap:6vw;color:rgba(30,70,62,.92);z-index:2;animation-duration:2.5s}
 .fin-row.r2 i{width:13vw}
-.fin-row.r2 svg{filter:drop-shadow(0 0 3px rgba(120,255,205,.35))}
+
 .fin-row.r3{top:60%;--gap:9vw;color:#04100e;z-index:3;animation:fin-march3 var(--t) linear both}
 .fin-row.r3 i{width:24vw}
-.fin-row.r3 svg{filter:drop-shadow(0 0 2px rgba(150,255,215,.8)) drop-shadow(0 0 10px rgba(60,220,160,.45))}
+.fin-row.r3 svg path,.fin-row.r3 svg circle:not(.eye){stroke:rgba(150,255,215,.7);stroke-width:1.2px}
 .fin-march.theirs .fin-row{animation-direction:reverse}
 .fin-march.theirs .fin-row svg{transform:scaleX(-1)}
 @keyframes fin-march{from{transform:translateX(-110%)}to{transform:translateX(100vw)}}
@@ -4090,7 +4091,8 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .fin-dust{inset:0}
 .fin-dust i{bottom:-10px;width:var(--s);height:var(--s);border-radius:50%;background:#d9c9ff;box-shadow:0 0 6px #b48bff;opacity:0;animation:fin-dust 2.4s var(--d) linear infinite}
 @keyframes fin-dust{0%{opacity:0;transform:translateY(0)}20%{opacity:.8}100%{opacity:0;transform:translateY(-70vh)}}
-.fin-circle{left:50%;top:66%;width:min(92vw,460px);aspect-ratio:1;margin:calc(min(92vw,460px) / -2) 0 0 calc(min(92vw,460px) / -2);color:#ffb36b;transform:perspective(600px) rotateX(64deg) scale(0);filter:drop-shadow(0 0 6px #ff8a2a) drop-shadow(0 0 16px #b02aff);animation:fin-circle var(--t) cubic-bezier(.2,.9,.3,1) both}
+.fin-circle{left:50%;top:66%;width:min(92vw,460px);aspect-ratio:1;margin:calc(min(92vw,460px) / -2) 0 0 calc(min(92vw,460px) / -2);color:#ffb36b;transform:perspective(600px) rotateX(64deg) scale(0);animation:fin-circle var(--t) cubic-bezier(.2,.9,.3,1) both}
+.fin-circle::before{content:"";position:absolute;inset:8%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,138,42,.35),rgba(176,42,255,.18) 60%,transparent)}
 .fin-circle svg{position:static;width:100%;height:100%;overflow:visible}
 .fin-circle .rg{transform-origin:0 0;transform-box:view-box}
 .fin-circle .rg1{animation:fin-spin 6s linear infinite}
@@ -4105,12 +4107,12 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .fin-notes{left:50%;top:66%;width:0;height:0;z-index:3}
 .fin-notes i{font-size:24px;color:#ffe2b8;text-shadow:0 0 8px #ff8a2a,0 0 16px #b02aff;opacity:0;animation:fin-note 1.5s var(--d) ease-out both}
 @keyframes fin-note{0%{opacity:0;transform:rotate(var(--a)) translateX(20px) rotate(calc(var(--a) * -1)) translateY(0)}20%{opacity:1}100%{opacity:0;transform:rotate(calc(var(--a) + 160deg)) translateX(var(--r)) rotate(calc(var(--a) * -1 - 160deg)) translateY(-34vh)}}
-.fin-eye{left:50%;top:36%;width:min(80vw,400px);margin-left:calc(min(80vw,400px) / -2);aspect-ratio:200/90;transform:scaleY(0);opacity:0;filter:drop-shadow(0 0 18px rgba(255,90,40,.6));animation:fin-eye var(--t) cubic-bezier(.3,1.4,.4,1) both}
+.fin-eye{left:50%;top:36%;width:min(80vw,400px);margin-left:calc(min(80vw,400px) / -2);aspect-ratio:200/90;transform:scaleY(0);opacity:0;animation:fin-eye var(--t) cubic-bezier(.3,1.4,.4,1) both}
 .fin-eye svg{position:static;width:100%;height:100%}
 .fin-eye .iris{animation:fin-iris .4s ease-in-out infinite alternate}
 @keyframes fin-iris{to{transform:translateX(3px)}}
 @keyframes fin-eye{0%,40%{transform:scaleY(0);opacity:0}48%{transform:scaleY(.08);opacity:1}56%{transform:scaleY(1);opacity:1}88%{opacity:1}100%{opacity:0;transform:scale(1.2)}}
-.fin-pillar{left:50%;bottom:34%;width:min(40vw,200px);height:120vh;margin-left:calc(min(40vw,200px) / -2);z-index:4;transform-origin:bottom;transform:scaleY(0) scaleX(.3);background:linear-gradient(90deg,transparent,rgba(255,200,140,.55) 25%,#fff7e8 50%,rgba(255,200,140,.55) 75%,transparent);filter:blur(2px);-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);animation:fin-pillar var(--t) cubic-bezier(.6,0,.2,1) both}
+.fin-pillar{left:50%;bottom:34%;width:min(40vw,200px);height:120vh;margin-left:calc(min(40vw,200px) / -2);z-index:4;transform-origin:bottom;transform:scaleY(0) scaleX(.3);background:linear-gradient(90deg,transparent,rgba(255,200,140,.55) 25%,#fff7e8 50%,rgba(255,200,140,.55) 75%,transparent);animation:fin-pillar var(--t) cubic-bezier(.6,0,.2,1) both}
 @keyframes fin-pillar{0%,60%{transform:scaleY(0) scaleX(.3);opacity:0}70%{transform:scaleY(1) scaleX(1);opacity:1}86%{opacity:1}100%{transform:scaleY(1) scaleX(1.8);opacity:0}}
 .fin-flash{inset:0;z-index:4;background:radial-gradient(circle at 50% 60%,#fff,rgba(255,170,90,.6) 40%,transparent 75%);opacity:0;animation:fin-flashk var(--t) ease both}
 .fin-song .fin-flash{animation-name:fin-flashs}
