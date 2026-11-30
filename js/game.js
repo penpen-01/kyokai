@@ -101,7 +101,8 @@ function newGame(names, decks) {
   if (!SIM) { if (MODE === "online") Preview.revert(); else if (Preview.apply()) setTimeout(() => toast(`運営の試し：${(Preview.data && Preview.data.label) || "調整後のカード"}を当てています（運営用アカウントのCPU戦・練習だけ）`), 600); }
   if (!SIM && typeof Motion !== "undefined") Motion.reset();
   if (!SIM && typeof Finale !== "undefined") Finale.reset();   // 前の対戦の「負けで灰色」を残さない
-  if (!SIM) preloadArts(decks.flatMap(d => Object.keys(d.cards || {})).concat(["tk-gear", "tk-foxfire", "tk-leaf", "tk-frog", "coin"]));
+  if (!SIM) preloadArts(decks.flatMap(d => Object.keys(d.cards || {})).concat(["tk-gear", "tk-foxfire", "tk-leaf", "tk-frog", "coin"]),
+    decks.flatMap(d => Object.values(d.look || {}).map(v => v && v.a)));   // デッキに付いてくるパラレル・別イラストの絵（自分と相手）
   S = {
     gid: Math.random().toString(36).slice(2, 10),
     phase: "rps",
@@ -2215,12 +2216,13 @@ let lastBannerKey = "";
 /* 対戦中は描き直すたびに絵が作り直されるので、遅れて出る（一瞬消える）ことがないよう同期で描く */
 let CARD_EAGER = false, lastBoardHTML = "";
 const artCache = new Map();
-function preloadArts(ids) {
+function preloadArts(ids, extra = []) {
   // 前の対戦の絵は手放す（ずっと持っていると、何十戦も続けたときに iPhone のメモリが足りなくなり、画面が白くなって読み込み直しになる）
-  const want = new Set(ids.map(id => DEF[id] && DEF[id].art).filter(Boolean));
+  // パラレル・別イラストの絵（自分と相手）も先に読む（11-30）
+  const want = new Set([...ids.map(id => DEF[id] && DEF[id].art), ...extra].filter(Boolean));
   [...artCache.keys()].forEach(a => { if (!want.has(a)) artCache.delete(a); });
-  ids.forEach(id => { const d = DEF[id]; if (!d || !d.art || artCache.has(d.art)) return;
-    const im = new Image(); im.src = d.art; artCache.set(d.art, im); if (im.decode) im.decode().catch(() => {}); });
+  want.forEach(a => { if (artCache.has(a)) return;
+    const im = new Image(); im.src = a; artCache.set(a, im); if (im.decode) im.decode().catch(() => {}); });
 }
 let lastDraftHTML = "", lastPreHTML = "", lastPreKey = "";
 /* 画面の作り直しで、変わっていない所はそのまま残す（相手が選んだだけで、じゃんけんの手の絵などが読み込み直されて瞬かないように）。

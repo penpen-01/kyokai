@@ -86,7 +86,7 @@ const Cinema = {
   /* 帯の中の大きな絵（代表カードの絵をぼかして敷く） */
   art(pi) {
     const c = this.keyCard(pi);
-    return c && c.art ? `style="background-image:url('${esc(c.art)}')"` : "";
+    return c && c.art ? `style="background-image:url('${esc(artOf(c, pi))}')"` : "";
   },
   face(pi) {
     const id = typeof playerIcon === "function" ? playerIcon(pi) : null;
@@ -107,7 +107,7 @@ const Cinema = {
   intro() {
     Sound.play("open");
     // 絵は要素に直接（変数に url() を入れると、CSS のファイルの場所から探してしまい出なかった）
-    const art = pi => { const c = this.keyCard(pi); return c && c.art ? `style="background-image:url('${esc(c.art)}')"` : ""; };
+    const art = pi => { const c = this.keyCard(pi); return c && c.art ? `style="background-image:url('${esc(artOf(c, pi))}')"` : ""; };   // パラレルなら、その人の絵
     const side = (pi, cls) => { const p = S.players[pi];
       return `<div class="bi-side ${cls}"><i class="bi-art" ${art(pi)}></i><i class="bi-tint"></i>
         <div class="bi-plate">${this.face(pi)}<span class="cv-name"><b>${esc(p.name)}</b>${p.title ? `<em>${esc(p.title)}</em>` : ""}<small>${esc(p.deckName || "")}</small></span></div></div>`; };

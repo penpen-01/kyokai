@@ -215,7 +215,7 @@ const Decks = {
   },
   /* デッキの中身の1行（コスト・名前・絵の帯・枚数）。重ならず、名前がはっきり読める */
   stripHTML(c, n, act, hidden = false, cls = "", miss = 0) {
-    const art = c.art && !hidden ? `style="background-image:url('${esc(c.art)}')"` : "";
+    const art = c.art && !hidden ? `style="background-image:url('${esc(artOf(c))}')"` : "";   // パラレルの絵も
     return `<button type="button" class="dstrip w-${esc(c.world)} r-${esc(c.rarity || "common")} ${cls}" data-act="${act}" data-id="${esc(c.id)}" aria-label="${esc(c.name)} ${n}枚">
       <span class="ds-cost">${c.cost}</span><span class="ds-art" ${art}></span>
       <span class="ds-name">${esc(c.name)}${c.type === "spell" ? `<small>魔法</small>` : `<small>${c.atk}/${c.hp}</small>`}</span>
@@ -228,12 +228,14 @@ const Decks = {
       : `<button type="button" class="dstrip missing" data-act="${act === "deckTapDec" ? "deckDec" : "noop"}" data-id="${esc(id)}"><span class="ds-cost">？</span><span class="ds-name">今は使えないカード</span><span class="ds-n">×${n}</span></button>`).join("")}</div>` : "";
   },
   /* デッキの代表カード：自分で選んだカード（deck.key）。選んでいなければレア度・コストの高い、絵のあるカード */
+  //   自分のデッキ（level のないもの）なら、パラレル・別イラストの絵にして返す（11-30）。CPU 用のデッキは元の絵
   keyCard(deck) {
     const R = RARITY_ORDER;
+    const look = c => c && !deck.level && artOf(c) !== c.art ? { ...c, art: artOf(c) } : c;
     const k = deck.key && DEF[deck.key];
-    if (k && k.art && ((deck.cards[k.id] || 0) + ((deck.want || {})[k.id] || 0)) > 0 && !this.hideArt(k, deck)) return k;
-    return this.sorted(deck.cards).map(x => x.c).filter(c => c && c.art && !this.hideArt(c, deck))
-      .sort((a, b) => R.indexOf(b.rarity) - R.indexOf(a.rarity) || b.cost - a.cost)[0] || null;
+    if (k && k.art && ((deck.cards[k.id] || 0) + ((deck.want || {})[k.id] || 0)) > 0 && !this.hideArt(k, deck)) return look(k);
+    return look(this.sorted(deck.cards).map(x => x.c).filter(c => c && c.art && !this.hideArt(c, deck))
+      .sort((a, b) => R.indexOf(b.rarity) - R.indexOf(a.rarity) || b.cost - a.cost)[0] || null);
   },
   worldBar(deck) {
     const n = { myth: 0, fan: 0, mech: 0 }; let t = 0;
@@ -484,7 +486,7 @@ const Decks = {
       if (!c) return `<button type="button" class="dmini missing" data-act="deckDec" data-id="${esc(id)}" aria-label="今は使えないカード"><span class="dm-c">？</span><span class="dm-n">×${n}</span></button>`;
       const hid = this.hideArt(c, ed), short = !unb && n > this.owned(id);
       return `<button type="button" class="dmini r-${esc(c.rarity)} ${short ? "short" : ""}" data-act="deckTapDec" data-id="${esc(id)}" aria-label="${esc(c.name)} ${n}枚（タップで1枚抜く）"
-        ${c.art && !hid ? `style="background-image:url('${esc(c.art)}')"` : ""}><span class="dm-c">${c.cost}</span><span class="dm-nm">${esc(c.name)}</span><span class="dm-n">×${n}</span></button>`;
+        ${c.art && !hid ? `style="background-image:url('${esc(artOf(c))}')"` : ""}><span class="dm-c">${c.cost}</span><span class="dm-nm">${esc(c.name)}</span><span class="dm-n">×${n}</span></button>`;
     }).join("");
   },
   /* コストの棒グラフ（小さく1行） */

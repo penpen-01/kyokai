@@ -740,6 +740,8 @@ function favBtnHTML(c) {
   const on = Account.isFav(c.id);
   return `<button type="button" class="favbtn ${on ? "on" : ""}" data-act="cardFav" data-id="${esc(c.id)}" aria-pressed="${on}" aria-label="${on ? "お気に入りから外す" : "お気に入りにする"}" title="${on ? "お気に入りから外す" : "お気に入りにする"}">${on ? "★" : "☆"}</button>`;
 }
+/* カードの絵（パラレル・別イラストを付けていればその絵）。pi を渡すと対戦のその人の見た目、省略すると自分の分（11-30） */
+const artOf = (c, pi) => { if (!c) return ""; const lk = lookFor(c.id, pi); return (lk && lk.a) || c.art || ""; };
 function lookFor(id, pi) {
   if (pi == null || typeof S === "undefined" || !S || !S.players || (typeof ME !== "undefined" && pi === ME)) return CARD_LOOK[id] || null;
   const L = S.players[pi] && S.players[pi].look;
