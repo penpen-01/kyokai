@@ -748,7 +748,7 @@ function favBtnHTML(c) {
   if (typeof Account === "undefined" || !Account.data || Account.status === "free" || !(Account.owned(c.id) > 0)) return "";
   // お気に入り1〜3（11-30）：色ちがいの★を3つ。押した番号のお気に入りに入れる／外す
   return `<span class="favbtns">${[1, 2, 3].map(g => { const on = Account.isFav(c.id, g);
-    return `<button type="button" class="favbtn f${g} ${on ? "on" : ""}" data-act="cardFav" data-id="${esc(c.id)}" data-g="${g}" aria-pressed="${on}" aria-label="お気に入り${g}${on ? "から外す" : "に入れる"}" title="お気に入り${g}">${on ? "★" : "☆"}<small>${g}</small></button>`; }).join("")}</span>`;
+    return `<button type="button" class="favbtn f${g} ${on ? "on" : ""}" data-act="cardFav" data-id="${esc(c.id)}" data-g="${g}" aria-pressed="${on}" aria-label="${esc(Account.favName(g))}${on ? "から外す" : "に入れる"}" title="${esc(Account.favName(g))}">${on ? "★" : "☆"}<small>${g}</small></button>`; }).join("")}</span>`;
 }
 /* カードの絵（パラレル・別イラストを付けていればその絵）。pi を渡すと対戦のその人の見た目、省略すると自分の分（11-30） */
 const artOf = (c, pi) => { if (!c) return ""; const lk = lookFor(c.id, pi); return (lk && lk.a) || c.art || ""; };

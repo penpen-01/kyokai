@@ -3991,6 +3991,9 @@ function handleAct(act, el) {
     case "grave": showGrave(+el.dataset.p); break;
     case "fxToggle": Fx.toggle(); showOptions(); break;
     case "scMode": if (Account.data) { if (Account.data.scMode === "fav") delete Account.data.scMode; else Account.data.scMode = "fav"; Account.save(); toast(Account.data.scMode === "fav" ? (CARDS.some(c => Account.isFav(c.id) && Account.owned(c.id) > 0) ? "飾り棚にお気に入りのカードだけを回します" : "飾り棚にお気に入りのカードだけを回します（まだお気に入りがないので、今はすべてのカード）") : "飾り棚に持っているカードをすべて回します"); } showOptions(); break;
+    case "favNames": FavNames.show(); return;
+    case "favNamesSave": FavNames.save(); return;
+    case "favNamesClose": FavNames.close(); return;
     case "cardFav": { const id = el.dataset.id, g = +el.dataset.g || 1; if (!DEF[id] || !(Account.owned(id) > 0)) break; Account.toggleFav(id, g); Sound.play("click");
       { const on = Account.isFav(id, g); el.classList.toggle("on", on); el.setAttribute("aria-pressed", on); el.firstChild.textContent = on ? "★" : "☆"; }   // その場で見た目を切り替える
       if (typeof Shop !== "undefined") Shop.tradeRedraw(); break; }

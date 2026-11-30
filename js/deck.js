@@ -39,7 +39,7 @@ const CardFilter = {
   /* 選んだ条件を短い言葉に */
   words(f, skip = []) {
     const w = [];
-    const lab = { fav: v => `お気に入り${v === "y" ? 1 : v}`, type: v => TYPES[v], world: v => WORLDS[v], cost: v => v === "10" ? "10+" : v, rarity: v => RARITY_SHORT[v],
+    const lab = { fav: v => Account.favName(v === "y" ? 1 : +v), type: v => TYPES[v], world: v => WORLDS[v], cost: v => v === "10" ? "10+" : v, rarity: v => RARITY_SHORT[v],
       pack: v => (this.packs(CARDS).find(x => x[0] === v) || [v, v])[1] };
     this.KEYS.forEach(k => { if (skip.includes(k) || !f[k] || !f[k].length) return;
       const s = f[k].map(lab[k]).join("・"); w.push(k === "cost" ? `コスト${s}` : s); });
@@ -53,14 +53,39 @@ const CardFilter = {
   },
   rowsHTML(f, act, cards, skip = []) {
     const rows = [
-      ...(Account.data && Account.status !== "free" ? [["fav", "お気に入り", [["y", "★1"], ["2", "★2"], ["3", "★3"]]]] : []),
+      ...(Account.data && Account.status !== "free" ? [["fav", "お気に入り", [["y", 1], ["2", 2], ["3", 3]].map(([v, g]) => [v, `★${g}${(Account.data.favNames || [])[g - 1] ? " " + Account.favName(g) : ""}`])]] : []),
       ["type", "種類", Object.entries(TYPES)],
       ["world", "世界", Object.entries(WORLDS)],
       ["cost", "コスト", this.COSTS.map(v => [v, v === "10" ? "10+" : v])],
       ["rarity", "レア", Object.keys(RARITY).map(k => [k, RARITY_SHORT[k]])],
       ["pack", "弾", this.packs(cards)]
     ];
-    return rows.filter(r => !skip.includes(r[0])).map(r => this.row(f, r[0], r[1], r[2], act)).join("");
+    return rows.filter(r => !skip.includes(r[0])).map(r => this.row(f, r[0], r[1], r[2], act) + (r[0] === "fav" ? `<button type="button" class="fav-rename" data-act="favNames">お気に入りの名前を変える</button>` : "")).join("");
+  }
+};
+
+/* お気に入りの名前を変える窓（11-30）。どの画面の上にも出す */
+const FavNames = {
+  show() {
+    this.close();
+    const el = document.createElement("div");
+    el.className = "dmodal favnames"; el.dataset.act = "favNamesClose";
+    el.innerHTML = `<div class="dmodal-in" role="dialog" aria-label="お気に入りの名前" data-act="noop">
+      <b class="dm-name">お気に入りの名前</b>
+      <p class="hint">10文字まで。空にすると「お気に入り1」などに戻ります。</p>
+      ${[1, 2, 3].map(g => `<label class="fn-row"><i class="fn-star f${g}">★<small>${g}</small></i><input class="otxt" id="fn-${g}" maxlength="10" value="${esc(((Account.data && Account.data.favNames) || [])[g - 1] || "")}" placeholder="お気に入り${g}" autocomplete="off"></label>`).join("")}
+      <div class="pre-btns"><button type="button" class="btn primary" data-act="favNamesSave">決定</button><button type="button" class="btn" data-act="favNamesClose">やめる</button></div>
+    </div>`;
+    document.body.appendChild(el);
+  },
+  close() { document.querySelectorAll(".dmodal.favnames").forEach(x => x.remove()); },
+  save() {
+    if (!Account.data) return this.close();
+    Account.data.favNames = [1, 2, 3].map(g => String((document.getElementById("fn-" + g) || {}).value || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 10));
+    Account.save(); this.close(); Sound.play("click"); toast("お気に入りの名前を変えました");
+    // 開いている画面の表示をそろえる（絞り込みの★・カードの詳細の★）
+    document.querySelectorAll('[data-k="fav"][data-v]').forEach(b => { if (b.dataset.v === "all") return; const g = b.dataset.v === "y" ? 1 : +b.dataset.v; b.textContent = `★${g}${Account.data.favNames[g - 1] ? " " + Account.favName(g) : ""}`; });
+    document.querySelectorAll(".favbtn[data-g]").forEach(b => { const n = Account.favName(+b.dataset.g); b.title = n; });
   }
 };
 

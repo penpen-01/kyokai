@@ -37,6 +37,8 @@ const Account = {
 
   /* 所持数（試遊中はすべて上限まで持っている扱い） */
   // お気に入りは3つに分けられる（11-30 オーナー：用途別に）。1＝cardFav（前からの分）、2＝cardFav2、3＝cardFav3。g を省くと「どれかに入っている」
+  // お気に入りの名前（11-30。空なら「お気に入り1」など）
+  favName(g) { const n = ((this.data && this.data.favNames) || [])[g - 1]; return n || `お気に入り${g}`; },
   favKey(g) { return g === 2 ? "cardFav2" : g === 3 ? "cardFav3" : "cardFav"; },
   isFav(id, g) { if (!this.data) return false; return (g ? [g] : [1, 2, 3]).some(k => (this.data[this.favKey(k)] || []).includes(id)); },
   toggleFav(id, g = 1) {
@@ -149,6 +151,7 @@ const Account = {
       ...(Array.isArray(d.stampOwn) ? { stampOwn: d.stampOwn.filter(x => /^[\w-]{1,40}$/.test(x)) } : {}),
       ...(Array.isArray(d.iconFav) ? { iconFav: d.iconFav.filter(x => /^[\w-]{1,40}$/.test(x)).slice(0, 30) } : {}),
       // お気に入りのカード（カード一覧・デッキ編成の絞り込み、ホームの飾り棚）と、飾り棚に回すカード（fav＝お気に入りだけ）
+      ...(Array.isArray(d.favNames) ? { favNames: [0, 1, 2].map(i => String(d.favNames[i] || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 10)) } : {}),
       ...Object.fromEntries(["cardFav", "cardFav2", "cardFav3"].filter(k => Array.isArray(d[k])).map(k => [k, [...new Set(d[k].filter(x => /^[\w-]{1,40}$/.test(x)))].slice(0, 400)])),
       ...(d.scMode === "fav" ? { scMode: "fav" } : {}),
       // 選定戦：挑戦中の記録（st＝pick/play、r＝何回目、deck、offer＝今の候補、w/l＝勝ち・負け、fight＝対戦中）・最高の勝ち数・挑んだ回数
