@@ -2020,7 +2020,7 @@ html.nofx .card .shine{display:none}
 .pk2-tabs button small{font-size:10px;font-weight:600}
 .pk2-tabs button[aria-selected="true"]{color:#1a1408;background:linear-gradient(180deg,#ffe8a8,#d8a84c);border-color:#ffe8a8}
 .pk2-tabs button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.pk2-track{--pkw:min(64%,300px);display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:4px 0 10px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.pk2-track{--pkw:min(64%,300px);position:relative;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:4px 0 10px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 /* 両端の余白は padding ではなく見えない札で作る（右の padding が効かない端末で、1つだけのときに左へ寄り、横に滑ってしまっていた） */
 .pk2-track::before,.pk2-track::after{content:"";flex:0 0 calc((100% - var(--pkw)) / 2 - 12px)}
 .pk2-track.one{overflow-x:hidden}
