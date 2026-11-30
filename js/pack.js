@@ -367,6 +367,8 @@ const Packs = {
   showReveal(burst) {
     const L = this.last, x = L.cards[L.idx], c = DEF[x.id];
     const r = x.para ? 4 : RARITY_ORDER.indexOf(c.rarity);   // パラレルはレジェンドと同じ演出
+    // パラレル：表にする前に専用の演出をはさむ（めくらずに表で出る流れでも必ず通る）
+    if (!L.faceUp && x.para && !Motion.reduced && !L.pfDone) { L.pfDone = true; this.busy = true; this.paraFx(() => { this.busy = false; this.showReveal(burst); }); return; }
     // 全部表のまま出す（1枚につき1回のタップか、横に払うだけで次へ）。SR以上が出てきた瞬間は光と音で知らせる（オーナー 11-20）
     if (!L.faceUp) { L.faceUp = true; burst = r >= 2; Sound.play(r >= 2 ? "rare" : "flip", r); if (r >= 3 && !Motion.reduced && typeof Motion.cutin === "function") Motion.cutin(x.id, ME, x.para ? "パラレル 獲得！" : x.isNew ? "NEW 獲得！" : "獲得！", { art: this.paraArt(x) }); }
     const isLast = L.idx === L.cards.length - 1;
@@ -573,13 +575,16 @@ const Packs = {
     const bp = $(".bigpack");
     // 高レアの気配：レジェンドなら4回に3回、URなら2回に1回、開いた瞬間の光が変わる（毎回ではない＝出たら「おっ」となる）
     const all = L.multi ? L.rows.flat() : L.cards, best = Math.max(...all.map(x => RARITY_ORDER.indexOf(DEF[x.id].rarity)));
-    if (L.hi == null) L.hi = best >= 4 && Math.random() < .75 ? 2 : best >= 3 && Math.random() < .5 ? 1 : 0;
+    // パラレル入りなら3回に2回、レジェンドとは別の「プリズムの気配」（11-30 オーナー：毎回でなくてよい）
+    const hasPara = all.some(x => x.para);
+    if (L.hi == null) L.hi = hasPara && Math.random() < .67 ? 3 : best >= 4 && Math.random() < .75 ? 2 : best >= 3 && Math.random() < .5 ? 1 : 0;
     Sound.play("burst", L.hi);
     if (bp && !Motion.reduced) {
       this.busy = true;
       bp.classList.add("tearing");
-      const stg = $(".openstage"); if (stg && L.hi) stg.classList.add(L.hi >= 2 ? "hi-legend" : "hi-ur");
-      if (stg) stg.insertAdjacentHTML("beforeend", `<span class="os-burst ${L.hi >= 2 ? "legend" : L.hi ? "ur" : ""}" aria-hidden="true"></span>`);
+      const stg = $(".openstage"); if (stg && L.hi) stg.classList.add(L.hi === 3 ? "hi-para" : L.hi >= 2 ? "hi-legend" : "hi-ur");
+      if (stg) stg.insertAdjacentHTML("beforeend", L.hi === 3 ? `<span class="os-burst para" aria-hidden="true"></span><span class="os-prism" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--x:${Math.round(Math.random() * 100)}%;--d:${(Math.random() * .8).toFixed(2)}s;--s:${(6 + Math.random() * 10).toFixed(0)}px"></i>`).join("")}</span>`
+        : `<span class="os-burst ${L.hi >= 2 ? "legend" : L.hi ? "ur" : ""}" aria-hidden="true"></span>`);
       document.querySelectorAll(".bp-wrap .foil").forEach(f => f.classList.add("torn"));
       setTimeout(() => this.whenReady(L, () => { this.busy = false; if (L.multi) { L.stage = "done"; this.showMulti(true); } else { L.stage = "reveal"; L.idx = 0; L.faceUp = false; this.showReveal(); } }), L.hi ? 1500 : 900);
     } else this.whenReady(L, () => { if (L.multi) { L.stage = "done"; this.showMulti(true); } else { L.stage = "reveal"; this.showReveal(); } });
@@ -587,8 +592,10 @@ const Packs = {
 
   flip() {
     const L = this.last; if (!L || L.stage !== "reveal" || L.faceUp || this.busy) return;
-    const c = DEF[L.cards[L.idx].id], r = RARITY_ORDER.indexOf(c.rarity);
+    const x = L.cards[L.idx], c = DEF[x.id], r = RARITY_ORDER.indexOf(c.rarity);
     const go = () => { L.faceUp = true; Sound.play(r >= 2 ? "rare" : "flip", r); this.showReveal(r >= 2); };
+    // パラレル：めくる前に専用の演出（プリズムの光 → 白い閃光 → 「PARALLEL」）。約1.9秒、タップで飛ばせる
+    if (x.para && !Motion.reduced) { this.busy = true; this.paraFx(() => { this.busy = false; go(); }); return; }
     // SR以上は、めくる前に少しためる
     const back = $(".os-back");
     if (r >= 2 && back && !Motion.reduced) {
@@ -596,6 +603,20 @@ const Packs = {
       back.classList.add("charge");
       setTimeout(() => { this.busy = false; go(); }, 650);
     } else go();
+  },
+
+  paraFx(done) {
+    const old = document.getElementById("parafx"); if (old) old.remove();
+    const w = document.createElement("div");
+    w.id = "parafx"; w.className = "parafx";
+    w.innerHTML = `<i class="pf-dim"></i><i class="pf-rays"></i><i class="pf-rays r2"></i><i class="pf-core"></i><i class="pf-flash"></i>
+      <span class="pf-stars">${Array.from({ length: 24 }, (_, i) => `<i style="--a:${i * 15 + Math.round(Math.random() * 10)}deg;--r:${Math.round(30 + Math.random() * 40)}vmin;--d:${(1 + Math.random() * .3).toFixed(2)}s"></i>`).join("")}</span>
+      <div class="pf-text"><small>— ALTERNATE ART —</small><b>★ PARALLEL ★</b><span>別イラストのカードが出た！</span></div>`;
+    let fin = false; const end = () => { if (fin) return; fin = true; done(); setTimeout(() => w.remove(), 60); };   // 先に次の画面を描いてから消す（前のカードが一瞬見えないように）
+    w.addEventListener("click", e => { e.stopPropagation(); end(); });
+    document.body.appendChild(w);
+    if (typeof Sound !== "undefined") { Sound.play("rare", 4); setTimeout(() => fin || Sound.play("burst", 2), 850); setTimeout(() => fin || Sound.play("rare", 4), 1150); }
+    setTimeout(end, 1900);
   },
 
   next() {
