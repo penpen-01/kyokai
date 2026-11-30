@@ -1854,7 +1854,7 @@ const CPU_LEVELS = {
 };
 const REWARD_KEY = { easy: "REWARD_EASY", normal: "REWARD_NORMAL", hard: "REWARD_HARD", ex: "REWARD_EX", kyoku: "REWARD_KYOKU" };
 /* 極級の CPU デッキがそろったか（工房で強さ「極級」のデッキが1つもない間は「準備中」の札を出す） */
-const kyokuReady = () => PRESETS.some(p => p.level === "kyoku" && !deckProblems(p, DEF, CONFIG).length);
+const kyokuReady = () => kyokuLive() && PRESETS.some(p => p.level === "kyoku" && !deckProblems(p, DEF, CONFIG).length);   // 公開（KYOKU_ON）までは準備中
 const lvOpen = k => k === "ex" ? exOpen() : k === "kyoku" ? kyokuOpen() && kyokuReady() : true;
 /* 選べる強さ（超級・極級は開いた人だけ）。AI だけを選ぶ画面（練習・世界限定）は超級・極級を出さない */
 const cpuLevels = (withEx) => Object.entries(CPU_LEVELS).filter(([k]) => (k !== "ex" && k !== "kyoku") || (withEx && lvOpen(k)));

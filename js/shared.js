@@ -413,7 +413,7 @@ const DEFAULT_CONFIG = {
   // ショップ：上限を超えたカードを分解したときの魔石と、交換に必要な魔石（レア度ごと）・パック券
   STONE_GET_COMMON: 5, STONE_GET_RARE: 20, STONE_GET_SR: 50, STONE_GET_UR: 150, STONE_GET_LEGEND: 400,
   STONE_COST_COMMON: 40, STONE_COST_RARE: 100, STONE_COST_SR: 400, STONE_COST_UR: 1000, STONE_COST_LEGEND: 3000,
-  STONE_TICKET: 150, TICKET_DAY: 99, SHOP_FEATURE_OFF: 20, STONE_PER_GOLD: 3, MAKO_U: 3000, MAKO_L: 5000, SEN_ON: 0, SEN_BETA: 1, SEN_FEE: 500, SKIN_ON: 0, PARA_RATE: 10, LIMITED_ON: 0, INFO_HOURS: 24, CHARM_HARD: 3000, CHARM_EX: 5000, CHARM_HP: 20, BCHAL_HARD: 6000, BCHAL_EX: 10000, BCHAL_WEEK: 3,   // CPU戦の連勝ボーナス（%）。2連勝目から1勝ごとに STEP% ずつ、最大 MAX%
+  STONE_TICKET: 150, TICKET_DAY: 99, KYOKU_ON: 0, SHOP_FEATURE_OFF: 20, STONE_PER_GOLD: 3, MAKO_U: 3000, MAKO_L: 5000, SEN_ON: 0, SEN_BETA: 1, SEN_FEE: 500, SKIN_ON: 0, PARA_RATE: 10, LIMITED_ON: 0, INFO_HOURS: 24, CHARM_HARD: 3000, CHARM_EX: 5000, CHARM_HP: 20, BCHAL_HARD: 6000, BCHAL_EX: 10000, BCHAL_WEEK: 3,   // CPU戦の連勝ボーナス（%）。2連勝目から1勝ごとに STEP% ずつ、最大 MAX%
   SEASON: "beta", STARTER_DECK: "starter", MAINT_NOTE: "", ADMINS: [],
   SAMPLE_DECKS: true   // ベータ用：所持に関係なく全カードで組める「サンプルデッキ」を許可
 };
@@ -473,6 +473,7 @@ const CONFIG_INFO = {
   STONE_COST_LEGEND: { label: "交換に必要な魔石：レジェンド", min: 0, max: 100000, group: "eco", step: 10 },
   STONE_TICKET:      { label: "パック券1枚に必要な魔石", min: 0, max: 100000, group: "eco", step: 10 },
   SHOP_FEATURE_OFF:  { label: "ショップの今日のおすすめの割引（%）", min: 0, max: 90, group: "eco" },
+  KYOKU_ON:          { label: "CPU極級を開く（1）。0 の間は「準備中」のまま（運営用アカウントだけ先に遊べる）", min: 0, max: 1, group: "eco" },
   TICKET_DAY:        { label: "パック券：1日に魔石と交換できる枚数（0＝上限なし）", min: 0, max: 9999, group: "eco" },
   STONE_PER_GOLD:    { label: "両替：1Gにするのに必要な魔石（2以下にすると、パック→分解→両替でGが増え続けるので注意）", min: 1, max: 1000, group: "eco" },
   LIMITED_ON:        { label: "ショップの限定カードの売り場を開く（1＝開く、0＝準備中。運営用アカウントはいつでも入れる）", min: 0, max: 1, group: "eco" },
@@ -807,8 +808,10 @@ const EX_SETS = ["2-1", "2-2", "2-3"];
 const exOpen = () => /[?&]gatetest\b/.test(location.search) || EX_SETS.every(s => setOpen(s));   // ?gatetest（オーナーの試し用）でも出る
 /* 極級 CPU：第3弾のパック開放戦（gate-sea）に勝った人だけが戦える。?gatetest でも出る */
 const kyokuOpen = () => /[?&]gatetest\b/.test(location.search) || setOpen("3");
+/* 極級を公開したか（CONFIG.KYOKU_ON。ボスなどが全部そろうまでは 0 で「準備中」。11-30 オーナー）。運営用アカウントは先に遊べる */
+const kyokuLive = () => !!CONFIG.KYOKU_ON || (typeof adminOn === "function" && adminOn());
 /* ふだんの CPU戦・練習・CPU用一覧に出さないデッキ（検証用・開放戦用・まだ開いていない超級・極級） */
-const hiddenDeck = d => ["test", "gate", "gift", "boss"].includes(d.level) || (d.level === "ex" && !exOpen()) || (d.level === "kyoku" && !kyokuOpen());   // gift＝初心者クエストで選んでもらえるデッキ
+const hiddenDeck = d => ["test", "gate", "gift", "boss"].includes(d.level) || (d.level === "ex" && !exOpen()) || (d.level === "kyoku" && !(kyokuOpen() && kyokuLive()));   // gift＝初心者クエストで選んでもらえるデッキ
 /* ---------- クエスト ----------
    type＝何をするか。lv はCPUの強さ（winLv のとき）。数はクエストごとに決める */
 const CPU_LV_NAMES = { easy: "初級", normal: "中級", hard: "上級", ex: "超級", kyoku: "極級" };
