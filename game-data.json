@@ -1,5 +1,5 @@
 {
- "version": 279,
+ "version": 280,
  "updated": "2026-11-29",
  "config": {
   "PLAYER_HP": 20,
@@ -10542,13 +10542,13 @@
    "effects": [
     {
      "kind": "player",
-     "n": 2,
+     "n": 1,
      "act": "draw",
      "who": "self"
     },
     {
      "kind": "toss",
-     "n": 2
+     "n": 1
     },
     {
      "kind": "unit",
@@ -10603,7 +10603,13 @@
     },
     {
      "kind": "player",
-     "n": 3,
+     "n": 2,
+     "act": "heal",
+     "who": "self"
+    },
+    {
+     "kind": "player",
+     "n": 1,
      "when": "revived",
      "act": "heal",
      "who": "self"

@@ -20,7 +20,10 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
     me = base(); me.gy = ['tk-funa', 'squire']; me.hand = ['x3-haizai']; playCard(ME, 0, {}); ok('廃材あさり：船幽霊は選べない', !S.pick ? me.hand.includes('squire') : !S.pick.ids.includes('tk-funa'), S.pick && S.pick.ids); S.pick = null;
     me = base(); me.gy = ['x3-senkan']; me.hand = ['m3-touro']; playCard(ME, 0, {}); if (S.pick) resolvePick(ME, [0]); ok('灯籠で幽霊戦艦（7）', me.field.some(u => u.id === 'x3-senkan'), me.field.map(u => u.id));
     me = base(); me.gy = ['x3-senkan']; me.hand = ['x3-rusty']; playCard(ME, 0, {}); if (S.pick) resolvePick(ME, [0]); const sk = me.field.find(u => u.id === 'x3-senkan');
-    ok('ラスティ：亡霊を失う・突進なし', sk && !kw(sk, 'ghost') && !kw(sk, 'rush'), sk && [kw(sk, 'ghost'), kw(sk, 'rush'), sk.armorPlus]); ok('ラスティ文', true, cardText(DEF['x3-rusty']));
+    ok('ラスティ：亡霊を失う・突進なし・装甲なし', sk && !kw(sk, 'ghost') && !kw(sk, 'rush') && !sk.armorPlus, sk && [kw(sk, 'ghost'), kw(sk, 'rush'), sk.armorPlus]); ok('ラスティ文', true, cardText(DEF['x3-rusty']));
+    { const g0 = gyChars(me).filter(isGhostCard).length; sk.hp = 0; destroyUnit(sk); cleanup(); ok('ラスティで出した戦艦が墓地へ：亡霊として数える・また出せる', gyChars(me).filter(isGhostCard).length === g0 + 1 && reviveCands(ME, { n: 7 }).includes('x3-senkan'), me.gy); }
+    me = base(); me.hand = ['m3-eiji']; me.hp = 10; playCard(ME, 0, {}); ok('兵長：登場時2回復', me.hp === 12, me.hp);
+    ok('文', true, [cardText(DEF['m3-eiji']), cardText(DEF['m3-hatamochi']), cardText(DEF['x3-rusty'])]);
     return out;
   });
   R.forEach(x => console.log(x)); if (errs.length) console.log('PAGE ERRORS', [...new Set(errs)].slice(0, 5));

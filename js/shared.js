@@ -211,7 +211,7 @@ function reviveSelText(e) {
   e = e || {};
   const cnt = e.cnt || 1, each = e.n && e.n < 10 ? `コスト${e.n}以下の` : "", tot = e.total ? `（合計コスト${e.total}以下）` : "";
   const what = `自分の墓地の${each}${e.any ? (WORLDS[e.world] ? `${WORLDS[e.world]}の` : "") : "【亡霊】の"}キャラ`;
-  const mod = e.mod === "rusty" ? "そのキャラは【亡霊】を失い、装甲1を得る。" : e.mod === "rush" ? "出したキャラは「突進」を得る。" : e.mod === "charge" ? "出したキャラは「速攻」と「直撃」を得る。" : e.mod === "guard" ? "出したキャラは「守護」を得る。" : "";
+  const mod = e.mod === "rusty" ? "そのキャラは場にいる間【亡霊】を失う。" : e.mod === "rush" ? "出したキャラは「突進」を得る。" : e.mod === "charge" ? "出したキャラは「速攻」と「直撃」を得る。" : e.mod === "guard" ? "出したキャラは「守護」を得る。" : "";
   return `${what}を${cnt > 1 ? `${cnt}体まで` : "1体"}選んで、場に出す（${tot ? tot.slice(1, -1) + "。" : ""}登場時の効果は発動しない）。${mod}${e.gyDeck ? "そのあと、自分の墓地のカードをすべて山札に戻して切り直す。" : ""}`;
 }
 

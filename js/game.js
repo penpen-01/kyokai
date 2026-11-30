@@ -398,11 +398,11 @@ function resolvePick(pi, sel, inline) {
       if (fieldFull(me)) return;
       gyTake(me, id);
       const u = addUnit(pi, id);
-      if (P.mod === "rusty") { u.lostKws = ["ghost"]; u.armorPlus = (u.armorPlus || 0) + 1; }
+      if (P.mod === "rusty") u.lostKws = ["ghost"];   // ラスティ：亡霊を失う（場にいる間だけ。墓地に行けば亡霊に戻る。装甲はなし 11-30）
       if (P.mod === "rush") grant(u, { kw: "rush" });
       if (P.mod === "guard") grant(u, { kw: "guard" });   // 送り火の巫女ホタル（11-29）
       if (P.mod === "charge") { grant(u, { kw: "haste" }); grant(u, { kw: "pierce" }); u.ready = true; }   // 亡者の大行進：速攻と直撃
-      log(`${cname(id)}が墓地から現れた！${P.mod === "rusty" ? "（亡霊を失い、装甲1を得た）" : ""}`);
+      log(`${cname(id)}が墓地から現れた！${P.mod === "rusty" ? "（亡霊を失った）" : ""}`);
       if (!SIM) fx(unitSel(u.uid), "墓地から", "voidback");
       queueTrig(pi, "revived", u);
     });
