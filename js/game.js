@@ -3068,10 +3068,11 @@ function showStart() {
         <span class="bart" aria-hidden="true"></span><span class="bicon img">${HOME_IMG("online")}</span><b>オンラインで遊ぶ</b><small>アリーナ・友達と対戦</small>
       </button>`}
     </div>
-    <nav class="homenav" aria-label="メニュー">
+    <nav class="homenav home5" aria-label="メニュー">
+      <button type="button" class="navbtn on" data-act="goHome" aria-current="page">${HOME_IMG("home")}<b>ホーム</b></button>
       <button type="button" class="navbtn" data-act="decks">${HOME_IMG("decks")}<b>デッキ</b></button>
       <button type="button" class="navbtn" data-act="packs">${HOME_IMG("packs")}<b>パック</b>${badge(tickets, `パック券${tickets}枚`)}</button>
-      ${goldOK ? `<button type="button" class="navbtn" data-act="shop">${HOME_IMG("shop")}<b>ショップ</b>${badge(dupes, `分解できるカード${dupes}枚`)}</button>` : ""}
+      ${goldOK ? `<button type="button" class="navbtn" data-act="shop">${HOME_IMG("shop")}<b>ショップ</b>${badge(dupes, `分解できるカード${dupes}枚`)}</button>` : `<button type="button" class="navbtn" disabled>${HOME_IMG("shop")}<b>ショップ</b></button>`}
       <button type="button" class="navbtn" data-act="cards">${HOME_IMG("cards")}<b>カード</b></button>
     </nav>
   </div>`, "start", true);

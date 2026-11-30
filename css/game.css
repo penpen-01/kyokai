@@ -4177,3 +4177,10 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .lvl.soon{cursor:default;opacity:.72;border-style:dashed}
 .lvl.soon .lvl-q{display:grid;place-items:center;font-size:30px;font-weight:800;color:rgba(255,255,255,.55);background:radial-gradient(circle at 50% 40%,#2a1a4a,#0c0a1a)}
 .lvl-soon{font-style:normal;font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;color:#1a1408;background:linear-gradient(180deg,#ffe8a8,#d8a84c)}
+/* ホームの下のメニューも、ほかの画面と同じ5つ（ホームを光らせる。11-30） */
+.homenav.home5{grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:45;margin:0;padding-left:16px;padding-right:16px}
+.panel:has(> .homenav.home5){padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}   /* ほかの画面の下のメニューと同じ位置・幅にそろえる */
+.homenav.home5 .navbtn.on b{color:var(--gold)}
+.homenav.home5 .navbtn.on svg{stroke:#ffe9a8;filter:drop-shadow(0 0 6px rgba(255,214,120,.6))}
+.homenav.home5 .navbtn.on{position:relative}
+.homenav.home5 .navbtn.on::after{content:"";position:absolute;bottom:-4px;left:30%;right:30%;height:2px;border-radius:2px;background:var(--gold)}
