@@ -120,7 +120,7 @@ function newGame(names, decks) {
   if (MODE === "cpu") cpuPreGame();
 }
 function mkPlayer(name, deck) {
-  const icon = deck.icon && DEF[deck.icon] && DEF[deck.icon].type === "char" && DEF[deck.icon].art ? deck.icon : null;
+  const icon = iconOK(deck.icon) ? deck.icon : null;
   return { name, deckName: deck.name, deck: buildPile(deck), hp: CONFIG.PLAYER_HP, maxE: 0, e: 0, hand: [], field: [], ...(icon ? { icon } : {}), ...(typeof deck.title === "string" && deck.title ? { title: deck.title.slice(0, 12) } : {}), ...(typeof deck.sleeve === "string" ? { sleeve: deck.sleeve } : {}), ...(typeof deck.frame === "string" ? { frame: deck.frame } : {}), ...(deck.look && typeof deck.look === "object" && typeof Skins !== "undefined" && Object.keys(Skins.cleanLook(deck.look)).length ? { look: Skins.cleanLook(deck.look) } : {}) };
 }
 
@@ -2083,7 +2083,7 @@ function doEnd() {
 function playerIcon(pi) {
   const p = S.players[pi];
   const face = id => id && DEF[id] && DEF[id].art && DEF[id].type === "char";   // 顔にするのはキャラの絵だけ（選定戦の相手が魔法の絵になっていた。2026-11-23）
-  if (face(p.icon)) return p.icon;
+  if (face(p.icon) || iconSkin(p.icon)) return p.icon;   // パラレル・別イラストのアイコンも
   // おまかせ：デッキでいちばんコストの高いキャラ（同じならレア度の高い方）。魔法は顔にしない（2026-11-18）
   const dk = S.decks && S.decks[pi];
   // CPU・ボスの顔は、工房で決めたデッキの代表カード（プレイヤーのおまかせだけ、いちばんコストの高いキャラ）
@@ -2102,7 +2102,7 @@ function pbarHTML(pi) {
     // 最大値までの分（紫）と、過充電・境界の欠片などで一時的に増えた分（水色）を分けて見せる（2026-11-27 オーナー）
     pips += `<span class="pip ${i < Math.min(p.e, p.maxE) ? "on" : i < p.maxE ? "used" : i < p.e ? "on tmp" : ""}"></span>`;
   }
-  const icon = playerIcon(pi), art = icon && DEF[icon].art;
+  const icon = playerIcon(pi), art = iconOK(icon);
   const status = typeof Online !== "undefined" && MODE === "online" && pi === OP ? Online.oppStatusHTML() : "";
   // 歯車の枚数（相手のも見える）と、このターンに使ったカードの枚数（詠唱・タマモなどの目安）
   const gearN = gearsOf(p), usedN = S.phase === "play" && S.turn === pi && !S.over ? (p.played || 0) : 0;

@@ -456,7 +456,7 @@ const Online = {
       // 参加者のデッキ。知らないカードは除いて受け取る
       const cards = {};
       Object.entries(cleanDeckCards(a.cards)).forEach(([id, n]) => { if (DEF[id]) cards[id] = n; });
-      const icon = typeof a.icon === "string" && DEF[a.icon] && DEF[a.icon].type === "char" ? a.icon : null;
+      const icon = typeof a.icon === "string" && iconOK(a.icon) ? a.icon : null;
       // 相手の見た目（スリーブ・枠）は、売り場にある絵だけ受け取る
       const skinLook = x => { const ok = (k, v) => typeof v === "string" && typeof SKINS !== "undefined" && SKINS.some(s => s.kind === k && s.art === v); const lk = typeof Skins !== "undefined" ? Skins.cleanLook(x.look) : {}; return { ...(ok("sleeve", x.sleeve) ? { sleeve: x.sleeve } : {}), ...(ok("frame", x.frame) ? { frame: x.frame } : {}), ...(Object.keys(lk).length ? { look: lk } : {}) }; };
       this.guestDeck = { name: String(a.name || "デッキ").slice(0, 16), cards, by: a.by, ...(a.sen ? { opened: (Array.isArray(a.opened) ? a.opened : Object.values(a.opened || {})).filter(x => typeof x === "string").slice(0, 30) } : {}), ...(icon ? { icon } : {}), ...(typeof a.key === "string" && DEF[a.key] ? { key: a.key } : {}), ...(typeof a.title === "string" && a.title ? { title: a.title.slice(0, 12) } : {}), ...skinLook(a) };

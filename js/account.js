@@ -375,8 +375,14 @@ const Account = {
     const ok = c => c && c.type === "char" && c.art && c.limit > 0;
     // スキンで買った限定アイコン（ボスの顔など）も選べる
     const extra = typeof Skins !== "undefined" ? SKINS.filter(s => s.kind === "icon" && s.card && Skins.owned(s)).map(s => DEF[s.card]).filter(c => c && c.art) : [];
-    return [...extra, ...CARDS.filter(c => ok(c) && (this.status === "free" || this.owned(c.id) > 0))]
-      .sort((a, b) => RARITY_ORDER.indexOf(b.rarity) - RARITY_ORDER.indexOf(a.rarity) || b.cost - a.cost);
+    return [...this.iconSpecial(), ...[...extra, ...CARDS.filter(c => ok(c) && (this.status === "free" || this.owned(c.id) > 0))]
+      .sort((a, b) => RARITY_ORDER.indexOf(b.rarity) - RARITY_ORDER.indexOf(a.rarity) || b.cost - a.cost)];
+  },
+  // 特別なアイコン：持っているパラレル・ショップの別イラスト（11-30）。カードの形にして返す（id はスキンの ID、sp：true、para：パラレル）
+  iconSpecial() {
+    if (typeof Skins === "undefined" || this.status === "free") return [];
+    return SKINS.filter(s => iconSkin(s.id) && Skins.owned(s)).map(s => ({ ...DEF[s.card], id: s.id, art: s.art, name: DEF[s.card].name, sp: true, para: Skins.isPara(s) }))
+      .sort((a, b) => b.para - a.para || RARITY_ORDER.indexOf(b.rarity) - RARITY_ORDER.indexOf(a.rarity));
   },
   // 今のアイコン（選んでいない・もう持っていないときは null ＝ デッキでいちばんレアなキャラ）
   icon() {

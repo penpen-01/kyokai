@@ -219,10 +219,12 @@ const Profile = {
     const all = Account.iconChoices(), cur = Account.icon(), d = Account.data;
     const fav = (d.iconFav || []).filter(id => all.some(c => c.id === id)), rec = (d.iconRecent || []).filter(id => all.some(c => c.id === id));
     const q = this.iq.trim();
-    const list = all.filter(c => (this.iw === "all" || (this.iw === "fav" ? fav.includes(c.id) : c.world === this.iw)) && (this.ir === "all" || c.rarity === this.ir) && textHas(c.name, q));
-    const opt = c => `<button type="button" class="iconopt r-${c.rarity} ${cur === c.id ? "on" : ""}" data-act="iconPick" data-id="${esc(c.id)}" aria-label="${esc(c.name)}"><span class="iface">${iconImgHTML(c.id)}</span><small>${esc(c.name)}</small>${fav.includes(c.id) ? `<i class="ifav" aria-label="お気に入り">★</i>` : ""}</button>`;
+    const sp = all.filter(c => c.sp);   // パラレル・別イラスト（11-30）は「特別なアイコン」の段にだけ出す
+    const list = all.filter(c => !c.sp && (this.iw === "all" || (this.iw === "fav" ? fav.includes(c.id) : c.world === this.iw)) && (this.ir === "all" || c.rarity === this.ir) && textHas(c.name, q));
+    const opt = c => `<button type="button" class="iconopt r-${c.rarity} ${cur === c.id ? "on" : ""}" data-act="iconPick" data-id="${esc(c.id)}" aria-label="${esc(c.name)}"><span class="iface">${iconImgHTML(c.id)}</span><small>${esc(c.name)}</small>${fav.includes(c.id) ? `<i class="ifav" aria-label="お気に入り">★</i>` : ""}${c.sp ? `<i class="ipara ${c.para ? "" : "alt"}">${c.para ? "パラレル" : "別イラスト"}</i>` : ""}</button>`;
     const row = (label, ids) => ids.length ? `<p class="pf-sub">${label}</p><div class="iconpick">${ids.map(id => all.find(c => c.id === id)).filter(Boolean).map(opt).join("")}</div>` : "";
-    return `<p class="hint">押すとそのアイコンにします。<b>長押し（パソコンは右クリック）でお気に入り</b>に入れたり外したりできます。持っているキャラカードの絵から選べます（${all.length}種）。</p>
+    return `<p class="hint">押すとそのアイコンにします。<b>長押し（パソコンは右クリック）でお気に入り</b>に入れたり外したりできます。持っているキャラカードの絵から選べます（${all.length - sp.length}種）。</p>
+      ${sp.length ? `<p class="pf-sub">特別なアイコン <small>パラレル・別イラストを持っていると使えます</small></p><div class="iconpick sp">${sp.map(opt).join("")}</div>` : ""}
       ${row("お気に入り", fav)}${row("最近使った", rec.filter(id => !fav.includes(id)).slice(0, 8))}
       <p class="pf-sub">すべて</p>
       <div class="pf-filter">

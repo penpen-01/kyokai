@@ -27,7 +27,7 @@ const Ghost = {
       </div>
       <span class="gl">友達の分身</span>
       <div class="gh-list">${this.list == null ? `<p class="hint">読み込み中…</p>` : others.length ? others.map(([u, g]) => {
-        const icon = g.icon && DEF[g.icon] && DEF[g.icon].art ? g.icon : (g.key && DEF[g.key] && DEF[g.key].type === "char" && DEF[g.key].art ? g.key : null);
+        const icon = iconOK(g.icon) ? g.icon : (g.key && DEF[g.key] && DEF[g.key].type === "char" && DEF[g.key].art ? g.key : null);
         const beat = (st.beatBy[this.uid] || {})[u] || 0;
         return `<div class="gh-row"><span class="gh-face">${icon ? iconImgHTML(icon) : `<span class="glyph">召</span>`}</span>
           <span class="gh-name"><b>${esc(g.n || "？")}</b>${g.title ? `<em>${esc(g.title)}</em>` : ""}<small>${esc(g.dk || "")}</small><small class="gh-rec">今週 守った ${st.def[u] || 0}${beat ? `・あなたが ${beat}勝` : ""}</small></span>
@@ -91,7 +91,7 @@ const Ghost = {
     const mine = Decks.readyDeck(m => Decks.showList(m)); if (!mine) return;
     if (mine.sample) { toast("サンプルデッキでは分身戦に挑めません"); return this.show(); }
     this.unwatch();
-    const icon = g.icon && DEF[g.icon] && DEF[g.icon].art ? g.icon : (g.key && DEF[g.key] && DEF[g.key].type === "char" ? g.key : null);
+    const icon = iconOK(g.icon) ? g.icon : (g.key && DEF[g.key] && DEF[g.key].type === "char" ? g.key : null);
     startBattle({ kind: "ghost", level: "hard", mine, opp: { name: g.dk || "分身", cards: { ...g.c }, ...(icon ? { icon } : {}), ...(g.key && DEF[g.key] ? { key: g.key } : {}), ...(g.title ? { title: g.title } : {}) },
       oppName: `${g.n || "？"}の分身`, reward: 0, streak: false, extra: { gh: u } });
   },

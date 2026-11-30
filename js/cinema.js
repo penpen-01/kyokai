@@ -81,7 +81,8 @@ const Cinema = {
     const k = d && Object.keys(d.cards || {}).map(id => DEF[id]).filter(c => c && c.art).sort((a, b) => R.indexOf(b.rarity) - R.indexOf(a.rarity) || b.cost - a.cost)[0];
     if (k) return k;
     const id = typeof playerIcon === "function" ? playerIcon(pi) : null;
-    return id && DEF[id] && DEF[id].art ? DEF[id] : null;
+    const sk = iconSkin(id);
+    return sk ? { ...DEF[sk.card], art: sk.art } : id && DEF[id] && DEF[id].art ? DEF[id] : null;
   },
   /* 帯の中の大きな絵（代表カードの絵をぼかして敷く） */
   art(pi) {

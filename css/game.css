@@ -2477,6 +2477,13 @@ button.admin-badge{cursor:pointer;border:0;font-family:inherit;line-height:1.4}
 .pf-filter .seg{flex-wrap:wrap}
 .iconopt{position:relative}
 .iconopt .ifav{position:absolute;right:2px;top:0;font-style:normal;color:#ffd66b;font-size:13px;text-shadow:0 1px 2px #000}
+/* 特別なアイコン（パラレル・別イラスト。11-30）：虹のふち＋小さな札 */
+.iconpick.sp .iconopt:not(.on) .iface{box-shadow:0 0 0 2px #ffe9a3,0 0 0 4px #ff9ad0,0 0 0 6px #7dd6ff,0 0 14px #b48bffaa}
+.iconpick.sp{padding-top:6px}
+.iconopt .ipara{position:absolute;left:50%;top:-4px;transform:translateX(-50%);font-style:normal;font-size:9px;font-weight:800;line-height:1;padding:2px 6px;border-radius:99px;white-space:nowrap;
+  color:#2a1440;background:linear-gradient(90deg,#ffb3d9,#ffe9a3,#b3ffd9,#b3e4ff,#dcc4ff);box-shadow:0 1px 3px rgba(0,0,0,.6)}
+.iconopt .ipara.alt{color:#1a1408;background:linear-gradient(180deg,#ffe8a8,#d8a84c)}
+.pf-sub small{font-weight:400;opacity:.7;font-size:11px;margin-left:6px}
 .ttl-list{display:flex;flex-direction:column;gap:6px}
 .ttl-opt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12)}
 .ttl-opt b{font-size:15px;color:#f3e3bd}
