@@ -9,6 +9,9 @@
    ぶつかる瞬間まで盤面の描き直しとダメージ表示を待たせる（hold）ことで、順番どおりに見せる。
    ========================================================= */
 
+/* 決め手の専用演出があるカード（id → 演出の種類） */
+const FINISHERS = { "tk-j-tide": "tide", "f3-daikoushin": "march", "m3-shoukan": "song" };
+
 const Motion = {
   until: 0,
   queue: [],
@@ -121,6 +124,65 @@ const Motion = {
       this.hold(ms);
     };
     if (img && img.decode) { img.decode().then(show, show); setTimeout(show, 250); } else show();
+  },
+
+  /* ---------- 決め手の専用演出（11-30）：満ち潮の夜・亡者の大行進・深淵の召喚歌。カットインの代わりに約2.8秒。タップで飛ばせる ---------- */
+  finisher(id, pi) {
+    const d = DEF[id], kind = FINISHERS[id]; if (!d || !kind) return this.cutin(id, pi);
+    const mine = pi === ME, R = this.reduced, ms = R ? 700 : 2800;
+    const old = document.getElementById("finisher"); if (old) old.remove();
+    const rnd = (a, b) => (a + Math.random() * (b - a)).toFixed(2);
+    const rep = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
+    const who = esc(S && S.players[pi] ? S.players[pi].name : "");
+    const title = `<div class="fin-title"><small>${d.rarity === "legend" ? "LEGEND" : "ULTRA RARE"}</small><b>${esc(d.name)}</b><span>${who}の切り札</span></div>`;
+    let html = "";
+    if (kind === "tide") {
+      const jelly = c => `<svg viewBox="0 0 40 60"><defs><radialGradient id="jg${c}" cx=".5" cy=".35" r=".6"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="var(--jc)"/><stop offset="1" stop-color="var(--jc)" stop-opacity=".15"/></radialGradient></defs>
+        <path d="M4 22 Q4 3 20 3 Q36 3 36 22 Q31 19 28 23 Q24 19 20 23 Q16 19 12 23 Q9 19 4 22Z" fill="url(#jg${c})"/>
+        ${rep(5, k => `<path class="tt" style="--k:${k * .13}s" d="M${8 + k * 6} 22 q-3 9 0 18 q3 9 0 18" fill="none" stroke="var(--jc)" stroke-width="1.2" stroke-linecap="round" opacity=".75"/>`)}</svg>`;
+      const wave = (k, col, amp) => `<svg class="wv wv${k}" viewBox="0 0 800 100" preserveAspectRatio="none"><path d="M0 ${50} ${rep(8, i => `Q${i * 100 + 25} ${50 - amp} ${i * 100 + 50} 50 T${i * 100 + 100} 50`)} V100 H0Z" fill="${col}"/></svg>`;
+      html = `<div class="fin-sky"></div><div class="fin-stars">${rep(46, i => `<i style="left:${rnd(0, 100)}%;top:${rnd(0, 55)}%;--s:${rnd(1, 2.6)}px;--d:${rnd(0, 1.4)}s"></i>`)}</div>
+        <div class="fin-moon"><b></b></div>
+        <div class="fin-sea">${wave(1, "#0d3a6e", 18)}${wave(2, "#0a2c58", 26)}<div class="fin-road">${rep(14, i => `<i style="top:${(i * 7 + Math.random() * 3).toFixed(1)}%;--w:${(80 - i * 4.2 + Math.random() * 14).toFixed(0)}%;--d:${rnd(0, .8)}s"></i>`)}</div>
+          <div class="fin-jellies">${rep(9, i => `<i style="left:${rnd(4, 90)}%;--jc:${["#7ff3ff", "#c79bff", "#ff9ed8"][i % 3]};--w:${rnd(26, 52)}px;--d:${rnd(0, .9)}s;--y:${rnd(18, 40)}vh">${jelly(i)}</i>`)}</div>
+          ${wave(3, "#06203f", 34)}</div>
+        <div class="fin-surge"><svg viewBox="0 0 400 600" preserveAspectRatio="none"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9eeeff" stop-opacity=".95"/><stop offset=".12" stop-color="#2f9be0" stop-opacity=".92"/><stop offset=".4" stop-color="#0c3f86"/><stop offset="1" stop-color="#03142f"/></linearGradient></defs><path d="M0 120 C50 60 95 30 150 58 C190 78 205 30 250 22 C300 14 340 66 400 44 V600 H0Z" fill="url(#sg)"/><path d="M0 120 C50 60 95 30 150 58 C190 78 205 30 250 22 C300 14 340 66 400 44" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".85" filter="blur(2px)"/><path d="M0 120 C50 60 95 30 150 58 C190 78 205 30 250 22 C300 14 340 66 400 44" fill="none" stroke="#e8fdff" stroke-width="2.5" stroke-dasharray="14 9"/></svg><div class="fin-spray">${rep(22, i => `<i style="left:${rnd(0, 100)}%;--s:${rnd(4, 11)}px;--x:${rnd(-30, 30)}px;--h:${rnd(40, 140)}px;--d:${rnd(0, .25)}s"></i>`)}</div></div>${title}`;
+    } else if (kind === "march") {
+      // 亡者の兵の影（3種：槍の兵・三角帽の剣士・旗持ち）。後ろから光が当たったシルエットで、目だけ光る
+      const legs = `<path class="lg lg1" d="M25 84 L23 116" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path class="lg lg2" d="M35 84 L37 116" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>`;
+      const cloak = `<path d="M19 24 Q30 19 41 24 L44 58 L46 88 L41 82 L38 90 L34 83 L30 91 L26 83 L22 90 L19 82 L14 88 L16 58Z" fill="currentColor"/>`;
+      const eyes = (y) => `<circle cx="27" cy="${y}" r="1.8" class="eye"/><circle cx="33" cy="${y}" r="1.8" class="eye"/>`;
+      const ghost = v => v === 0 ? `<svg viewBox="0 0 60 120">${legs}${cloak}<path d="M23 11 Q30 1 37 11 L39 24 Q30 28 21 24Z" fill="currentColor"/>${eyes(16)}<path d="M40 32 L48 44" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M49 2 L49 118" stroke="currentColor" stroke-width="2.4"/><path d="M49 -6 L53 6 L45 6Z" fill="currentColor"/></svg>`
+        : v === 1 ? `<svg viewBox="0 0 60 120">${legs}${cloak}<circle cx="30" cy="18" r="7" fill="currentColor"/><path d="M15 13 L30 5 L45 13 L38 15 L22 15Z" fill="currentColor"/>${eyes(18)}<path d="M41 31 L47 20" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M46 22 Q60 8 55 -6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>`
+        : `<svg viewBox="0 0 60 120">${legs}${cloak}<path d="M23 11 Q30 1 37 11 L39 24 Q30 28 21 24Z" fill="currentColor"/>${eyes(16)}<path d="M40 32 L46 40" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M46 -4 L46 118" stroke="currentColor" stroke-width="2.4"/><path class="flag" d="M46 -2 L80 2 L72 8 L82 14 L70 16 L76 22 L46 24Z" fill="currentColor" opacity=".9"/><circle cx="4" cy="62" r="0" /></svg>`;
+      const row = (k, n) => `<div class="fin-row r${k}">${rep(n, i => `<i style="--b:${rnd(0, .5)}s">${ghost((i * 2 + k) % 5 === 0 ? 2 : (i + k) % 2)}</i>`)}</div>`;
+      html = `<div class="fin-sky"></div><div class="fin-moon"><b></b></div><div class="fin-fog f1"></div><svg class="fin-ship" viewBox="0 0 200 120"><path d="M10 88 L190 88 L172 108 L30 108Z" fill="currentColor"/><path d="M150 88 L196 70 L188 88Z" fill="currentColor"/>${[60, 100, 140].map((x, i) => `<path d="M${x} 88 L${x} ${18 + i * 6}" stroke="currentColor" stroke-width="3"/><path d="M${x - 24 + i * 2} ${28 + i * 6} L${x + 22} ${26 + i * 6} L${x + 18} ${48 + i * 6} L${x + 10} ${44 + i * 6} L${x + 4} ${54 + i * 6} L${x - 6} ${46 + i * 6} L${x - 20} ${52 + i * 6}Z" fill="currentColor" opacity=".8"/>`).join("")}</svg>
+        ${row(1, 12)}<div class="fin-fog f2"></div>${row(2, 9)}${row(3, 6)}
+        <div class="fin-wisps">${rep(16, i => `<i style="left:${rnd(0, 100)}%;top:${rnd(25, 90)}%;--d:${rnd(0, 1.5)}s;--s:${rnd(5, 12)}px"></i>`)}</div>
+        <div class="fin-fog f3"></div><div class="fin-rush"></div>${title}`;
+    } else {
+      const ring = (k, r, n, glyph) => `<g class="rg rg${k}"><circle r="${r}" fill="none" stroke="currentColor" stroke-width="${k === 1 ? 2.2 : 1.2}"/>${rep(n, i => { const a = i * 360 / n; return glyph ? `<text transform="rotate(${a}) translate(0 ${-r + 9})" text-anchor="middle" font-size="9" fill="currentColor">${"ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃ"[i % 12]}</text>` : `<line transform="rotate(${a})" y1="${-r}" y2="${-r + 6}" stroke="currentColor" stroke-width="1.4"/>`; })}</g>`;
+      html = `<div class="fin-sky"></div><div class="fin-dust">${rep(30, i => `<i style="left:${rnd(0, 100)}%;--d:${rnd(0, 2)}s;--s:${rnd(2, 4)}px"></i>`)}</div>
+        <div class="fin-eye"><svg viewBox="0 0 200 90"><path d="M5 45 Q100 -20 195 45 Q100 110 5 45Z" fill="#2a0f12" stroke="#ff6a3c" stroke-width="2"/><ellipse class="iris" cx="100" cy="45" rx="30" ry="30" fill="url(#eyeg)"/><ellipse cx="100" cy="45" rx="5" ry="26" fill="#120406"/><defs><radialGradient id="eyeg"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".6" stop-color="#ff8a2a"/><stop offset="1" stop-color="#8a1d10"/></radialGradient></defs></svg></div>
+        <div class="fin-circle"><svg viewBox="-110 -110 220 220">${ring(1, 100, 48, false)}${ring(2, 84, 24, true)}${ring(3, 62, 6, false)}<g class="rg rg4">${[-90, 90].map(o => `<polygon points="${rep(3, i => { const a = Math.PI / 180 * (o + 120 * i); return `${(60 * Math.cos(a)).toFixed(1)},${(60 * Math.sin(a)).toFixed(1)} `; })}" fill="none" stroke="currentColor" stroke-width="1.6"/>`).join("")}<circle r="30" fill="none" stroke="currentColor" stroke-width="1"/></g></svg></div>
+        <div class="fin-waves">${rep(4, i => `<i style="--d:${(i * .32).toFixed(2)}s"></i>`)}</div>
+        <div class="fin-notes">${rep(14, i => `<i style="--a:${i * 51}deg;--d:${rnd(0, 1.1)}s;--r:${rnd(70, 150)}px">${"♪♫♬♩"[i % 4]}</i>`)}</div>
+        <div class="fin-pillar"></div><div class="fin-flash"></div>${title}`;
+    }
+    const w = document.createElement("div");
+    w.id = "finisher";
+    w.className = `finisher fin-${kind} ${mine ? "mine" : "theirs"}${R ? " reduced" : ""}`;
+    w.innerHTML = html;
+    w.addEventListener("click", e => { e.stopPropagation(); if (!w.isConnected) return; w.remove(); clearTimeout(this.timer); this.release(); });
+    document.body.appendChild(w);
+    if (typeof Sound !== "undefined") {
+      const at = (t, n, l) => setTimeout(() => { if (w.isConnected) Sound.play(n, l); }, R ? 0 : t);
+      if (kind === "tide") { at(0, "open"); at(900, "burst"); at(2050, "rare"); }
+      else if (kind === "march") { at(0, "creak"); at(700, "go"); at(1400, "go"); at(2050, "burst"); }
+      else { at(0, "open"); at(800, "rare"); at(1600, "burst"); }
+    }
+    setTimeout(() => w.remove(), ms);
+    this.hold(ms);
   },
 
   /* ---------- ドロー：引いたカードが山札から手札の位置へ、表のまま飛んでくる（マリガンの配りと同じ動き） ---------- */

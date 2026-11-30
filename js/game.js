@@ -835,7 +835,8 @@ function playCard(pi, idx, targetsIn, useGear) {
   const tnames = roles.filter(r => !["sacrifice", "push", "pushFx"].includes(r)).map(r => { if (targets[r] === "face") return pname(opp(pi)); const u = findUnit(targets[r]); return u ? cname(u.id) : ""; }).filter(Boolean);
   log(`${pname(pi)}：${cname(id)}を${d.type === "char" ? "召喚" : "使用"}${tnames.length ? `（対象：${tnames.join("・")}）` : ""}。`);
   sfx("play");
-  if (["ur", "legend"].includes(d.rarity) && !d.token) fx("cutin", id, "cutin" + pi);   // UR・レジェンドはカットイン
+  if (typeof FINISHERS !== "undefined" && FINISHERS[id]) fx("finisher", id, "fin" + pi);   // 決め手の専用演出（満ち潮の夜・大行進・召喚歌）
+  else if (["ur", "legend"].includes(d.rarity) && !d.token) fx("cutin", id, "cutin" + pi);   // UR・レジェンドはカットイン
   else fx("cast", id, "cast" + pi);
   // 代償
   if (d.pay && d.pay.kind === "life") { p.hp -= d.pay.n; log(`代償として${pname(pi)}の体力を${d.pay.n}払った。`); fx(playerSel(pi), "-" + d.pay.n, "dmg"); }
@@ -2829,6 +2830,7 @@ function runFx(sel, text, cls) {
   if (cls === "lunge") { Motion.lunge(sel, text); return; }
   if (sel === "cast") { Motion.cast(text, +cls.slice(4)); return; }
   if (sel === "cutin") { Motion.cutin(text, +cls.slice(5)); return; }
+  if (sel === "finisher") { Motion.finisher(text, +cls.slice(3)); return; }
   if (sel === "draw") { Motion.draw(+text); return; }
   if (cls === "land") { Motion.land(); return; }
   if (cls === "die") { const el = document.querySelector(sel); if (el) Motion.shatter(el); return; }
