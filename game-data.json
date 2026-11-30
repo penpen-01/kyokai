@@ -1,5 +1,5 @@
 {
- "version": 290,
+ "version": 291,
  "updated": "2026-12-01",
  "config": {
   "PLAYER_HP": 20,
@@ -3494,7 +3494,16 @@
    "x3-daihouden",
    "x3-kinkyu",
    "x3-crane",
-   "m3-shoukan"
+   "m3-shoukan",
+   "m3-charon",
+   "x3-gearshark",
+   "f3-suifucho",
+   "x3-tsumini",
+   "x3-yoduri",
+   "m3-harpoon",
+   "x3-shinsui",
+   "f3-grave",
+   "f3-nocto"
   ],
   "checked": [
    "1",
