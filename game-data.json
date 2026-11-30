@@ -1,6 +1,6 @@
 {
- "version": 289,
- "updated": "2026-11-29",
+ "version": 290,
+ "updated": "2026-12-01",
  "config": {
   "PLAYER_HP": 20,
   "START_HAND": 5,
@@ -21,6 +21,7 @@
   "REWARD_NORMAL": 200,
   "REWARD_HARD": 300,
   "REWARD_EX": 450,
+  "REWARD_KYOKU": 500,
   "REWARD_ONLINE": 300,
   "REWARD_ONLINE_LOSE": 100,
   "ONLINE_MIN_TURNS": 6,
@@ -38,6 +39,7 @@
   "SAMPLE_ONLINE_DAY": 5,
   "SAMPLE_CPU": 0,
   "SAMPLE_SET3": 0,
+  "PUSH_OUT": 1,
   "STONE_GET_COMMON": 5,
   "STONE_GET_RARE": 30,
   "STONE_GET_SR": 100,
@@ -73,8 +75,7 @@
   "ADMINS": [
    "b5738afee77a9fd7f6df6f279fc12cee0cc1631b9d154a3fdb46e3e5710ac266"
   ],
-  "SAMPLE_DECKS": true,
-  "PUSH_OUT": 1
+  "SAMPLE_DECKS": true
  },
  "packs": [
   {
@@ -3478,13 +3479,29 @@
    "y2-feast",
    "f2-sake",
    "f2-mirror",
-   "f2-chorus"
+   "f2-chorus",
+   "f3-daikoushin",
+   "m3-fue",
+   "x3-shingou",
+   "f3-temaneki",
+   "m3-siren",
+   "f3-tomoshibi",
+   "x3-buoy",
+   "f3-selkie",
+   "f3-tamayobi",
+   "m3-touro",
+   "x3-dock",
+   "x3-daihouden",
+   "x3-kinkyu",
+   "x3-crane",
+   "m3-shoukan"
   ],
   "checked": [
    "1",
    "2-1",
    "2-2",
-   "2-3"
+   "2-3",
+   "3"
   ]
  },
  "arena": {
@@ -4905,10 +4922,10 @@
      "n": 5
     }
    ],
-   "art": "art/f-horn-678d14d7db.webp",
    "req": {
     "maxE": 3
-   }
+   },
+   "art": "art/f-horn-678d14d7db.webp"
   },
   {
    "id": "f-dragonwake",
@@ -5150,10 +5167,10 @@
     "kind": "life",
     "n": 2
    },
-   "art": "art/x-overcharge-b62910a3e8.webp",
    "req": {
     "maxE": 3
-   }
+   },
+   "art": "art/x-overcharge-b62910a3e8.webp"
   },
   {
    "id": "x-emp",
@@ -10893,10 +10910,10 @@
     "n": 3
    },
    "set": "3",
-   "art": "art/m3-shoukan-f0d11bb6fb.webp",
    "req": {
     "maxE": 3
-   }
+   },
+   "art": "art/m3-shoukan-f0d11bb6fb.webp"
   },
   {
    "id": "m3-scarlet",
@@ -11533,10 +11550,10 @@
     {
      "kind": "reviveSel",
      "n": 2,
-     "cnt": 4,
-     "mod": "charge",
      "cond": "gyGhostGE",
      "cn": 13,
+     "cnt": 4,
+     "mod": "charge",
      "gyDeck": true
     }
    ],
@@ -11837,9 +11854,9 @@
     {
      "kind": "tokenHand",
      "n": 1,
+     "when": "turnStart",
      "card": "f3-takarabako",
-     "free": true,
-     "when": "turnStart"
+     "free": true
     }
    ],
    "set": "3",
