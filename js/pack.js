@@ -349,7 +349,10 @@ const Packs = {
     // iPhone：前の画面の慣性スクロールが残って、パックが画面外に出たままになるのを防ぐ
     const ov = $("#overlay"); ov.style.overflow = "hidden"; ov.scrollTop = 0;
     requestAnimationFrame(() => { ov.scrollTop = 0; requestAnimationFrame(() => { ov.scrollTop = 0; ov.style.overflow = ""; }); });
-    openOverlay(`<div class="openstage">
+    // 開ける前からパックが光る：レジェンドかパラレルが入っていると、2回に1回（11-30。試しの間は運営だけ）
+    if (L.pre == null) { const all = L.multi ? L.rows.flat() : L.cards, para = all.some(x => x.para), leg = all.some(x => DEF[x.id].rarity === "legend");
+      L.pre = !(typeof adminOn === "function" && adminOn()) || Motion.reduced ? "" : para && Math.random() < .5 ? "pre-para" : leg && Math.random() < .5 ? "pre-legend" : ""; }
+    openOverlay(`<div class="openstage ${L.pre}">
       <div class="os-top">${goldTag(Account.gold)}</div>
       <div class="bp-wrap ${L.multi ? "fan" : ""}">
         ${L.multi ? Array.from({ length: L.multi }, (_, i) => `<span class="fan-i" style="--k:${i - (L.multi - 1) / 2};--d:${i}">${this.foilHTML(L.pack, "mini")}</span>`).join("") : ""}
@@ -610,8 +613,7 @@ const Packs = {
     const w = document.createElement("div");
     w.id = "parafx"; w.className = "parafx";
     w.innerHTML = `<i class="pf-dim"></i><i class="pf-rays"></i><i class="pf-rays r2"></i><i class="pf-core"></i><i class="pf-flash"></i>
-      <span class="pf-stars">${Array.from({ length: 24 }, (_, i) => `<i style="--a:${i * 15 + Math.round(Math.random() * 10)}deg;--r:${Math.round(30 + Math.random() * 40)}vmin;--d:${(1 + Math.random() * .3).toFixed(2)}s"></i>`).join("")}</span>
-      <div class="pf-text"><small>— ALTERNATE ART —</small><b>★ PARALLEL ★</b><span>別イラストのカードが出た！</span></div>`;
+<i class="pf-veil"></i>`;   // 文字は出さない（11-30 オーナー：説明はいらない）
     let fin = false; const end = () => { if (fin) return; fin = true; done(); setTimeout(() => w.remove(), 60); };   // 先に次の画面を描いてから消す（前のカードが一瞬見えないように）
     w.addEventListener("click", e => { e.stopPropagation(); end(); });
     document.body.appendChild(w);
