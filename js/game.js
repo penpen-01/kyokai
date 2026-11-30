@@ -3068,7 +3068,7 @@ function showStart() {
         <span class="bart" aria-hidden="true"></span><span class="bicon img">${HOME_IMG("online")}</span><b>オンラインで遊ぶ</b><small>アリーナ・友達と対戦</small>
       </button>`}
     </div>
-    <nav class="homenav home5" aria-label="メニュー">
+    <nav class="homenav gnav-bar home5" aria-label="メニュー">
       <button type="button" class="navbtn on" data-act="goHome" aria-current="page">${HOME_IMG("home")}<b>ホーム</b></button>
       <button type="button" class="navbtn" data-act="decks">${HOME_IMG("decks")}<b>デッキ</b></button>
       <button type="button" class="navbtn" data-act="packs">${HOME_IMG("packs")}<b>パック</b>${badge(tickets, `パック券${tickets}枚`)}</button>
@@ -3486,7 +3486,15 @@ function showCpuSelect() {
           <span class="lvl-foot"><em class="lvl-g">勝利で <b>${CONFIG[REWARD_KEY[k]]}</b>G</em>${streakTag(k)}</span>
         </span>
         <span class="lvl-go" aria-hidden="true">›</span>
-      </button>`).join("")}</div>
+      </button>`).join("")}
+      ${setOpen("3") ? `<div class="lvl lvl-kyoku soon" aria-disabled="true">
+        <span class="lvl-art" ${DEF["m3-leviathan"] && DEF["m3-leviathan"].art ? `style="background-image:url('${esc(DEF["m3-leviathan"].art)}')"` : ""}></span>
+        <span class="lvl-body">
+          <span class="lvl-head"><b>極級</b><i class="lvl-soon">準備中</i></span>
+          <span class="lvl-desc">第3弾のカードを使いこなす、さらなる強敵</span>
+          <span class="lvl-boss"><b>新しいボス</b>も登場予定</span>
+        </span>
+      </div>` : ""}</div>
   </div>`, "start", true);
 }
 
