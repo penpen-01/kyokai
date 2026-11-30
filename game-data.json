@@ -1,5 +1,5 @@
 {
- "version": 284,
+ "version": 285,
  "updated": "2026-11-29",
  "config": {
   "PLAYER_HP": 20,
@@ -584,7 +584,8 @@
    "set": "3",
    "gateRule": "legend1",
    "gateDeck": "gate-sea",
-   "gateLevel": "hard"
+   "gateLevel": "hard",
+   "art": "ui/pack3.webp"
   }
  ],
  "decks": [

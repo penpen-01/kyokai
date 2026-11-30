@@ -33,7 +33,7 @@
 ### 4. 第3弾パックの表紙（11-28 決定）
 - **決定：tools/art/cand/pack3-cover-2.png**（オーナー 11-28「二枚目にする」。3枚作って2枚目が一番。依頼文は tools/art/pack3-cover.txt、Gemini・添付なし）
 - 入れ方：800×1192 の webp にして ui/pack3.webp、game-data.json の pack3 に `"art": "ui/pack3.webp"`（第2弾と同じ。js/pack.js の foilHTML が上に名前を重ねる）。パックに重ねて確かめ済み：顔は名前の文字にかぶらない（冠の先が「第3弾」に少しかかるだけ）
-- まだ入れていない（game-data.json を Claude Code 側で触っているので、ぶつからないようにそちらで入れる）
+- 11-30 入れた（ui/pack3.webp、pack3 の art）
 
 ### 押し出し（**11-29 PUSH_OUT=1 で開始**）
 - 11-27 実装済み・**工房の PUSH_OUT が 0 の間は動かない**（運営用アカウントは CPU 戦で先に試せる。対人戦は 1 にしてから）
