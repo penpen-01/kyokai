@@ -19,6 +19,8 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
     me = base(); const B = addUnit(ME, 'squire'), O2 = addUnit(ME, 'x3-orca'); cleanup(); banishUnit(ME, B); O2.hp = 0; destroyUnit && destroyUnit(O2); cleanup(); returnFromVoid(ME); cleanup(); ok('亜空間の間にオルカが倒れた：戻ったとき+1なし', B.atk === DEF['squire'].atk, B.atk);
     me = base(); me.gy = ['tk-funa', 'squire']; me.hand = ['x3-haizai']; playCard(ME, 0, {}); ok('廃材あさり：船幽霊は選べない', !S.pick ? me.hand.includes('squire') : !S.pick.ids.includes('tk-funa'), S.pick && S.pick.ids); S.pick = null;
     me = base(); me.gy = ['x3-senkan']; me.hand = ['m3-touro']; playCard(ME, 0, {}); if (S.pick) resolvePick(ME, [0]); ok('灯籠で幽霊戦艦（7）', me.field.some(u => u.id === 'x3-senkan'), me.field.map(u => u.id));
+    me = base(); me.gy = ['x3-senkan']; me.hand = ['x3-rusty']; playCard(ME, 0, {}); if (S.pick) resolvePick(ME, [0]); const sk = me.field.find(u => u.id === 'x3-senkan');
+    ok('ラスティ：亡霊を失う・突進なし', sk && !kw(sk, 'ghost') && !kw(sk, 'rush'), sk && [kw(sk, 'ghost'), kw(sk, 'rush'), sk.armorPlus]); ok('ラスティ文', true, cardText(DEF['x3-rusty']));
     return out;
   });
   R.forEach(x => console.log(x)); if (errs.length) console.log('PAGE ERRORS', [...new Set(errs)].slice(0, 5));

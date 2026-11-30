@@ -40,7 +40,7 @@ const { chromium } = require('playwright');
       // 3. ラスティ：出したキャラは突進（11-27：亡霊を失う・装甲は、やめた）
       fresh(); S.players[0].gy = ['m3-centurion']; play(0, 'x3-rusty');
       const ru = S.players[0].field.find(u => u.id === 'm3-centurion');
-      ok('ラスティ：出したキャラは亡霊のまま突進', ru && kw(ru, 'ghost') && kw(ru, 'rush'));
+      ok('ラスティ：出したキャラは亡霊を失う・突進なし（11-30）', ru && !kw(ru, 'ghost') && !kw(ru, 'rush'));
       // 4. 結界
       fresh(); play(0, 'm3-minato'); hitPlayer(0, 5);
       ok('結界で1回防ぐ', S.players[0].hp === 20 && !S.players[0].ward); hitPlayer(0, 3); ok('2回目は通る', S.players[0].hp === 17);
@@ -132,7 +132,7 @@ const { chromium } = require('playwright');
       // 14i. 亡霊の強化（11-27）
       fresh(); { S.players[0].hand = []; S.players[0].deck = ['squire', 'm3-eirei', 'pegasus', 'archer']; play(0, 'm3-hatamochi'); ok('旗手：2枚引いて2枚捨てる（手札が空でも出せる）', S.players[0].hand.length === 0 && S.players[0].gy.length >= 2, [S.players[0].hand, S.players[0].gy]); }
       fresh(); { S.players[0].gy = ['m3-centurion', 'f3-gaikotsu']; play(0, 'f3-tamayobi'); const f = S.players[0].field.map(u => u.id); ok('百人隊長：墓地から出たときにコスト3以下の亡霊を出す', f.includes('m3-centurion') || f.includes('f3-gaikotsu'), f); }
-      fresh(); { S.players[0].gy = ['x3-senkan']; play(0, 'x3-rusty'); const sk = S.players[0].field.find(u => u.id === 'x3-senkan'); ok('ラスティ：コスト7以下の幽霊戦艦を突進で出す（亡霊のまま）', sk && kw(sk, 'ghost') && kw(sk, 'rush'), sk && sk.kws); ok('ラスティ：亡霊', kw(S.players[0].field.find(u => u.id === 'x3-rusty'), 'ghost')); }
+      fresh(); { S.players[0].gy = ['x3-senkan']; play(0, 'x3-rusty'); const sk = S.players[0].field.find(u => u.id === 'x3-senkan'); ok('ラスティ：コスト7以下の幽霊戦艦を出す（亡霊を失う・装甲1）', sk && !kw(sk, 'ghost') && sk.armorPlus === 1, sk && sk.kws); ok('ラスティ：亡霊', kw(S.players[0].field.find(u => u.id === 'x3-rusty'), 'ghost')); }
       fresh(); { const t = put(1, 'squire'); S.players[0].gy = ['x3-rusty']; play(0, 'f3-temaneki'); play(0, 'm3-touro'); const rs = S.players[0].field.find(u => u.id === 'x3-rusty'); ok('ラスティ：墓地から出たとき相手1体を沈黙', !rs || t.silenced, [!!rs, t.silenced]); }
       fresh(); { S.players[0].deck = ['squire', 'pegasus', 'archer', 'garm']; const g0 = S.players[0].gy.length; play(0, 'm3-suihei'); ok('亡霊水兵：登場時に2枚墓地へ', S.players[0].gy.length === g0 + 2); }
       fresh(); { S.players[0].gy = ['x3-senkan', 'm3-centurion', 'm3-eirei', 'f3-gaikotsu']; play(0, 'f3-veil'); const f = S.players[0].field.filter(u => u.id !== 'f3-veil' && !DEF[u.id].token); const sum = f.reduce((a, u) => a + DEF[u.id].cost, 0);

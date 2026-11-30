@@ -1,5 +1,5 @@
 {
- "version": 278,
+ "version": 279,
  "updated": "2026-11-29",
  "config": {
   "PLAYER_HP": 20,
@@ -12339,7 +12339,7 @@
      "kind": "reviveSel",
      "n": 7,
      "cnt": 1,
-     "mod": "rush"
+     "mod": "rusty"
     },
     {
      "kind": "unit",
