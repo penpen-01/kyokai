@@ -3486,16 +3486,7 @@ function showCpuSelect() {
           <span class="lvl-foot"><em class="lvl-g">勝利で <b>${CONFIG[REWARD_KEY[k]]}</b>G</em>${streakTag(k)}</span>
         </span>
         <span class="lvl-go" aria-hidden="true">›</span>
-      </button>`).join("")}
-      <div class="lvl lvl-kyoku soon" aria-disabled="true">
-        <span class="lvl-art lvl-q" aria-hidden="true">？</span>
-        <span class="lvl-body">
-          <span class="lvl-head"><b>極級</b><i class="lvl-soon">準備中</i></span>
-          <span class="lvl-desc">CPUがもっと賢くなる、いちばん上の強さ。</span>
-          <span class="lvl-boss"><b>新しいボス</b>も登場予定</span>
-          <span class="lvl-foot"><em class="lvl-g">${setOpen("3") ? "第3弾の開放戦クリア済み・近日公開" : "第3弾のパック開放戦に勝つと解放"}</em></span>
-        </span>
-      </div></div>
+      </button>`).join("")}</div>
   </div>`, "start", true);
 }
 

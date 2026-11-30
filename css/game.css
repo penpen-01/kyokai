@@ -4173,6 +4173,7 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 @keyframes prelegend{0%,100%{filter:drop-shadow(0 0 10px rgba(255,214,120,.55))}50%{filter:drop-shadow(0 0 24px rgba(255,214,120,.95)) drop-shadow(0 0 44px rgba(255,170,60,.5))}}
 .openstage.pre-para .bigpack .foil,.openstage.pre-para .fan-i .foil{animation:prepara 2.4s linear infinite}
 @keyframes prepara{0%{filter:drop-shadow(0 0 18px rgba(255,211,110,.9))}33%{filter:drop-shadow(0 0 18px rgba(255,155,208,.9))}66%{filter:drop-shadow(0 0 18px rgba(159,227,255,.9))}100%{filter:drop-shadow(0 0 18px rgba(255,211,110,.9))}}
+<<<<<<< HEAD
 /* CPU戦：極級の予告（11-30。中身は準備中） */
 .lvl.soon{cursor:default;opacity:.72;border-style:dashed}
 .lvl.soon .lvl-q{display:grid;place-items:center;font-size:30px;font-weight:800;color:rgba(255,255,255,.55);background:radial-gradient(circle at 50% 40%,#2a1a4a,#0c0a1a)}
@@ -4184,3 +4185,5 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .homenav.home5 .navbtn.on svg{stroke:#ffe9a8;filter:drop-shadow(0 0 6px rgba(255,214,120,.6))}
 .homenav.home5 .navbtn.on{position:relative}
 .homenav.home5 .navbtn.on::after{content:"";position:absolute;bottom:-4px;left:30%;right:30%;height:2px;border-radius:2px;background:var(--gold)}
+=======
+>>>>>>> parent of 688984a (CPU戦に極級の予告（準備中・新しいボスも登場予定・第3弾の開放戦に勝つと解放）（確認用）)
