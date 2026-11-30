@@ -175,7 +175,7 @@ const Packs = {
 
   /* ---------- 画面 ---------- */
   /* パックの選択：弾ごとのパックを横に並べ、スワイプ（またはタブ）で選ぶ */
-  shortName(p) { return p.set ? `第${p.set.replace("-", "弾-")}` : "第1弾"; },
+  shortName(p) { return p.set ? `第${p.set.replace("-", "弾-")}${p.set.includes("-") ? "" : "弾"}` : "第1弾"; },   // 「第3」ではなく「第3弾」（11-30）
   showShop(msg) {
     this.logOpen = false;
     const admin = typeof adminOn === "function" && adminOn();
@@ -257,6 +257,12 @@ const Packs = {
     const center = (el, smooth) => tr.scrollTo({ left: el.offsetLeft - (tr.clientWidth - el.clientWidth) / 2, behavior: smooth && !Motion.reduced ? "smooth" : "auto" });
     const cur = slides.find(s => s.dataset.pk === this.cur);
     if (cur) center(cur, false);
+    // 上の弾のタブ：選んでいる弾を真ん中へ（開いたとき第3弾が右に隠れていた 11-30）。ページごと動かさないよう scrollLeft で動かす
+    const tabTo = (id, smooth) => {
+      const bar = document.querySelector(".pk2-tabs"), tab = bar && bar.querySelector(`[data-id="${CSS.escape(id)}"]`);
+      if (tab) bar.scrollTo({ left: tab.offsetLeft - (bar.clientWidth - tab.offsetWidth) / 2, behavior: smooth && !Motion.reduced ? "smooth" : "auto" });
+    };
+    tabTo(this.cur, false);
     this.pickTo = (id) => { const el = slides.find(s => s.dataset.pk === id); if (el) center(el, true); };
     let raf = 0;
     const mark = () => {
@@ -268,8 +274,7 @@ const Packs = {
       this.cur = best.dataset.pk;
       slides.forEach(s => s.classList.toggle("on", s === best));
       document.querySelectorAll(".pk2-tabs [role=tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.id === this.cur));
-      const tab = document.querySelector(`.pk2-tabs [data-id="${CSS.escape(this.cur)}"]`);
-      if (tab) tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+      tabTo(this.cur, true);
     };
     tr.addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(mark); }, { passive: true });
     // 横にはみ出しているパックを押したら、そのパックを真ん中へ

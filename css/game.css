@@ -2013,7 +2013,7 @@ html.nofx .card .shine{display:none}
 
 /* ---------- パックの選択（2026-11-11）：弾ごとのパックを横に並べてスワイプで選ぶ ---------- */
 .pkshop{gap:12px}
-.pk2-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
+.pk2-tabs{position:relative;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
 .pk2-tabs::-webkit-scrollbar{display:none}
 .pk2-tabs button{all:unset;box-sizing:border-box;cursor:pointer;flex:none;display:flex;flex-direction:column;align-items:center;padding:6px 12px;border-radius:10px;
   border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:13px;font-weight:700;color:var(--muted);line-height:1.25}
@@ -3938,7 +3938,7 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .rk-card.back .rk-in,.rk-card.pick .rk-in{animation-duration:.2s}
 
 /* ---- 先攻／後攻（2026-11-27 作り直し・2.3秒）：光が集まる→紋章がたたきつけられる（揺れ・衝撃の輪・火花）→表面を光が流れる ---- */
-.cine.order3{--c1:255,214,120;--c2:255,170,60;animation:boshake .42s .36s linear both}
+.cine.order3{--c1:255,214,120;--c2:255,170,60;animation:boshake .42s .36s linear both;inset:-16px}   /* 揺らしても端から後ろの盤面がのぞかないよう、画面より少し大きくしておく（11-30 左端が光る） */
 .cine.order3.second{--c1:170,215,255;--c2:110,170,255}
 .cine.order3::after{inset:auto;left:50%;top:40%;width:120vmin;height:120vmin;margin:-60vmin 0 0 -60vmin;border-radius:50%;background:radial-gradient(circle,rgba(255,250,230,.95),rgba(var(--c1),.55) 22%,transparent 60%);animation:boflash .55s .36s ease-out both}
 .order3 .bo-rays{animation:borays .4s .38s ease-out forwards,bospin 14s linear infinite}
