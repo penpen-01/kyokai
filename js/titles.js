@@ -89,11 +89,11 @@ const Titles = {
     this.bump("games"); this.bump(res === "win" ? "wins" : res === "lose" ? "losses" : "draws");
     if (MODE === "cpu" && res === "win" && (!B || B.kind === "cpu")) this.bumpIn("winLv", CPU_LEVEL);
     // 上級以上の連勝（ボス戦も含む。初級・中級の対戦は数えも途切れもしない。負け・引き分けで0に戻る）
-    if (MODE === "cpu" && (!B || B.kind === "cpu" || B.kind === "boss") && (CPU_LEVEL === "hard" || CPU_LEVEL === "ex")) {
+    if (MODE === "cpu" && (!B || B.kind === "cpu" || B.kind === "boss") && (CPU_LEVEL === "hard" || CPU_LEVEL === "ex" || CPU_LEVEL === "kyoku")) {
       // 連勝の称号は、CPU戦の画面に出ている連勝数（上級・超級それぞれ）と同じ数で決める（2026-11-23）。
       // 前は上級と超級の勝ちを合わせて数え、途中でやめた対戦（連勝が0に戻る）でも途切れなかったので、実際より多くなっていた
       const st = this.st(), k = (Account.data && Account.data.streak) || {};
-      st.streakHi = Math.max(k.hard || 0, k.ex || 0); this.max("streakHiMax", st.streakHi);
+      st.streakHi = Math.max(k.hard || 0, k.ex || 0, k.kyoku || 0); this.max("streakHiMax", st.streakHi);
     }
     if (B && B.kind === "boss" && res === "win") this.bumpIn("bossWin", B.boss === "ex" ? "ex" : "hard");
     if (MODE === "online" && r && r.online && !r.online.short) { this.bump("onlineGame"); if (res === "win") this.bump("onlineWin"); }

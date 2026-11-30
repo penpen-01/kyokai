@@ -1797,11 +1797,15 @@ const CPU_LEVELS = {
   easy:   { label: "初級", desc: "のんびり遊べる相手" },
   normal: { label: "中級", desc: "それなりに考えて戦う" },
   hard:   { label: "上級", desc: "先を読んで最善手を狙う" },
-  ex:     { label: "超級", desc: "第2弾のカードを使いこなす強敵" }   // 考え方は上級と同じ。デッキが強い。第2弾をすべて開放すると出る
+  ex:     { label: "超級", desc: "第2弾のカードを使いこなす強敵" },   // 考え方は上級と同じ。デッキが強い。第2弾をすべて開放すると出る
+  kyoku:  { label: "極級", desc: "第3弾のカードを使いこなす、さらなる強敵" }   // 考え方は上級と同じ（2026-11-30 オーナー：いったんそのまま）。デッキはオーナーが組む。第3弾の開放戦に勝つと出る
 };
-const REWARD_KEY = { easy: "REWARD_EASY", normal: "REWARD_NORMAL", hard: "REWARD_HARD", ex: "REWARD_EX" };
-/* 選べる強さ（超級は開いた人だけ）。AI だけを選ぶ画面（練習・世界限定）は超級を出さない */
-const cpuLevels = (withEx) => Object.entries(CPU_LEVELS).filter(([k]) => k !== "ex" || (withEx && exOpen()));
+const REWARD_KEY = { easy: "REWARD_EASY", normal: "REWARD_NORMAL", hard: "REWARD_HARD", ex: "REWARD_EX", kyoku: "REWARD_KYOKU" };
+/* 極級の CPU デッキがそろったか（工房で強さ「極級」のデッキが1つもない間は「準備中」の札を出す） */
+const kyokuReady = () => PRESETS.some(p => p.level === "kyoku" && !deckProblems(p, DEF, CONFIG).length);
+const lvOpen = k => k === "ex" ? exOpen() : k === "kyoku" ? kyokuOpen() && kyokuReady() : true;
+/* 選べる強さ（超級・極級は開いた人だけ）。AI だけを選ぶ画面（練習・世界限定）は超級・極級を出さない */
+const cpuLevels = (withEx) => Object.entries(CPU_LEVELS).filter(([k]) => (k !== "ex" && k !== "kyoku") || (withEx && lvOpen(k)));
 
 function simulate(fn) {
   const real = S, wasSim = SIM;
@@ -1966,7 +1970,7 @@ function cpuChoose(pi) {
   // 初級：手の良し悪しはざっくり見るが、得になる手の上位3つからでたらめに選ぶ（2026-11-02：前の「完全にでたらめ」は弱すぎた）
   const easy = CPU_LEVEL === "easy";
   const base = evaluate(S, pi);
-  const hard = CPU_LEVEL === "hard" || CPU_LEVEL === "ex";
+  const hard = CPU_LEVEL === "hard" || CPU_LEVEL === "ex" || CPU_LEVEL === "kyoku";
   const tries = hard ? 2 : 1; // ランダムな効果があるので、上級は複数回試して平均をとる
   // 上級は「この手のあとに続けて打てる一番よい手」まで読む（2手先）
   // エナジーを増やすだけのカード（境界の欠片・双子の妖精の効果など）は、それだけでは盤面が変わらないので、
@@ -3469,9 +3473,9 @@ function showCpuSelect() {
   const deck = Decks.selected(), key = Decks.keyCard(deck);
   // 強さごとの見本の絵：その強さの CPU デッキの代表カード
   // 強さごとの見本の絵（オーナー指定：初級＝見習い剣士・中級＝戦神の化身・上級＝審判の熾天使）
-  const FACE = { easy: "squire", normal: "wargod", hard: "n-seraph", ex: "f2-tamamo" };
+  const FACE = { easy: "squire", normal: "wargod", hard: "n-seraph", ex: "f2-tamamo", kyoku: "m3-leviathan" };
   const face = lv => { const c = DEF[FACE[lv]]; return c && c.art ? c.art : ""; };
-  const stars = { easy: 1, normal: 2, hard: 3, ex: 3 };
+  const stars = { easy: 1, normal: 2, hard: 3, ex: 3, kyoku: 3 };
   openOverlay(`<div class="panel nv-on nv-fab nv-t-play nv-ret-cpu">
     ${Decks.topbar("CPU戦", "solo", helpBtn("CPU戦", `勝つとGがもらえます。負けたときは0Gです。${CONFIG.STREAK_STEP && CONFIG.STREAK_MAX ? `<br>同じ強さで連勝すると、2連勝目から報酬が${CONFIG.STREAK_STEP}%ずつ増えます（最大${CONFIG.STREAK_MAX}%）。負けるか、途中でやめると0に戻ります。` : ""}<br>上級・超級に勝つと、まれに隠しボスが現れます。${Account.status === "free" || Account.status === "none" ? "<br>今の状態では、Gは保存されません。" : ""}`))}
     ${deck.free && Decks.sampleOK() && CONFIG.SAMPLE_CPU ? `<p class="callout warn"><b>サンプルデッキです</b>勝ってもGはもらえず、連勝や隠しボスにも数えません（CPU戦でも使えます）。</p>` : ""}
@@ -3482,12 +3486,12 @@ function showCpuSelect() {
         <span class="lvl-body">
           <span class="lvl-head"><b>${v.label}</b><i class="lvl-stars" aria-label="難しさ${stars[k]}">${"★".repeat(stars[k])}<s>${"★".repeat(3 - stars[k])}</s></i></span>
           <span class="lvl-desc">${v.desc}</span>
-          ${k === "hard" ? `<span class="lvl-boss">まれに<b>隠しボス</b>が現れる</span>` : k === "ex" ? (bossExOn() ? `<span class="lvl-boss">まれに<b>冥府の剣鬼</b>が現れる</span>` : "") : ""}
+          ${k === "hard" ? `<span class="lvl-boss">まれに<b>隠しボス</b>が現れる</span>` : k === "ex" ? (bossExOn() ? `<span class="lvl-boss">まれに<b>冥府の剣鬼</b>が現れる</span>` : "") : k === "kyoku" ? `<span class="lvl-boss"><b>新しいボス</b>も登場予定</span>` : ""}
           <span class="lvl-foot"><em class="lvl-g">勝利で <b>${CONFIG[REWARD_KEY[k]]}</b>G</em>${streakTag(k)}</span>
         </span>
         <span class="lvl-go" aria-hidden="true">›</span>
       </button>`).join("")}
-      ${setOpen("3") ? `<div class="lvl lvl-kyoku soon" aria-disabled="true">
+      ${kyokuOpen() && !kyokuReady() ? `<div class="lvl lvl-kyoku soon" aria-disabled="true">
         <span class="lvl-art" ${DEF["m3-leviathan"] && DEF["m3-leviathan"].art ? `style="background-image:url('${esc(DEF["m3-leviathan"].art)}')"` : ""}></span>
         <span class="lvl-body">
           <span class="lvl-head"><b>極級</b><i class="lvl-soon">準備中</i></span>
@@ -3534,7 +3538,7 @@ function startCpuGame(level) {
   const mine = Decks.readyDeck(msg => Decks.showList(msg));
   if (!mine) return;
   if (mine.sample && !CONFIG.SAMPLE_CPU) { toast("サンプルデッキは CPU戦では使えません（練習対戦と友達との対戦だけ）"); return showCpuSelect(); }
-  const lv = CPU_LEVELS[level] && (level !== "ex" || exOpen()) ? level : "normal";
+  const lv = CPU_LEVELS[level] && lvOpen(level) ? level : "normal";
   if (BOSSES[lv] && (lv !== "ex" || bossExOn()) && Account.data && Account.data[BOSSES[lv].next] && !mine.sample && ["ready", "offline"].includes(Account.status)) return startBossGame(mine, lv);
   const cpu = Decks.randomPreset(lv);
   if (!cpu) return Decks.showList("CPU用のサンプルデッキがありません");

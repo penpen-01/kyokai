@@ -73,7 +73,7 @@ const Tower = {
   show(msg) {
     const x = this.me(), nf = this.next(), F = this.floor(nf), done = this.done();
     const left = Math.max(0, this.weekEnd() - Date.now()), dd = Math.floor(left / 86400e3), hh = Math.floor(left / 3600e3) % 24;
-    const lvName = { normal: "中級", hard: "上級", ex: "超級" };
+    const lvName = { normal: "中級", hard: "上級", ex: "超級", kyoku: "極級" };
     const pips = Array.from({ length: TOWER_FLOORS }, (_, i) => { const f = TOWER_FLOORS - i, T = this.tier(f);
       return `<i class="tw-pip ${f <= x.f ? "clear" : f === nf && !done ? "now" : ""} ${T.guard && f === T.to ? "guard" : ""}" title="${f}階"></i>`; }).join("");
     openOverlay(`<div class="panel tw nv-on nv-fab nv-t-play nv-ret-solo">

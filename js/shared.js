@@ -407,7 +407,7 @@ const playEffects = card => (card.effects || []).filter(e => whenOf(e) === "play
 const DEFAULT_CONFIG = {
   PLAYER_HP: 20, START_HAND: 5, ENERGY_MAX: 10, FIELD_MAX: 4, HAND_MAX: 10, FATIGUE: 2, SECOND_BONUS: 0, SECOND_COIN: 1, DECK_SIZE: 30, COPY_MAX: 3, DECK_MAX: 10, DECK_SLOT_COST: 1500, DECK_SLOT_MAX: 10, DAILY_N: 3,
   // ここから下はゲームの裏側（報酬・配布）
-  STARTING_GOLD: 100, REWARD_EASY: 30, REWARD_NORMAL: 60, REWARD_HARD: 120, REWARD_EX: 450, REWARD_ONLINE: 300, REWARD_ONLINE_LOSE: 100, ONLINE_MIN_TURNS: 6, ONLINE_DAY_MAX: 10,
+  STARTING_GOLD: 100, REWARD_EASY: 30, REWARD_NORMAL: 60, REWARD_HARD: 120, REWARD_EX: 450, REWARD_KYOKU: 500, REWARD_ONLINE: 300, REWARD_ONLINE_LOSE: 100, ONLINE_MIN_TURNS: 6, ONLINE_DAY_MAX: 10,
   STREAK_STEP: 10, STREAK_MAX: 50,
   BOSS_RATE: 5, BOSS_PITY: 20, BOSS_HP: 25, MAINT: 0, BOSS_EX_ON: 0, BOSS_EX_RATE: 5, BOSS_EX_PITY: 20, BOSS_EX_HP: 30, SAMPLE_ONLINE_DAY: 3, SAMPLE_CPU: 1, SAMPLE_SET3: 1, PUSH_OUT: 0,
   // ショップ：上限を超えたカードを分解したときの魔石と、交換に必要な魔石（レア度ごと）・パック券
@@ -442,6 +442,7 @@ const CONFIG_INFO = {
   REWARD_NORMAL: { label: "CPU中級に勝ったときのG", min: 0, max: 100000, group: "eco", step: 10 },
   REWARD_HARD:   { label: "CPU上級に勝ったときのG", min: 0, max: 100000, group: "eco", step: 10 },
   REWARD_EX:     { label: "CPU超級に勝ったときのG（第2弾をすべて開放すると出る）", min: 0, max: 100000, group: "eco", step: 10 },
+  REWARD_KYOKU:  { label: "CPU極級に勝ったときのG（第3弾の開放戦に勝つと出る）", min: 0, max: 100000, group: "eco", step: 10 },
   REWARD_ONLINE: { label: "対人戦に勝ったときのG", min: 0, max: 100000, group: "eco", step: 10 },
   REWARD_ONLINE_LOSE: { label: "対人戦に負けたとき（引き分けも）のG", min: 0, max: 100000, group: "eco", step: 10 },
   ONLINE_MIN_TURNS: { label: "対人戦でGが出るのに必要なターン数（降参・退出でも、ここまで続いていれば出る）", min: 0, max: 99, group: "eco" },
@@ -791,11 +792,13 @@ function cardHTML(card, o = {}) {
 /* 超級 CPU：第2弾（2-1・2-2・2-3）をすべて開放した人だけが戦える */
 const EX_SETS = ["2-1", "2-2", "2-3"];
 const exOpen = () => /[?&]gatetest\b/.test(location.search) || EX_SETS.every(s => setOpen(s));   // ?gatetest（オーナーの試し用）でも出る
-/* ふだんの CPU戦・練習・CPU用一覧に出さないデッキ（検証用・開放戦用・まだ開いていない超級） */
-const hiddenDeck = d => ["test", "gate", "gift", "boss"].includes(d.level) || (d.level === "ex" && !exOpen());   // gift＝初心者クエストで選んでもらえるデッキ
+/* 極級 CPU：第3弾のパック開放戦（gate-sea）に勝った人だけが戦える。?gatetest でも出る */
+const kyokuOpen = () => /[?&]gatetest\b/.test(location.search) || setOpen("3");
+/* ふだんの CPU戦・練習・CPU用一覧に出さないデッキ（検証用・開放戦用・まだ開いていない超級・極級） */
+const hiddenDeck = d => ["test", "gate", "gift", "boss"].includes(d.level) || (d.level === "ex" && !exOpen()) || (d.level === "kyoku" && !kyokuOpen());   // gift＝初心者クエストで選んでもらえるデッキ
 /* ---------- クエスト ----------
    type＝何をするか。lv はCPUの強さ（winLv のとき）。数はクエストごとに決める */
-const CPU_LV_NAMES = { easy: "初級", normal: "中級", hard: "上級", ex: "超級" };
+const CPU_LV_NAMES = { easy: "初級", normal: "中級", hard: "上級", ex: "超級", kyoku: "極級" };
 /* ショップの店員：場面ごとのセリフ（工房で直せる）。{card}＝今日のおすすめのカード名、{off}＝割引の％ */
 const KEEPER_SCENES = {
   enter:   { label: "来店（ふだん）" },
@@ -1033,7 +1036,7 @@ function normalizeData(data) {
     id: String(x.id), name: String(x.name || "デッキ"), cards: cleanDeckCards(x.cards),
     ...(x.level === "test" && x.pub ? { pub: true } : {}),   // 検証用でも、プレイヤーが「用意されたデッキから作る」でコピーできる（CPU戦では使わない）
     ...(typeof x.key === "string" && x.key ? { key: x.key } : {}),   // 代表カード（対戦の始まりの演出・相手の顔に使う）
-    level: ["easy", "normal", "hard", "ex", "boss", "test", "gate", "gift"].includes(x.level) ? x.level : "normal"   // ex = 超級（第2弾をすべて開放すると出る）、test = 検証用（CPUもプレイヤーも使わない）、boss = 隠しボス用、gate = パック開放戦の相手（ふだんのCPU戦では使わない）
+    level: ["easy", "normal", "hard", "ex", "kyoku", "boss", "test", "gate", "gift"].includes(x.level) ? x.level : "normal"   // ex = 超級（第2弾をすべて開放すると出る）、kyoku = 極級（第3弾の開放戦に勝つと出る）、test = 検証用（CPUもプレイヤーも使わない）、boss = 隠しボス用、gate = パック開放戦の相手（ふだんのCPU戦では使わない）
   }));
   const packs = (Array.isArray(d.packs) ? d.packs : []).filter(x => x && x.id).map(x => ({
     id: String(x.id), name: String(x.name || "パック"), price: Math.max(0, +x.price || 0), size: Math.max(1, Math.min(10, +x.size || 5)),

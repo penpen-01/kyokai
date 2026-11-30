@@ -7,7 +7,7 @@
    ========================================================= */
 
 const ACCT_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const STREAK_LEVELS = ["easy", "normal", "hard", "ex"];
+const STREAK_LEVELS = ["easy", "normal", "hard", "ex", "kyoku"];
 
 /* 同じ ID のデッキが2つあると、片方を消すともう片方も消える（2026-11-16 オーナー報告）。
    読み込むときに、2つ目以降の ID を付け直して、別々のデッキとして残す */
