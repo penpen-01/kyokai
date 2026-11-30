@@ -4131,6 +4131,8 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .pk2-para{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:700;color:#fff4d6;background:linear-gradient(110deg,rgba(255,211,110,.18),rgba(255,155,208,.18),rgba(159,227,255,.18));border:1px solid rgba(255,220,160,.45)}
 .pk2-para span:first-child{background:linear-gradient(110deg,#ffd36e,#ff9bd0,#9fe3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .pk2-para b{font-size:14px;color:#ffe08a}
+.pk2-para.none{visibility:hidden}
+.pk-admin .pk-chip:disabled{opacity:.4;cursor:default}
 .pl-paratag{margin-right:6px;font-weight:800;background:linear-gradient(110deg,#ffd36e,#ff9bd0,#9fe3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .pl-paras{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));margin-bottom:6px}
 .pl-para{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}

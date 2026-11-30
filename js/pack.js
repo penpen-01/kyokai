@@ -196,7 +196,8 @@ const Packs = {
         <div class="pk2-meta">
           ${Account.status === "free" ? "" : `<div class="pk2-got"><span>集めたカード <b>${got}</b>/${pool.length}</span><i><s style="width:${pool.length ? Math.round(got / pool.length * 100) : 0}%"></s></i></div>`}
           <div class="pk2-rar">${RARITY_ORDER.map(r => `<span><i class="rtag r-${r}">${RARITY_SHORT[r]}</i>${cnt(r)}</span>`).join("")}</div>
-          ${(() => { const pl = this.paraList(p); return pl.length ? `<div class="pk2-para"><span>★パラレル（別イラスト）入り</span><span>ゲット <b>${Account.status === "free" ? 0 : this.paraOwned(p).length}</b>/${pl.length}種</span></div>` : ""; })()}
+          ${(() => { const pl = this.paraList(p); // パラレルのないパックにも同じ高さの空きを置く（パックごとに絵の大きさが変わらないように。11-30）
+            return pl.length ? `<div class="pk2-para"><span>★パラレル（別イラスト）入り</span><span>ゲット <b>${Account.status === "free" ? 0 : this.paraOwned(p).length}</b>/${pl.length}種</span></div>` : `<div class="pk2-para none" aria-hidden="true"><span>　</span></div>`; })()}
         </div>
         <div class="pk-buy">
           <button type="button" class="pk-btn one" data-act="packOpen" data-id="${esc(p.id)}" ${Account.gold < p.price || !can ? "disabled" : ""}><small>1パック</small><b>${p.price}G</b></button>
@@ -211,7 +212,7 @@ const Packs = {
           <button type="button" class="pk-chip" data-act="packTest" data-id="${esc(p.id)}">1パック</button>
           <button type="button" class="pk-chip" data-act="packTest10" data-id="${esc(p.id)}">10パック</button>
           <button type="button" class="pk-chip" data-act="packStat" data-id="${esc(p.id)}">1000パック集計</button>
-          ${this.paraList(p).length ? `<button type="button" class="pk-chip" data-act="packTestPara" data-id="${esc(p.id)}">パラレル確定で1パック</button>` : ""}</div>` : ""}
+          <button type="button" class="pk-chip" data-act="packTestPara" data-id="${esc(p.id)}" ${this.paraList(p).length ? "" : "disabled"}>パラレル確定で1パック</button></div>` : ""}
         <div class="pk2-links">
           <button type="button" class="linkbtn" data-act="packList" data-id="${esc(p.id)}">封入カード</button>
           <button type="button" class="linkbtn" data-act="packOdds" data-id="${esc(p.id)}">排出率</button>
