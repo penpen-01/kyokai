@@ -4291,3 +4291,6 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .alb-rise.out{animation:arIn .3s ease-in reverse forwards}
 .alb-rise.fast *{animation-duration:.01s!important;animation-delay:0s!important}
 .ar-orb{position:fixed;z-index:73;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#fff 0 30%,rgba(200,230,255,.9) 45%,transparent 70%);box-shadow:0 0 18px 6px rgba(210,235,255,.9)}
+/* 本気の絵：文字は出さない（12-01 オーナー）。ふちの赤い脈動で緊急感 */
+.alb-rise .ar-redge{inset:0;box-shadow:inset 0 0 60px 18px rgba(255,0,20,.75);animation:arEdge .5s ease-in-out infinite alternate}
+@keyframes arEdge{from{opacity:.55}to{opacity:1}}

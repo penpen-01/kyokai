@@ -982,8 +982,7 @@ const AlbionRise = {
     // 文字は出さない（12-01 オーナー）。勝ったように金の光が差す→その光を赤いひびが引き裂く、で「倒したはずが……」を見せる
     const cracks = [[50, 0, 38, 30, 44, 55, 30, 100], [50, 0, 62, 22, 58, 48, 74, 70, 70, 100], [50, 0, 20, 18, 0, 34], [50, 0, 82, 14, 100, 30], [44, 55, 10, 70], [58, 48, 92, 58]];
     v.innerHTML = `<i class="ar-gold"></i><svg class="ar-crack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${cracks.map((c, j) => `<polyline style="--d:${(j * .06).toFixed(2)}s" points="${c.join(" ")}"/>`).join("")}</svg><i class="ar-vig"></i>
-      <div class="ar-reveal">${art ? `<div class="ar-art" style="background-image:url('${esc(art)}')"></div>` : ""}<i class="ar-flash"></i>
-        <div class="ar-txt"><small>${esc(S.players[1].name)}</small><b data-t="本気">本気</b><span>白き捕食者が、真の力を解き放つ</span></div></div>
+      <div class="ar-reveal">${art ? `<div class="ar-art" style="background-image:url('${esc(art)}')"></div>` : ""}<i class="ar-flash"></i><i class="ar-redge"></i></div>
       <i class="ar-wave"></i><small class="ar-skip">タップで進む</small>`;
     document.body.appendChild(v);
     const snd = (n, l) => { try { Sound.play(n, l); } catch (e) {} };
@@ -2251,7 +2250,7 @@ function pbarHTML(pi) {
   const status = typeof Online !== "undefined" && MODE === "online" && pi === OP ? Online.oppStatusHTML() : "";
   // 歯車の枚数（相手のも見える）と、このターンに使ったカードの枚数（詠唱・タマモなどの目安）
   const gearN = gearsOf(p), usedN = S.phase === "play" && S.turn === pi && !S.over ? (p.played || 0) : 0;
-  const bp = pi === 1 && S.boss && S.boss.bp ? (S.boss.phase === 1 ? `<i class="cnt-bp" title="設計図：${S.boss.rec ? esc(cname(S.boss.rec)) : "記録なし"}（本気になったとき、記録したキャラの白い複製体が現れる）" aria-label="設計図：${S.boss.rec ? esc(cname(S.boss.rec)) : "記録なし"}">${S.boss.rec && DEF[S.boss.rec].art ? `<span class="bp-pic" style="background-image:url('${esc(DEF[S.boss.rec].art)}')"></span>` : ""}設計図</i>` : `<i class="cnt-bp on">本気</i>`) : "";
+  const bp = pi === 1 && S.boss && S.boss.bp ? (S.boss.phase === 1 ? `<i class="cnt-bp" title="設計図：${S.boss.rec ? esc(cname(S.boss.rec)) : "記録なし"}（本気になったとき、記録したキャラの白い複製体が現れる）" aria-label="設計図：${S.boss.rec ? esc(cname(S.boss.rec)) : "記録なし"}">${S.boss.rec && DEF[S.boss.rec].art ? `<span class="bp-pic" style="background-image:url('${esc(DEF[S.boss.rec].art)}')"></span>` : ""}設計図</i>` : "") : "";
   const extra = `${bp}${p.ward ? `<i class="cnt-ward">結界</i>` : ""}${gearN ? `<i class="cnt-gear">歯車 ${gearN}</i>` : ""}${usedN ? `<i class="cnt-used">使用 ${usedN}枚</i>` : ""}`;
   const left = pi === OP
     ? `<button type="button" class="menubtn" data-act="menu" aria-label="メニュー">${MENU_ICON}</button><span class="counts"><i><span class="mback" aria-hidden="true"></span>手札 ${p.hand.length}</i><i><span class="mback" aria-hidden="true"></span>山札 ${p.deck.length}</i>${extra}</span>`
