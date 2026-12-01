@@ -1,5 +1,5 @@
 {
- "version": 310,
+ "version": 311,
  "updated": "2026-12-01",
  "config": {
   "PLAYER_HP": 20,
@@ -10435,7 +10435,7 @@
    "effects": [
     {
      "kind": "unit",
-     "n": 1,
+     "n": 9,
      "act": "eatKw",
      "when": "strike",
      "to": "foe"
