@@ -1,5 +1,5 @@
 {
- "version": 323,
+ "version": 324,
  "updated": "2026-12-01",
  "config": {
   "PLAYER_HP": 20,
@@ -80,7 +80,8 @@
   "BOSS_KY_PITY": 15,
   "CHARM_KYOKU": 5500,
   "BCHAL_KYOKU": 11000,
-  "CHARM_KY_HP": 10
+  "CHARM_KY_HP": 10,
+  "BOSS_KY_HP": 20
  },
  "packs": [
   {
@@ -3045,7 +3046,7 @@
   },
   {
    "id": "t-albion9",
-   "name": "白き王殺し",
+   "name": "白を統べる者",
    "desc": "アルビオンを9回打ち倒した。",
    "cond": {
     "type": "bossWin",
