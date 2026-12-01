@@ -1,5 +1,5 @@
 {
- "version": 302,
+ "version": 303,
  "updated": "2026-12-01",
  "config": {
   "PLAYER_HP": 20,
@@ -10390,7 +10390,8 @@
      "to": "enemy1"
     }
    ],
-   "boss": true
+   "boss": true,
+   "art": "art/b-k-idola-ff0ffccf63.webp"
   },
   {
    "id": "b-k-mater",
@@ -10439,7 +10440,8 @@
      "to": "foe"
     }
    ],
-   "boss": true
+   "boss": true,
+   "art": "art/b-k-glutton-5ef10191d6.webp"
   },
   {
    "id": "b-meifu",
