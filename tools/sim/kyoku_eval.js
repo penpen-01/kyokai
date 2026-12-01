@@ -20,6 +20,7 @@ const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.json': '
   await p.goto('http://kyokai.local/index.html?draft');
   await p.waitForFunction(() => typeof CARDS !== 'undefined' && CARDS.length > 0);
   await p.addScriptTag({ content: fs.readFileSync(ROOT + '/tools/sim/harness.js', 'utf8') });
+  if (process.env.EVAL) await p.evaluate(process.env.EVAL);   // 例：EVAL='DEF["b-k-glutton"].effects[0].n=9'
   const out = await p.evaluate(([n, codes, pick]) => {
     CONFIG.PUSH_OUT = 1;
     const cands = pick.map(i => ({ i: i + 1, ...codeToDeck(codes[i]) }));

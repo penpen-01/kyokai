@@ -786,7 +786,7 @@ function pushOut(pi, uid) {
   if (!u) return false;
   p.field = p.field.filter(x => x !== u);
   const owner = S.players[u.owner != null ? u.owner : pi];   // 奪ったキャラは元の持ち主の墓地へ
-  (owner.grave || (owner.grave = [])).push(u.id); gyAdd(owner, u.id);
+  if (!u.replica) { (owner.grave || (owner.grave = [])).push(realId(u)); gyAdd(owner, realId(u)); }
   log(`${pname(pi)}は${cname(u.id)}を墓地へ押し出した。`);
   fx(unitSel(u.uid), "押し出し", "trig"); fx(unitSel(u.uid), "", "die");
   return true;
@@ -929,6 +929,8 @@ function playCard(pi, idx, targetsIn, useGear) {
   return true;
 }
 
+/* 場のキャラの「本当のカード」（写し取ったイドラはイドラ） */
+const realId = u => (u && u.skin && DEF[u.skin]) ? u.skin : u.id;
 function addUnit(pi, id) {
   const d = DEF[id];
   const u = { uid: ++S.uidN, id, atk: d.atk, hp: d.hp, maxHp: d.hp, born: S.turnNo, ready: (d.keywords.includes("haste") || d.keywords.includes("rush")) && !d.keywords.includes("noattack") && !calmOn(pi) };
@@ -1147,6 +1149,28 @@ function unitEach(pi, e, list, self, me, n) {
       case "heal": { const h = Math.min(n, u.maxHp - u.hp); if (h > 0) { u.hp += h; fx(unitSel(u.uid), "+" + h, "heal"); } break; }
       case "grant": grant(u, e); break;
       case "silence": silenceUnit(u); break;
+      case "mimic": {   // 白き虚像 イドラ（12-01）：このキャラが相手の元のカードになる（絵はそのまま）。+N/+N。相手は沈黙
+        const c = DEF[u.id]; if (!self || self.hp <= 0 || !c || c.type !== "char") break;
+        const was = realId(self);
+        self.skin = was; self.id = c.id; self.atk = (c.atk || 0) + n; self.hp = (c.hp || 1) + n; self.maxHp = self.hp;
+        self.kws = []; delete self.lostKws; self.silenced = false; self.shieldUsed = false; self.winIn = null;
+        log(`${cname(was)}は${cname(c.id)}の姿と力を写し取った（${self.atk}/${self.hp}）。`); fx(unitSel(self.uid), "写し取り", "trig");
+        silenceUnit(u);
+        break;
+      }
+      case "eatKw": {   // 白き暴食王 グラトニー（12-01）：攻撃する前に、相手の能力を奪う
+        if (!self || self.hp <= 0) break;
+        const has = k => kw(u, k) && !(k === "shield" && u.shieldUsed) && !(k === "stealth" && u.revealed);
+        const pool = [...new Set([...(DEF[u.id].keywords || []), ...(u.kws || [])])].filter(k => KEYWORDS[k] && KEYWORDS[k].fam !== "bad" && has(k));
+        if (!pool.length) { log(`${cname(u.id)}には奪える能力がなかった。`); break; }
+        // 1つなら、戦いに効く順（毒→聖盾→吸収→2回攻撃→…）。同じ順位はランダム
+        const ORD = ["poison", "shield", "lifesteal", "twice", "unbreakable", "reef", "elusive", "steadfast", "pierce", "trample", "guard", "silenceproof", "regen", "haste", "rush", "stealth"];
+        const rk = k => { const i = ORD.indexOf(k); return i < 0 ? 99 : i; };
+        const take = n >= 9 ? pool : pool.sort(() => Math.random() - .5).sort((a, b) => rk(a) - rk(b)).slice(0, n);
+        take.forEach(k => { u.lostKws = [...new Set([...(u.lostKws || []), k])]; u.kws = (u.kws || []).filter(x => x !== k); if (k === "shield") self.shieldUsed = false; grant(self, { kw: k }); });
+        log(`${cname(self.id)}は${cname(u.id)}の${take.map(k => KEYWORDS[k].label).join("・")}を奪った！`); fx(unitSel(u.uid), "奪われた", "silence");
+        break;
+      }
       case "bounce": bounce(side, u, "hand"); break;
       case "shuffle": bounce(side, u, "deck"); break;
       case "banish": banishUnit(side, u); break;
@@ -1501,6 +1525,19 @@ function effect(pi, e, targets, self) {
       else log(`${pname(pi)}は山札の上を見て、そのまま戻した。`, { pi, msg: `${pname(pi)}は山札の上の${cname(id)}を見て、そのまま戻した。` });
       break;
     }
+    case "echo": {   // 白き蛾母 マーテル（12-01）：墓地のキャラの「白き形代」（元の半分の攻撃力・体力＋能力。墓地のカードはそのまま）
+      for (let i = 0; i < (n || 1); i++) {
+        const ids = gyChars(me).filter(id => DEF[id] && !/^b-/.test(id));
+        if (!ids.length) { log("墓地に写せるキャラがいなかった。"); break; }
+        if (fieldFull(me)) { log("場に空いている場所がなく、白き形代は出なかった。"); break; }
+        const id = ids[Math.floor(Math.random() * ids.length)], c = DEF[id];
+        const u = addUnit(pi, id); u.replica = true; u.ready = false;
+        u.atk = Math.ceil((c.atk || 0) / 2); u.hp = Math.max(1, Math.ceil((c.hp || 1) / 2)); u.maxHp = u.hp;
+        log(`${cname(id)}の「白き形代」（${u.atk}/${u.hp}）が現れた。`);
+        if (!SIM) { fx(unitSel(u.uid), id, "land"); fx(unitSel(u.uid), "白き形代", "trig"); }
+      }
+      break;
+    }
     case "reviveSel": {
       const ids = reviveCands(pi, e), free = CONFIG.FIELD_MAX - me.field.length - voidOf(me).length;
       // 押し出し：あふれる分は、選んだあとに自分のキャラを押し出して出せる（11-30 オーナー：ヴェールで2体まで選べるように）
@@ -1634,7 +1671,8 @@ function bounce(pi, u, to) {
   if (u.owner != null) pi = u.owner;
   const p = S.players[pi];
   fx(unitSel(u.uid), to === "hand" ? "手札へ" : "山札へ", `${to === "hand" ? "tohand" : "todeck"}:${pi}`);
-  if (DEF[u.id] && DEF[u.id].token) { log(`${cname(u.id)}（トークン）は消えた。`); return; }
+  if (u.replica || (DEF[u.id] && DEF[u.id].token)) { log(`${cname(u.id)}（${u.replica ? "白い写し" : "トークン"}）は消えた。`); return; }
+  if (u.skin && DEF[u.skin]) u = { ...u, id: u.skin };   // 写し取ったイドラは、イドラとして戻る
   if (to === "bottom") { p.deck.unshift(u.id); log(`${cname(u.id)}は${pname(pi)}の山札の一番下に戻った。`); return; }
   if (to === "deck") { p.deck.splice(Math.floor(Math.random() * (p.deck.length + 1)), 0, u.id); log(`${cname(u.id)}は${pname(pi)}の山札に混ざった。`); return; }
   if (p.hand.length >= CONFIG.HAND_MAX) { gyAdd(p, u.id); log(`${pname(pi)}の手札がいっぱいで、${cname(u.id)}は墓地へ。`); fx("reveal", u.id, `reveal:${pi}:手札があふれて墓地へ行ったカード`); return; }
@@ -1773,7 +1811,7 @@ function fireTrig(t) {
 function onDeath(pi, u) {
   stat(opp(pi), "kill"); stat(pi, "lost");
   const p = S.players[u.owner != null ? u.owner : pi];   // 奪われたキャラは元の持ち主の墓地へ
-  (p.grave || (p.grave = [])).push(u.id); gyAdd(p, u.id);   // この対戦で破壊された自分のキャラ（復活の効果で使う）
+  if (!u.replica) { (p.grave || (p.grave = [])).push(realId(u)); gyAdd(p, realId(u)); }   // この対戦で破壊された自分のキャラ（復活の効果で使う）。白い写しは消える
   queueTrig(pi, "death", u);
   trigUnits(pi, "allyDeath", u, { dGhost: kw(u, "ghost"), dTribe: (DEF[u.id] && DEF[u.id].tribe) || "" });
 }
@@ -2333,7 +2371,7 @@ function fieldHTML(pi) {
       ui.mode === "target" && Object.values(ui.picked).includes(u.uid) ? "sel" : "",
       ui.sel && ui.sel.kind === "unit" && ui.sel.uid === u.uid ? "sel" : ""
     ].join(" ");
-    s += `<div class="slot">${cardHTML(DEF[u.id], { unit: u, pi, cls: cls + (u.replica ? " replica" : ""), showCost: false, attrs: `data-uid="${u.uid}" data-owner="${pi}"` })}</div>`;
+    s += `<div class="slot">${cardHTML(DEF[u.id], { unit: u, pi, cls: cls + (u.replica ? " replica" : "") + (u.skin ? " mimic" : ""), showCost: false, ...(u.skin && DEF[u.skin] && DEF[u.skin].art ? { look: { a: DEF[u.skin].art } } : {}), attrs: `data-uid="${u.uid}" data-owner="${pi}"` })}</div>`;
   }
   return `<div class="field" data-zone="${pi}" style="--cols:${CONFIG.FIELD_MAX}">${s}</div>`;
 }
@@ -3748,7 +3786,7 @@ const BOSSES = {
   // 極級（11-30 オーナー案）：体力が2本。前半を削りきると本気になる（顔が変わる・両方の場を全体破壊・結界・設計図が読み取ったキャラの「白い複製体」）。
   // 限定レジェンドが決まるまでは乱入しない（legends が空）。体力は BOSS_KY_HP（前半）・BOSS_KY_HP2（本気）
   kyoku: { deck: "boss-albion", name: "純白の捕食者 アルビオン", face: "b-albion", face2: "b-albion2", next: "bossNextKy", pity: "bossPityKy", cfg: "BOSS_KY_", hp: 15, hp2: 10, blueprint: true,
-    legends: [], warn: "未知の生命反応", title: "白き創造主が目覚める──", win: "純白の捕食者を退けた！", cls: "albion",
+    legends: ["b-k-idola", "b-k-mater", "b-k-glutton"], warn: "未知の生命反応", title: "白き創造主が目覚める──", win: "純白の捕食者を退けた！", cls: "albion",
     sign: "……どこかで、白い何かが生まれようとしている。<small>次の極級戦で、何かが起こるかもしれない</small>" }
 };
 const bossLv = lv => lv === "ex" || lv === "kyoku" ? lv : "hard";

@@ -40,10 +40,11 @@ function setOpen(s) {
 /* プレイヤーに見せてよいカード（開放していない弾のカードは、一覧・デッキ作り・交換に出さない。持っていれば見せる） */
 /* 超級の隠しボス（冥府の剣鬼）の限定レジェンド：BOSS_EX_ON が 0 の間は、どこにも出さない（できあがるまで隠す。2026-11-13 オーナー） */
 const BOSS_EX_CARDS = ["b-y-valk", "b-y-murasame", "b-y-zantetsu"];
+const BOSS_KY_CARDS = ["b-k-idola", "b-k-mater", "b-k-glutton"];   // 極級の隠しボス（アルビオン）の限定レジェンド。極級を開くまでは運営にだけ見える
 const bossExOn = () => adminOn() || !!(typeof CONFIG !== "undefined" && CONFIG.BOSS_EX_ON);
 /* ショップ限定カード（店員のカードなど）：LIMITED_ON が 0 の間は、持っている人と運営にしか見せない（2026-11-18） */
 const limitedOn = () => adminOn() || !!(typeof CONFIG !== "undefined" && CONFIG.LIMITED_ON);
-const cardShown = c => !!c && !(BOSS_EX_CARDS.includes(c.id) && !bossExOn()) && !(c.shop && !limitedOn() && !(typeof Account !== "undefined" && Account.data && Account.owned(c.id) > 0)) && (setOpen(c.set) || (typeof Account !== "undefined" && Account.data && Account.owned(c.id) > 0));
+const cardShown = c => !!c && !(BOSS_EX_CARDS.includes(c.id) && !bossExOn()) && !(BOSS_KY_CARDS.includes(c.id) && !(typeof kyokuLive === "function" && kyokuLive())) && !(c.shop && !limitedOn() && !(typeof Account !== "undefined" && Account.data && Account.owned(c.id) > 0)) && (setOpen(c.set) || (typeof Account !== "undefined" && Account.data && Account.owned(c.id) > 0));
 /* サンプルデッキを組む画面だけで使う：SAMPLE_SET3 が 1 の間は、まだ開放していない第3弾のカードも並べる（一時的。オーナー 11-27）。
    カード一覧・交換所・選定戦などはこれまでどおり cardShown */
 const sampleShown = c => cardShown(c) || (!!(typeof CONFIG !== "undefined" && CONFIG.SAMPLE_SET3) && !!c && c.set === "3" && !c.shop);
@@ -193,6 +194,7 @@ const EFFECTS = {
   mill:        { group: "墓地", label: "自分の山札の上からN枚を墓地へ送る", text: n => `自分の山札の上から${n}枚を墓地へ送る。` },
   peekMill:    { group: "墓地", label: "山札の上1枚を見て、亡霊のキャラなら墓地へ送る", text: () => "自分の山札の上1枚を見る。それが【亡霊】のキャラなら墓地へ送る（ちがえば、そのまま山札の上に残す）。", noN: true },
   reviveSel:   { group: "召喚", label: "自分の墓地の亡霊を選んで出す", text: (n, e) => reviveSelText(e) },
+  echo:        { group: "召喚", label: "墓地のキャラの「白き形代」を出す（アルビオンの限定レジェンド）", text: n => `自分の墓地のキャラをランダムに${n > 1 ? n + "体" : "1体"}選び、その「白き形代」を自分の場に出す（元のカードの攻撃力・体力の半分（切り上げ）と能力を写す。登場時・墓地から出たときの効果は発動しない。元のカードは墓地に残る。白き形代は場を離れると消える）。` },
   gyBack:      { group: "墓地", label: "相手の墓地のカードを選んで、相手の山札に戻す", text: n => `相手の墓地のカードを${n}枚まで選んで、相手の山札に戻す（山札のランダムな場所に入れる）。` },
   graveHand:   { group: "墓地", label: "自分の墓地のキャラ（決めたカード）を選んで手札に戻す", text: (n, e) => e && e.card && cardRef(e.card) ? `自分の墓地の「${cardRef(e.card).name}」を1枚、手札に戻す。` : `自分の墓地のキャラを${n || 1}体選んで、手札に戻す。` },
   ward:        { group: "プレイヤー", label: "自分に結界を張る", text: () => "自分に【結界】を張る（次に自分が受けるダメージを1回だけ0にする。重ねて張れない）。", noN: true },
@@ -235,6 +237,9 @@ const UACTS = {
   reset:     { label: "攻撃力と体力を元の数値に戻す（強化・弱化が消える。受けたダメージは残る）" },
   copy:      { label: "複製を自分の場に出す（今の状態ごと）" },
   steal:     { label: "奪う（相手キャラだけ）", enemyOnly: true },
+  // アルビオンの限定レジェンド（12-01）
+  mimic:     { label: "写し取る（このキャラが、その相手キャラの元の攻撃力・体力・能力になり +N/+N。そのあと相手を沈黙）", n: true, enemyOnly: true },
+  eatKw:     { label: "能力を奪う（N＝奪う数、9以上＝全部。欠点の能力・使った聖盾は奪わない。相手は失う）", n: true, enemyOnly: true },
   bottom:    { label: "持ち主の山札の一番下に戻す" }
 };
 /* だれに（to）。role：使うときに選ぶ対象の役割（enemy / own / any / enemyF） */
@@ -300,6 +305,8 @@ function unitText(e, T) {
     case "swap": return `${T}の攻撃力と体力を入れ替える。`;
     case "reset": return `${T}の攻撃力と体力が、カードに書かれた元の数値に戻る（強化も弱化も消える。体力が元より減っていれば、減ったまま）。`;
     case "banish": return side === "own" ? `${T}を亜空間に送る（次の自分のターンの始めに、同じ場所に戻る）。` : side === "enemy" ? `${T}を亜空間に送る（相手の次のターンの始めに戻る）。` : `${T}を亜空間に送る（持ち主の次のターンの始めに戻る）。`;
+    case "mimic": return `${T}の元の攻撃力・体力・能力を、このキャラに写し取る（絵はそのまま。受けたダメージ・強化は写さない。登場時の効果は発動しない）。さらにこのキャラを+${n}/+${n}する。そのあと、${T}を沈黙させる。`;
+    case "eatKw": return `${T}の能力を${n >= 9 ? "すべて" : n + "つ（毒・聖盾など、戦いに効くものから）"}奪う（${T}は失い、このキャラが得る。欠点の能力・使い終わった聖盾は奪わない）。`;
     case "copy": return `${T}の複製を、自分の場に1体出す（受けたダメージ・強化・与えられた能力もそのまま写す。登場時の効果は発動しない）。`;
     case "steal": return `${T}を奪う（自分の場に空きがあるときだけ。奪ったターンは攻撃できない）。`;
     case "bottom": return `${T}を持ち主の山札の一番下に戻す（トークンは消える）。`;

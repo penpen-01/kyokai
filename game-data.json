@@ -1,5 +1,5 @@
 {
- "version": 301,
+ "version": 302,
  "updated": "2026-12-01",
  "config": {
   "PLAYER_HP": 20,
@@ -10369,6 +10369,77 @@
    "token": true,
    "note": "極級の隠しボスの本気の顔（後半のアイコン・カットイン用。場には出ない）",
    "art": "art/b-albion2-57f727d164.webp"
+  },
+  {
+   "id": "b-k-idola",
+   "name": "白き虚像 イドラ",
+   "world": "mech",
+   "type": "char",
+   "cost": 5,
+   "atk": 2,
+   "hp": 2,
+   "glyph": "像",
+   "limit": 3,
+   "rarity": "legend",
+   "keywords": [],
+   "effects": [
+    {
+     "kind": "unit",
+     "n": 1,
+     "act": "mimic",
+     "to": "enemy1"
+    }
+   ],
+   "boss": true
+  },
+  {
+   "id": "b-k-mater",
+   "name": "白き蛾母 マーテル",
+   "world": "fan",
+   "type": "char",
+   "cost": 6,
+   "atk": 3,
+   "hp": 7,
+   "glyph": "蛾",
+   "limit": 3,
+   "rarity": "legend",
+   "keywords": [
+    "guard",
+    "unbreakable"
+   ],
+   "effects": [
+    {
+     "kind": "echo",
+     "n": 1,
+     "when": "turnEnd"
+    }
+   ],
+   "boss": true
+  },
+  {
+   "id": "b-k-glutton",
+   "name": "白き暴食王 グラトニー",
+   "world": "myth",
+   "type": "char",
+   "cost": 9,
+   "atk": 8,
+   "hp": 9,
+   "glyph": "喰",
+   "limit": 3,
+   "rarity": "legend",
+   "keywords": [
+    "rush"
+   ],
+   "effects": [
+    {
+     "kind": "unit",
+     "n": 1,
+     "act": "eatKw",
+     "when": "strike",
+     "to": "foe"
+    }
+   ],
+   "boss": true
   },
   {
    "id": "b-meifu",
