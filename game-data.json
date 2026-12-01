@@ -1,5 +1,5 @@
 {
- "version": 307,
+ "version": 308,
  "updated": "2026-12-01",
  "config": {
   "PLAYER_HP": 20,
@@ -10442,7 +10442,7 @@
     }
    ],
    "boss": true,
-   "art": "art/b-k-glutton-5ef10191d6.webp"
+   "art": "art/b-k-glutton-1feff33fd5.webp"
   },
   {
    "id": "b-meifu",
