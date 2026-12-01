@@ -809,7 +809,7 @@ Object.assign(Shop, {
       { kind: "bchal", lv, id: "bchal-" + lv, title: `挑戦状（${L}）`, sub: `今すぐ${who}と戦える。勝てばふだんどおりの報酬（1週間に${CONFIG.BCHAL_WEEK ?? 3}枚まで）`, price: CONFIG["BCHAL_" + lv.toUpperCase()] || 0 }]);
   },
   /* 本文の {BOSS_RATE} などを設定の数字に置き換える */
-  infoText(t) { return String(t || "").replace(/\{([A-Z_]+)\}/g, (m, k) => CONFIG[k] != null ? String(CONFIG[k]) : m); },
+  infoText(t) { return String(t || "").replace(/\{([A-Z][A-Z0-9_]*)\}/g, (m, k) => CONFIG[k] != null ? String(CONFIG[k]) : m); },
   peekText(x) {
     if (x.peek === "tomorrow") {
       const f = this.feature(1);

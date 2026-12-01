@@ -420,7 +420,7 @@ const DEFAULT_CONFIG = {
   // ショップ：上限を超えたカードを分解したときの魔石と、交換に必要な魔石（レア度ごと）・パック券
   STONE_GET_COMMON: 5, STONE_GET_RARE: 20, STONE_GET_SR: 50, STONE_GET_UR: 150, STONE_GET_LEGEND: 400,
   STONE_COST_COMMON: 40, STONE_COST_RARE: 100, STONE_COST_SR: 400, STONE_COST_UR: 1000, STONE_COST_LEGEND: 3000,
-  STONE_TICKET: 150, TICKET_DAY: 99, KYOKU_ON: 0, SHOP_FEATURE_OFF: 20, STONE_PER_GOLD: 3, MAKO_U: 3000, MAKO_L: 5000, SEN_ON: 0, SEN_BETA: 1, SEN_FEE: 500, SKIN_ON: 0, PARA_RATE: 10, LIMITED_ON: 0, INFO_HOURS: 24, CHARM_HARD: 3000, CHARM_EX: 5000, CHARM_KYOKU: 8000, BCHAL_KYOKU: 15000, CHARM_HP: 20, BCHAL_HARD: 6000, BCHAL_EX: 10000, BCHAL_WEEK: 3,   // CPU戦の連勝ボーナス（%）。2連勝目から1勝ごとに STEP% ずつ、最大 MAX%
+  STONE_TICKET: 150, TICKET_DAY: 99, KYOKU_ON: 0, SHOP_FEATURE_OFF: 20, STONE_PER_GOLD: 3, MAKO_U: 3000, MAKO_L: 5000, SEN_ON: 0, SEN_BETA: 1, SEN_FEE: 500, SKIN_ON: 0, PARA_RATE: 10, LIMITED_ON: 0, INFO_HOURS: 24, CHARM_HARD: 3000, CHARM_EX: 5000, CHARM_KYOKU: 5500, BCHAL_KYOKU: 11000, CHARM_HP: 20, CHARM_KY_HP: 10, BCHAL_HARD: 6000, BCHAL_EX: 10000, BCHAL_WEEK: 3,   // CPU戦の連勝ボーナス（%）。2連勝目から1勝ごとに STEP% ずつ、最大 MAX%
   SEASON: "beta", STARTER_DECK: "starter", MAINT_NOTE: "", ADMINS: [],
   SAMPLE_DECKS: true   // ベータ用：所持に関係なく全カードで組める「サンプルデッキ」を許可
 };
@@ -501,6 +501,7 @@ const CONFIG_INFO = {
   CHARM_HARD:        { label: "情報屋：弱体の御札（上級）のG", min: 0, max: 1000000, group: "eco", step: 100 },
   CHARM_EX:          { label: "情報屋：弱体の御札（超級）のG", min: 0, max: 1000000, group: "eco", step: 100 },
   CHARM_HP:          { label: "情報屋：弱体の御札を使ったときのボスの体力", min: 1, max: 99, group: "eco" },
+  CHARM_KY_HP:       { label: "情報屋：弱体の御札（極級）を使ったときのアルビオンの前半の体力（本気の結界もなくなる）", min: 1, max: 99, group: "eco" },
   BCHAL_HARD:        { label: "情報屋：挑戦状（上級）のG", min: 0, max: 1000000, group: "eco", step: 100 },
   BCHAL_EX:          { label: "情報屋：挑戦状（超級）のG", min: 0, max: 1000000, group: "eco", step: 100 },
   BCHAL_WEEK:        { label: "情報屋：挑戦状を1週間に買える枚数（上級・超級それぞれ）", min: 0, max: 99, group: "eco" }
@@ -902,7 +903,8 @@ const TITLE_CONDS = {
 };
 const QUEST_TYPES = {
   winLv:  { label: "CPUに勝つ（強さを選ぶ）", lv: true, text: (n, q) => `CPU（${CPU_LV_NAMES[q.lv] || "中級"}）に${n}回勝つ` },
-  boss:   { label: "隠しボスに勝つ（上級・超級・極級を選ぶ）", lv: true, text: (n, q) => `${CPU_LV_NAMES[q.lv] || "上級"}の隠しボスに${n}回勝つ` },
+  boss:   { label: "隠しボスに勝つ（上級・超級・極級を選ぶ）", lv: true, boss: true, text: (n, q) => `${CPU_LV_NAMES[q.lv] || "上級"}の隠しボスに${n}回勝つ` },
+  bossTry: { label: "隠しボスと戦う（勝ち負けは問わない）", lv: true, boss: true, text: (n, q) => `${CPU_LV_NAMES[q.lv] || "上級"}の隠しボスと${n}回戦う（勝ち負けは問わない）` },
   win:    { label: "対戦に勝つ", text: n => `対戦に${n}回勝つ` },
   battle: { label: "対戦する（勝ち負けは問わない）", text: n => `対戦を${n}回する` },
   online: { label: "友達と対戦する", text: n => `友達と${n}回対戦する` },
@@ -1116,12 +1118,12 @@ function normalizeData(data) {
   const login = (Array.isArray(d.login) && d.login.length ? d.login : DEFAULT_LOGIN).slice(0, 14).map(x => ({ gold: Math.max(0, Math.floor(+(x && x.gold) || 0)), stones: Math.max(0, Math.floor(+(x && x.stones) || 0)), tickets: Math.max(0, Math.floor(+(x && x.tickets) || 0)) }));
   // クエスト（工房の「クエスト」タブ）。1つのクエストは1つの目標と報酬
   const qItem = x => ({ id: String(x.id), ...(x.title ? { title: String(x.title).slice(0, 30) } : {}),
-    type: x.type, ...(QUEST_TYPES[x.type] && QUEST_TYPES[x.type].lv ? { lv: CPU_LV_NAMES[x.lv] ? x.lv : x.type === "boss" ? "hard" : "normal" } : {}), n: Math.max(1, Math.min(999, Math.floor(+x.n || 1))),
+    type: x.type, ...(QUEST_TYPES[x.type] && QUEST_TYPES[x.type].lv ? { lv: CPU_LV_NAMES[x.lv] ? x.lv : QUEST_TYPES[x.type].boss ? "hard" : "normal" } : {}), n: Math.max(1, Math.min(999, Math.floor(+x.n || 1))),
     gold: Math.max(0, Math.floor(+x.gold || 0)), stones: Math.max(0, Math.floor(+x.stones || 0)), tickets: Math.max(0, Math.floor(+x.tickets || 0)) });
   const qList = (a, def) => (Array.isArray(a) && a.length ? a : def).filter(x => x && x.id && QUEST_TYPES[x.type]).slice(0, 60).map(qItem);
   const daily = qList(d.daily, DAILY_POOL);        // デイリーの候補（毎日この中から DAILY_N 個）
   const beginner = qList(d.beginner, BEGINNER);    // 初心者歓迎（上から順）
-  const quests = (Array.isArray(d.quests) ? d.quests : []).filter(x => x && x.id && QUEST_TYPES[x.type]).map(x => ({ ...qItem(x), from: date(x.from), until: date(x.until) }));   // 期間限定
+  const quests = (Array.isArray(d.quests) ? d.quests : []).filter(x => x && x.id && QUEST_TYPES[x.type]).map(x => ({ ...qItem(x), from: date(x.from), until: date(x.until), ...(x.ky ? { ky: true } : {}) }));   // 期間限定（ky＝極級を開くまで出さない）
   // ショップの店員（1人目が最初からいる店員。ほかはスキンとして魔石で買える）
   const keepers = (Array.isArray(d.keepers) ? d.keepers : []).filter(x => x && /^[\w-]{1,30}$/.test(x.id)).slice(0, 30).map(x => ({
     id: x.id, name: String(x.name || "店員").slice(0, 20), title: String(x.title || "").slice(0, 30), price: Math.max(0, Math.floor(+x.price || 0)),

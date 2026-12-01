@@ -958,7 +958,7 @@ function bossPhase2() {
     icon() { if (B.face2 && DEF[B.face2]) b.icon = B.face2; log(`${pname(1)}が本気になった！`); },
     wipe() { [0, 1].forEach(pi => S.players[pi].field.filter(u => u.hp > 0).forEach(u => fxDestroy(u))); cleanup(); },
     hp() { b.hp = B.hp2; b.maxHp = b.hp; log(`${pname(1)}の体力が${b.hp}に戻った。`); },
-    ward() { b.ward = 1; log(`${pname(1)}は結界を張った。`); },
+    ward() { if (B.noWard) { log(`弱体の御札の力で、${pname(1)}は結界を張れなかった。`); return false; } b.ward = 1; log(`${pname(1)}は結界を張った。`); return true; },
     replica() {   // 12-01 オーナー：本気の直後に出すと実質速攻になるので、ボスの次のターンの始めに出す
       if (B.rec && DEF[B.rec]) { B.pendRep = B.rec; log(`設計図が赤く脈打つ……次のターン、${cname(B.rec)}の「白い複製体」が現れる。`); }
       else log("設計図は何も記録していなかった。");
@@ -1049,7 +1049,7 @@ const AlbionRise = {
       [8000, () => { st.wipe(); render(); }],
       // 6. 体力の回復 → 結界 → 設計図が赤く脈打つ（次のターンに白い複製体）
       [8600, () => { st.hp(); render(); fx(playerSel(1), `+${S.players[1].hp}`, "heal"); const a = avatar(); if (a) a.classList.add("alb-revive"); snd("heal", 2); }],
-      [9300, () => { st.ward(); render(); fx(playerSel(1), "結界", "wardup"); snd("wardUp"); }],
+      [9300, () => { if (st.ward()) { render(); fx(playerSel(1), "結界", "wardup"); snd("wardUp"); } }],
       [10000, () => { st.replica(); render(); snd("creak"); const av = avatar(); if (av) av.classList.remove("alb-revive"); }],
       [10900, () => { v.classList.add("out"); setTimeout(() => v.remove(), 300); st.done(); }]
     ];
@@ -3899,7 +3899,7 @@ const BOSSES = {
 };
 const bossLv = lv => lv === "ex" || lv === "kyoku" ? lv : "hard";
 /* アルビオンの弱体の御札の中身（12-01：オーナーが決めるまでは「前半の体力が半分」） */
-const charmKyText = () => `前半の体力が半分（${Math.ceil((CONFIG.BOSS_KY_HP || 15) / 2)}）になる`;
+const charmKyText = () => `前半の体力が${CONFIG.CHARM_KY_HP || 10}になり、本気のときに結界を張らない`;
 const BOSS = BOSSES.hard;   // 古い呼び方（上級のボス）
 /* 検証用（シリアルの bossTest）：非公開のボスとも戦える。報酬・クエスト・連勝なし */
 function startBossTest(lv) {
@@ -3919,10 +3919,10 @@ function startBossGame(mine, lv = "hard", test = false, ticket = false) {
     setup: S => {
       const b = S.players[1];
       b.hp = charm ? (CONFIG.CHARM_HP || 20) : (CONFIG[B.cfg + "HP"] || B.hp); b.maxHp = b.hp;
-      // 体力が2本のボス：前半の体力。弱体の御札は前半を半分に（11-30 オーナー：前半を削る。くわしくは後で）
-      if (B.hp2) { b.hp = CONFIG[B.cfg + "HP"] || B.hp; if (charm) b.hp = Math.max(1, Math.ceil(b.hp / 2)); b.maxHp = b.hp;
-        S.boss = { lv, phase: 1, hp2: CONFIG[B.cfg + "HP2"] || B.hp2, face2: B.face2, ...(B.blueprint ? { bp: true, rec: null } : {}) }; }
-      if (charm) log(`弱体の御札の力で、${B.name}の体力が${b.hp}になった。`);
+      // 体力が2本のボス：前半の体力。弱体の御札は前半の体力を CHARM_KY_HP にして、本気の結界をなくす（12-01 オーナー）
+      if (B.hp2) { b.hp = charm ? (CONFIG.CHARM_KY_HP || 10) : (CONFIG[B.cfg + "HP"] || B.hp); b.maxHp = b.hp;
+        S.boss = { lv, phase: 1, hp2: CONFIG[B.cfg + "HP2"] || B.hp2, face2: B.face2, ...(B.blueprint ? { bp: true, rec: null } : {}), ...(charm ? { noWard: true } : {}) }; }
+      if (charm) log(`弱体の御札の力で、${B.name}の体力が${b.hp}になった。${B.hp2 ? "本気になっても結界は張れない。" : ""}`);
       if (DEF[B.field]) {
         const u = addUnit(1, B.field); u.ready = false;
         // 最初から場にいるカードは登場時の効果が出ないので、特殊勝利（winTimer）の数だけここで付ける

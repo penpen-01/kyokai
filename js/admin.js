@@ -235,12 +235,12 @@ const Admin = {
     return `<div class="qe-row">
       ${opts.order ? `<span class="qe-no">${i + 1}</span>` : ""}
       <select class="txt" data-qe="${k}:type" aria-label="内容">${opt(QUEST_TYPES, x.type)}</select>
-      ${QUEST_TYPES[x.type] && QUEST_TYPES[x.type].lv ? `<select class="txt" data-qe="${k}:lv" aria-label="CPUの強さ">${opt(x.type === "boss" ? { hard: "上級", ex: "超級", kyoku: "極級" } : CPU_LV_NAMES, x.lv)}</select>` : ""}
+      ${QUEST_TYPES[x.type] && QUEST_TYPES[x.type].lv ? `<select class="txt" data-qe="${k}:lv" aria-label="CPUの強さ">${opt(QUEST_TYPES[x.type].boss ? { hard: "上級", ex: "超級", kyoku: "極級" } : CPU_LV_NAMES, x.lv)}</select>` : ""}
       <label class="small">回数<input class="txt" type="number" min="1" max="999" data-qe="${k}:n" value="${x.n}"></label>
       <label class="small">G<input class="txt" type="number" min="0" step="100" data-qe="${k}:gold" value="${x.gold || 0}"></label>
       <label class="small">魔石<input class="txt" type="number" min="0" step="50" data-qe="${k}:stones" value="${x.stones || 0}"></label>
       <label class="small">券<input class="txt" type="number" min="0" data-qe="${k}:tickets" value="${x.tickets || 0}"></label>
-      ${opts.dates ? `<label class="small">始まり<input class="txt" type="date" data-qe="${k}:from" value="${esc(x.from || "")}"></label><label class="small">終わり<input class="txt" type="date" data-qe="${k}:until" value="${esc(x.until || "")}"></label>` : ""}
+      ${opts.dates ? `<label class="small">始まり<input class="txt" type="date" data-qe="${k}:from" value="${esc(x.from || "")}"></label><label class="small">終わり<input class="txt" type="date" data-qe="${k}:until" value="${esc(x.until || "")}"></label><label class="small"><input type="checkbox" data-qe="${k}:ky" ${x.ky ? "checked" : ""}> 極級を開くまで出さない</label>` : ""}
       <input class="txt qe-title" data-qe="${k}:title" maxlength="30" placeholder="名前（空なら内容が名前）" value="${esc(x.title || "")}">
       <span class="qe-prev hint">${esc(questText(x))} → ${esc(questReward(x) || "報酬なし")}</span>
       <span class="qe-btns">${opts.order ? `<button type="button" class="btn sm" data-act="qeUp" data-k="${k}" ${i ? "" : "disabled"} aria-label="上へ">↑</button>` : ""}<button type="button" class="btn sm danger" data-act="qeDel" data-k="${k}">消す</button></span>
@@ -432,7 +432,8 @@ const Admin = {
   qeSet(key, value) {
     const [list, i, f] = key.split(":"), x = DATA[list] && DATA[list][+i]; if (!x) return;
     if (["n", "gold", "stones", "tickets"].includes(f)) x[f] = Math.max(f === "n" ? 1 : 0, Math.floor(+value || 0));
-    else if (f === "type") { x.type = value; if (QUEST_TYPES[value] && QUEST_TYPES[value].lv) x.lv = value === "boss" ? (x.lv === "ex" || x.lv === "kyoku" ? x.lv : "hard") : x.lv || "normal"; else delete x.lv; }
+    else if (f === "type") { x.type = value; if (QUEST_TYPES[value] && QUEST_TYPES[value].lv) x.lv = QUEST_TYPES[value].boss ? (x.lv === "ex" || x.lv === "kyoku" ? x.lv : "hard") : x.lv || "normal"; else delete x.lv; }
+    else if (f === "ky") { if (document.querySelector(`[data-qe="${key}"]`).checked) x.ky = true; else delete x.ky; }
     else if (f === "title") { if (value.trim()) x.title = value.trim().slice(0, 30); else delete x.title; }
     else x[f] = value;
     this.touch();

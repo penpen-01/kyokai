@@ -34,7 +34,7 @@ const Quest = {
     return out;
   },
   daily() { const q = this.st(); return q ? q.d.ids.map(id => this.pool().find(x => x.id === id)).filter(Boolean) : []; },
-  limited() { const t = localDate(new Date()); return (typeof QUESTS !== "undefined" ? QUESTS : []).filter(x => (!x.from || x.from <= t) && (!x.until || t <= x.until)); },
+  limited() { const t = localDate(new Date()); return (typeof QUESTS !== "undefined" ? QUESTS : []).filter(x => (!x.from || x.from <= t) && (!x.until || t <= x.until) && (!x.ky || (typeof kyokuLive === "function" && kyokuLive()))); },
   beginnerDone() { const q = this.st(); return !!q && this.begin().every(x => q.b.got.includes(x.id)); },
   showBeginner() { const q = this.st(); return !!q && !q.b.gift; },
 
@@ -78,7 +78,9 @@ const Quest = {
     this.add("battle", 1);
     if (MODE === "online") this.add("online", 1);
     if (res === "win") { this.add("win", 1); if (cpu && (!B || B.kind === "cpu")) this.add("winLv", 1, { lv: CPU_LEVEL }); }
-    if (res === "win" && cpu && B && B.kind === "boss") this.add("boss", 1, { lv: B.boss === "ex" || B.boss === "kyoku" ? B.boss : "hard" });   // 隠しボスに勝った
+    const bl = B && (B.boss === "ex" || B.boss === "kyoku") ? B.boss : "hard";
+    if (cpu && B && B.kind === "boss") this.add("bossTry", 1, { lv: bl });   // 隠しボスと戦った（決着まで）
+    if (res === "win" && cpu && B && B.kind === "boss") this.add("boss", 1, { lv: bl });   // 隠しボスに勝った
     ["spell", "char", "kill", "face", "poison", "freeze", "gear"].forEach(k => { if (st[k]) this.add(k, st[k]); });
   },
 
