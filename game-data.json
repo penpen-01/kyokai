@@ -1,5 +1,5 @@
 {
- "version": 300,
+ "version": 301,
  "updated": "2026-12-01",
  "config": {
   "PLAYER_HP": 20,
@@ -10368,7 +10368,7 @@
    "effects": [],
    "token": true,
    "note": "極級の隠しボスの本気の顔（後半のアイコン・カットイン用。場には出ない）",
-   "art": "art/b-albion2-f8864442cb.webp"
+   "art": "art/b-albion2-57f727d164.webp"
   },
   {
    "id": "b-meifu",
