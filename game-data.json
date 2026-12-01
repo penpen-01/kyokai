@@ -1,5 +1,5 @@
 {
- "version": 305,
+ "version": 306,
  "updated": "2026-12-01",
  "config": {
   "PLAYER_HP": 20,
@@ -10415,7 +10415,8 @@
      "when": "turnEnd"
     }
    ],
-   "boss": true
+   "boss": true,
+   "art": "art/b-k-mater-220f2715cc.webp"
   },
   {
    "id": "b-k-glutton",
