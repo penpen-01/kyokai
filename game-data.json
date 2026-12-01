@@ -1,5 +1,5 @@
 {
- "version": 306,
+ "version": 307,
  "updated": "2026-12-01",
  "config": {
   "PLAYER_HP": 20,
@@ -10391,7 +10391,7 @@
     }
    ],
    "boss": true,
-   "art": "art/b-k-idola-ff0ffccf63.webp"
+   "art": "art/b-k-idola-dab49bc44a.webp"
   },
   {
    "id": "b-k-mater",
