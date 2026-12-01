@@ -1,5 +1,5 @@
 {
- "version": 303,
+ "version": 305,
  "updated": "2026-12-01",
  "config": {
   "PLAYER_HP": 20,
@@ -10351,7 +10351,7 @@
    "effects": [],
    "token": true,
    "note": "極級の隠しボスの顔（対戦画面のアイコン用。場には出ない）",
-   "art": "art/b-albion-174bfc8133.webp"
+   "art": "art/b-albion-4be6ee46ef.webp"
   },
   {
    "id": "b-albion2",
@@ -10368,7 +10368,7 @@
    "effects": [],
    "token": true,
    "note": "極級の隠しボスの本気の顔（後半のアイコン・カットイン用。場には出ない）",
-   "art": "art/b-albion2-57f727d164.webp"
+   "art": "art/b-albion2-f984c42da6.webp"
   },
   {
    "id": "b-k-idola",
@@ -10395,7 +10395,7 @@
   },
   {
    "id": "b-k-mater",
-   "name": "白き蛾母 マーテル",
+   "name": "白き月蛾 ルナリア",
    "world": "fan",
    "type": "char",
    "cost": 6,

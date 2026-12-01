@@ -1525,7 +1525,7 @@ function effect(pi, e, targets, self) {
       else log(`${pname(pi)}は山札の上を見て、そのまま戻した。`, { pi, msg: `${pname(pi)}は山札の上の${cname(id)}を見て、そのまま戻した。` });
       break;
     }
-    case "echo": {   // 白き蛾母 マーテル（12-01）：墓地のキャラの「白き形代」（元の半分の攻撃力・体力＋能力。墓地のカードはそのまま）
+    case "echo": {   // 白き月蛾 ルナリア（12-01。id は b-k-mater のまま）：墓地のキャラの「白き形代」（元の半分の攻撃力・体力＋能力。墓地のカードはそのまま）
       for (let i = 0; i < (n || 1); i++) {
         const ids = gyChars(me).filter(id => DEF[id] && !/^b-/.test(id));
         if (!ids.length) { log("墓地に写せるキャラがいなかった。"); break; }

@@ -734,7 +734,7 @@ if (typeof document !== "undefined") document.addEventListener("click", e => {
 const ICON_POS = { "x-rush": "50% 40%", garm: "50% 55%", "k-ruu": "55% 37%",
   // パラレル・別イラストのアイコン（11-30。絵ごとに顔の位置が違う）
   "art-godgear": "50% 12%", "art-kensei": "0% 35%", "art-tamamo": "50% 24%", "p3-x3-hikari": "50% 2%", "p3-f3-grave": "50% 0%", "p3-m3-scarlet": "0% 0%",
-  "p3-m3-azuria": "0% 0%", "p3-f3-nocto": "55% 0%", "p3-f3-shabon": "31% 2%", "p3-m3-hotaru": "38% 0%", "p3-x3-orca": "0% 0%" };
+  "p3-m3-azuria": "0% 0%", "b-albion": "50% 0%", "b-albion2": "50% 0%", "p3-f3-nocto": "55% 0%", "p3-f3-shabon": "31% 2%", "p3-m3-hotaru": "38% 0%", "p3-x3-orca": "0% 0%" };
 /* パラレル・別イラストのアイコン：アイコンの ID が別イラスト（スキン kind:art）の ID のとき、その絵で出す（11-30）。
    相手の画面でも出るよう、持っているかは見ない（持っているかは Account.iconChoices で見る） */
 const iconSkin = id => typeof SKINS !== "undefined" && id && !(typeof DEF !== "undefined" && DEF[id]) ? SKINS.find(s => s.id === id && s.kind === "art" && s.art && s.card && DEF[s.card] && DEF[s.card].type === "char") || null : null;
