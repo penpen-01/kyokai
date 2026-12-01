@@ -373,6 +373,7 @@ const Admin = {
             ${T.lv ? `<label class="fl">強さ<select class="txt" data-ttl="${i}:lv">${opt(x.cond.type === "bossWin" ? { hard: "上級", ex: "超級", kyoku: "極級" } : CPU_LV_NAMES, x.cond.lv)}</select></label>` : ""}
             ${T.set ? `<label class="fl">パック<select class="txt" data-ttl="${i}:set">${opt(Object.fromEntries((DATA.packs || []).map(p => [p.id, p.name])), x.cond.set)}</select></label>` : ""}
             <label class="ownchk"><input type="checkbox" data-ttl="${i}:hidden" ${x.hidden ? "checked" : ""}> 条件を隠す</label>
+            <label class="ownchk"><input type="checkbox" data-ttl="${i}:ky" ${x.ky ? "checked" : ""}> 極級を開くまで出さない</label>
           </div>
           <label class="fl">説明（プロフィールに出る一言。60文字まで）<input class="txt" data-ttl="${i}:desc" maxlength="60" value="${esc(x.desc || "")}"></label>
           <p class="hint">条件：${esc(T.text(x.cond.n || 1, x.cond))}</p>
@@ -586,8 +587,13 @@ const Admin = {
     const m = name.match(/^pk-odds-(normal|last)-(\w+)$/);
     if (m) { p.odds[m[1]][m[2]] = Math.max(0, Math.round((+value || 0) * 100) / 100); this.touch(this.renderPacks); return true; }
     if (name.startsWith("cfg-") && CONFIG_INFO[name.slice(4)] && ["eco", "quest"].includes(CONFIG_INFO[name.slice(4)].group)) {
-      const k = name.slice(4), info = CONFIG_INFO[k];
+      const k = name.slice(4), info = CONFIG_INFO[k], was = DATA.config[k] ?? DEFAULT_CONFIG[k];
       DATA.config[k] = Math.max(info.min, Math.min(info.max, Math.round(+value || 0)));
+      // 12-01 オーナー：極級を開いたら、期間が空の「極級を開くまで出さない」期間限定クエストに、今日から2週間の期間を入れる
+      if (k === "KYOKU_ON" && !was && DATA.config[k]) {
+        const d = new Date(), e = new Date(); e.setDate(e.getDate() + 13);
+        (DATA.quests || []).filter(q => q.ky && !q.from && !q.until).forEach(q => { q.from = localDate(d); q.until = localDate(e); });
+      }
       this.touch(info.group === "quest" ? this.renderQuests : this.renderEco); return true;
     }
     return false;
@@ -818,6 +824,7 @@ document.addEventListener("change", e => {
   if (f === "name") x.name = t.value.trim().slice(0, 12);
   else if (f === "desc") x.desc = t.value.trim().slice(0, 60);
   else if (f === "hidden") { if (t.checked) x.hidden = true; else delete x.hidden; }
+  else if (f === "ky") { if (t.checked) x.ky = true; else delete x.ky; }
   else if (f === "type") { const T = TITLE_CONDS[t.value]; x.cond = { type: t.value, ...(T.n ? { n: x.cond.n || 10 } : {}), ...(T.lv ? { lv: t.value === "bossWin" ? "hard" : "normal" } : {}), ...(T.set ? { set: "pack1" } : {}) }; }
   else if (f === "set") x.cond.set = t.value;
   else if (f === "n") x.cond.n = Math.max(1, Math.floor(+t.value || 1));

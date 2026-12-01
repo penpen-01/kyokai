@@ -4464,7 +4464,7 @@ Fx.apply();
 
 /* ---------- 運営用アカウント：自分の持ち物を好きに変える（ホームの「運営」を押す） ---------- */
 const OpsPanel = {
-  F: [["gold", "G"], ["stones", "魔石"], ["tickets", "パック券"], ["srTickets", "SR以上確定パック券"], ["senTickets", "選定戦の無料挑戦チケット"], ["btk.hard", "挑戦状（上級）"], ["btk.ex", "挑戦状（超級）"], ["bossPity", "上級ボスの天井カウント"], ["bossPityEx", "超級ボスの天井カウント"]],
+  F: [["gold", "G"], ["stones", "魔石"], ["tickets", "パック券"], ["srTickets", "SR以上確定パック券"], ["senTickets", "選定戦の無料挑戦チケット"], ["btk.hard", "挑戦状（上級）"], ["btk.ex", "挑戦状（超級）"], ["btk.kyoku", "挑戦状（極級）"], ["bossPity", "上級ボスの天井カウント"], ["bossPityEx", "超級ボスの天井カウント"], ["bossPityKy", "極級ボスの天井カウント"]],
   get(k) { const [a, b] = k.split("."); const d = Account.data || {}; return Math.max(0, Math.floor(+(b ? (d[a] || {})[b] : d[a]) || 0)); },
   set(k, v) { const [a, b] = k.split("."); v = Math.max(0, Math.min(99999999, Math.floor(+v || 0))); if (b) Account.data[a] = { ...(Account.data[a] || {}), [b]: v }; else Account.data[a] = v; },
   show(msg) {
@@ -4476,7 +4476,7 @@ const OpsPanel = {
       ${msg ? `<p class="shopmsg" role="status">${esc(msg)}</p>` : ""}
       <div class="ops-grid">${this.F.map(([k, l]) => `<label class="ops-f"><span>${l}</span><input class="txt" type="number" min="0" inputmode="numeric" data-opsn="${k}" value="${this.get(k)}">
         <span class="ops-q">${[1000, 10000, 100000].map(n => `<button type="button" class="btn sm" data-ops="add" data-k="${k}" data-v="${k === "gold" || k === "stones" ? n : Math.max(1, n / 1000)}">+${(k === "gold" || k === "stones" ? n : Math.max(1, n / 1000)).toLocaleString()}</button>`).join("")}</span></label>`).join("")}</div>
-      <div class="ops-flags">${flag("bossNext", "次の上級戦でネザルが乱入する")}${flag("bossNextEx", "次の超級戦で黄泉丸が乱入する")}${flag("charm.hard", "弱体の御札（上級）を持っている")}${flag("charm.ex", "弱体の御札（超級）を持っている")}</div>
+      <div class="ops-flags">${flag("bossNext", "次の上級戦でネザルが乱入する")}${flag("bossNextEx", "次の超級戦で黄泉丸が乱入する")}${flag("charm.hard", "弱体の御札（上級）を持っている")}${flag("charm.ex", "弱体の御札（超級）を持っている")}${flag("bossNextKy", "次の極級戦でアルビオンが乱入する")}${flag("charm.kyoku", "弱体の御札（極級）を持っている")}</div>
       <div class="pre-btns"><button type="button" class="btn" data-ops="live">いま開いている人・アリーナのデッキを見る</button></div>
       <div class="pre-btns"><button type="button" class="btn primary" data-ops="save">保存</button><button type="button" class="btn" data-ops="clearInfo">情報屋で買った情報を未購入に戻す</button><button type="button" class="btn" data-ops="clearWeek">挑戦状の今週の購入数を0に</button></div>
     </div>`, "start", true);

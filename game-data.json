@@ -1,5 +1,5 @@
 {
- "version": 322,
+ "version": 323,
  "updated": "2026-12-01",
  "config": {
   "PLAYER_HP": 20,
@@ -2919,6 +2919,17 @@
    }
   },
   {
+   "id": "t-kyoku",
+   "name": "極みに至る者",
+   "desc": "極級のCPUを何度も退けた。",
+   "cond": {
+    "type": "winLv",
+    "n": 30,
+    "lv": "kyoku"
+   },
+   "ky": true
+  },
+  {
    "id": "t-streak1",
    "name": "連勝の芽",
    "desc": "上級以上のCPU戦で勝ち、次の勝利へ。",
@@ -3020,6 +3031,28 @@
     "n": 10,
     "lv": "ex"
    }
+  },
+  {
+   "id": "t-albion1",
+   "name": "白を越えし者",
+   "desc": "純白の捕食者 アルビオンを倒した。",
+   "cond": {
+    "type": "bossWin",
+    "n": 1,
+    "lv": "kyoku"
+   },
+   "ky": true
+  },
+  {
+   "id": "t-albion9",
+   "name": "白き王殺し",
+   "desc": "アルビオンを9回打ち倒した。",
+   "cond": {
+    "type": "bossWin",
+    "n": 9,
+    "lv": "kyoku"
+   },
+   "ky": true
   },
   {
    "id": "t-games100",

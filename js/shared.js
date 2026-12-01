@@ -484,7 +484,7 @@ const CONFIG_INFO = {
   STONE_COST_LEGEND: { label: "交換に必要な魔石：レジェンド", min: 0, max: 100000, group: "eco", step: 10 },
   STONE_TICKET:      { label: "パック券1枚に必要な魔石", min: 0, max: 100000, group: "eco", step: 10 },
   SHOP_FEATURE_OFF:  { label: "ショップの今日のおすすめの割引（%）", min: 0, max: 90, group: "eco" },
-  KYOKU_ON:          { label: "CPU極級を開く（1）。0 の間は「準備中」のまま（運営用アカウントだけ先に遊べる）", min: 0, max: 1, group: "eco" },
+  KYOKU_ON:          { label: "CPU極級を開く（1）。0 の間は「準備中」のまま（運営用アカウントだけ先に遊べる）。1 にすると、期間が空の極級の期間限定クエストに、今日から2週間の期間が入る", min: 0, max: 1, group: "eco" },
   CHARM_KYOKU:       { label: "情報屋：弱体の御札（極級・アルビオン）の値段（G）", min: 0, max: 999999, group: "eco" },
   BCHAL_KYOKU:       { label: "情報屋：挑戦状（極級・アルビオン）の値段（G）", min: 0, max: 999999, group: "eco" },
   TICKET_DAY:        { label: "パック券：1日に魔石と交換できる枚数（0＝上限なし）", min: 0, max: 9999, group: "eco" },
@@ -1139,7 +1139,7 @@ function normalizeData(data) {
     const c = x.cond && TITLE_CONDS[x.cond.type] ? x.cond : { type: "gift" }, T = TITLE_CONDS[c.type];
     return { id: x.id, name: String(x.name || "称号").slice(0, 12), desc: String(x.desc || "").slice(0, 60),
       cond: { type: c.type, ...(T.n ? { n: Math.max(1, Math.floor(+c.n || 1)) } : {}), ...(T.lv ? { lv: CPU_LV_NAMES[c.lv] ? c.lv : c.type === "bossWin" ? "hard" : "normal" } : {}), ...(T.set ? { set: /^[\w-]{1,40}$/.test(c.set || "") ? c.set : "pack1" } : {}) },
-      ...(x.hidden ? { hidden: true } : {}) };
+      ...(x.hidden ? { hidden: true } : {}), ...(x.ky ? { ky: true } : {}) };
   });
   // スタンプ（文字だけ、または絵。free＝最初から持っている）
   const stamps = (Array.isArray(d.stamps) ? d.stamps : []).filter(x => x && /^[\w-]{1,40}$/.test(x.id)).slice(0, 200).map(x => ({

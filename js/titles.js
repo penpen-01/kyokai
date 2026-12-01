@@ -4,6 +4,8 @@
    ・プロフィール：名前・称号・アイコン・スタンプをまとめて変える画面 */
 
 let TITLES = [], STAMPS = [];
+/* 見せる称号（ky＝極級を開くまで出さない） */
+const titleList = () => TITLES.filter(t => !t.ky || (typeof kyokuLive === "function" && kyokuLive()));
 const STAMP_MAX = 6;          // 対戦に持っていけるスタンプの数
 const STAMP_GAP = 3000;       // 1回送ったら、次まで3秒
 const STAMP_BURST = [5, 30000];   // 30秒に5回まで
@@ -53,7 +55,7 @@ const Titles = {
   check(silent) {
     if (!Account.data || !["ready", "offline"].includes(Account.status)) return [];
     const d = Account.data; d.titles = d.titles || [];
-    const got = TITLES.filter(t => !d.titles.includes(t.id) && t.cond.type !== "gift" && this.value(t.cond) >= this.need(t.cond));
+    const got = titleList().filter(t => !d.titles.includes(t.id) && t.cond.type !== "gift" && this.value(t.cond) >= this.need(t.cond));
     if (!got.length) return [];
     got.forEach(t => d.titles.push(t.id));
     Account.save();
@@ -107,7 +109,7 @@ const Titles = {
     const cur = this.cur();
     return `<div class="ttl-list">
       <button type="button" class="ttl-opt ${cur ? "" : "on"}" data-act="ttlSet" data-id=""><b>（称号なし）</b></button>
-      ${TITLES.map(t => {
+      ${titleList().map(t => {
         const own = this.owned(t.id), T = TITLE_CONDS[t.cond.type] || TITLE_CONDS.gift;
         const need = this.need(t.cond), v = Math.min(need, this.value(t.cond));
         const cond = !own && t.hidden ? "？？？" : T.text(t.cond.n || 1, t.cond);
@@ -210,7 +212,7 @@ const Profile = {
       </div>
       <p class="hint">対戦では、相手にこの名前と称号が見えます。</p>
       <div class="seg pf-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" data-act="pfTab" data-v="${k}" aria-pressed="${this.tab === k}">${l}</button>`).join("")}</div>
-      ${this.tab === "title" ? `<p class="hint">手に入れた称号 ${(Account.data.titles || []).filter(id => TITLES.some(t => t.id === id)).length} / ${TITLES.length}</p>${Titles.listHTML()}`
+      ${this.tab === "title" ? `<p class="hint">手に入れた称号 ${(Account.data.titles || []).filter(id => titleList().some(t => t.id === id)).length} / ${titleList().length}</p>${Titles.listHTML()}`
         : this.tab === "icon" ? this.iconHTML() : this.stampHTML()}
     </div>`, this.from === "options" ? "options" : "start", true);
   },
