@@ -254,7 +254,7 @@ function renderEditor() {
         </div>
 
         ${isChar ? `<div class="fgroup">
-          <span class="gl">能力</span>
+          <span class="gl">キーワード能力</span>
           <div class="checks">
             ${Object.entries(KEYWORDS).map(([k, v]) => `<label class="check"><input type="checkbox" data-kw="${k}" ${c.keywords.includes(k) ? "checked" : ""}><span><b>${v.label}</b><span>${v.text}</span></span></label>`).join("")}
           </div>
@@ -366,7 +366,7 @@ function effOptsHTML(e, i) {
     const tos = Object.entries(UTOS).filter(([k, v]) => (isChar || !v.charOnly) && (!v.faceOnly || ua.faceOK) && (!ua.enemyOnly || v.side === "enemy"));
     out.push(sel("to", "対象", tos.map(([k, v]) => [k, v.label + (v.role ? "（使うときに選ぶ）" : "")]), e.to || "enemy1"));
     if (ua.kw) {
-      out.push(sel("kw", "能力", [["", "選んでください"], ...Object.entries(KEYWORDS).map(([k, v]) => [k, v.label]), ["armor", "装甲（数値）"]], e.kw || ""));
+      out.push(sel("kw", "キーワード能力", [["", "選んでください"], ...Object.entries(KEYWORDS).map(([k, v]) => [k, v.label]), ["armor", "装甲（数値）"]], e.kw || ""));
       out.push(`<label class="eff-opt chk"><input type="checkbox" data-eff-turn="${i}" ${e.turn ? "checked" : ""}><span>このターンだけ</span></label>`);
     }
     if (e.act === "atk") out.push(`<label class="eff-opt chk"><input type="checkbox" data-eff-turn="${i}" ${e.turn ? "checked" : ""}><span>このターンだけ</span></label>`);
@@ -379,7 +379,7 @@ function effOptsHTML(e, i) {
   } else {
     if (o.includes("token")) out.push(tokSel("card", e.kind === "merge" ? "部品（トークン）" : "トークン", def.tokenType, def.tokenOptional));
     if (o.includes("into")) out.push(sel("into", "合体してできるキャラ", [["", "選んでください"], ...DATA.cards.filter(c => c.type === "char").map(c => [c.id, `${c.name}（${c.atk}/${c.hp}）${c.token ? "・トークン" : ""}`])], e.into || ""));
-    if (o.includes("kw")) out.push(sel("kw", "能力", [["", "選んでください"], ...Object.entries(KEYWORDS).map(([k, v]) => [k, v.label]), ["armor", "装甲（数値）"]], e.kw || ""));
+    if (o.includes("kw")) out.push(sel("kw", "キーワード能力", [["", "選んでください"], ...Object.entries(KEYWORDS).map(([k, v]) => [k, v.label]), ["armor", "装甲（数値）"]], e.kw || ""));
     if (o.includes("world")) out.push(sel("world", "世界", [["", "すべて"], ...Object.entries(WORLDS)], e.world || ""));
     if (o.includes("ctype")) out.push(sel("ctype", "種類", [["", "すべて"], ...Object.entries(TYPES)], e.ctype || ""));
     if (o.includes("cmin")) out.push(sel("cmin", "コストの下限（数値が上限。10以上で上限なし）", [["", "なし（上限だけ）"], ...Array.from({ length: 10 }, (_, k) => [String(k + 1), `${k + 1}以上`])], e.cmin ? String(e.cmin) : ""));
@@ -430,7 +430,7 @@ function targetWarn(c) {
   c.effects.forEach((e, i) => {
     const o = EFFECTS[e.kind].opts || [];
     if (o.includes("token") && !e.card && !EFFECTS[e.kind].tokenOptional) msgs.push(`効果${i + 1}：出すトークンを選んでください。`);
-    if ((o.includes("kw") || (e.kind === "unit" && e.act === "grant")) && !e.kw) msgs.push(`効果${i + 1}：与える能力を選んでください。`);
+    if ((o.includes("kw") || (e.kind === "unit" && e.act === "grant")) && !e.kw) msgs.push(`効果${i + 1}：与えるキーワード能力を選んでください。`);
     if (e.kind === "merge" && (!e.card || !e.into)) msgs.push(`効果${i + 1}：合体の部品と、合体してできるキャラを選んでください。`);
     if ((e.cond === "tribeGE" || e.per === "tribe") && !TRIBES[e.ctribe]) msgs.push(`効果${i + 1}：種族を選んでください（選ばないと発動しません）。`);
     if (e.kind === "unit" && e.act === "copy" && whenOf(e) !== "play" && e.to === "self") msgs.push(`効果${i + 1}：「このキャラ」を複製すると、同じキャラが増え続けることがあります。`);

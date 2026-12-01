@@ -1212,7 +1212,7 @@ function unitEach(pi, e, list, self, me, n) {
         const has = k => kw(u, k) && !(k === "shield" && u.shieldUsed) && !(k === "stealth" && u.revealed);
         // 12-01 オーナー：欠点（死の宣告・亡霊・手札に戻る・不動）も例外なく奪う（不動を奪うと、そのあとはもう攻撃できない）
         const pool = [...new Set([...(DEF[u.id].keywords || []), ...(u.kws || [])])].filter(k => KEYWORDS[k] && has(k));
-        if (!pool.length) { log(`${cname(u.id)}には奪える能力がなかった。`); break; }
+        if (!pool.length) { log(`${cname(u.id)}には奪えるキーワード能力がなかった。`); break; }
         // 1つなら、戦いに効く順（毒→聖盾→吸収→2回攻撃→…）。同じ順位はランダム
         const ORD = ["poison", "shield", "lifesteal", "twice", "unbreakable", "reef", "elusive", "steadfast", "pierce", "trample", "guard", "silenceproof", "regen", "haste", "rush", "stealth"];
         const rk = k => { const i = ORD.indexOf(k); return i < 0 ? 99 : i; };
@@ -2766,8 +2766,8 @@ function detailHTML(id, unit, owner, full) {
       <div class="sh-name">${esc(f.name)}</div>
       <div class="sh-meta">${WORLDS[f.world]} ・ ${TYPES[f.type]} ・ コスト${f.cost}</div>
       <div class="sh-stats">攻撃 ${unit.atk} ／ 体力 ${unit.hp}/${unit.maxHp}</div>
-      <p class="sh-text"><b>写し取り：${esc(d.name)}</b>（${esc(d.name)}の攻撃力・体力・能力を写している）</p>
-      ${unit.silenced ? `<p class="sh-text">沈黙：効果と能力をすべて失っています。</p>` : `<p class="sh-text">${cardTextHTML(d, { full })}</p>`}
+      <p class="sh-text"><b>写し取り：${esc(d.name)}</b>（${esc(d.name)}の攻撃力・体力・キーワード能力を写している）</p>
+      ${unit.silenced ? `<p class="sh-text">沈黙：効果とキーワード能力をすべて失っています。</p>` : `<p class="sh-text">${cardTextHTML(d, { full })}</p>`}
     </div>`;
   }
   const statLine = d.type === "char"
@@ -2779,8 +2779,8 @@ function detailHTML(id, unit, owner, full) {
       <div class="sh-name">${esc(d.name)}</div>
       <div class="sh-meta">${WORLDS[d.world]} ・ ${TYPES[d.type]} ・ コスト${d.cost}</div>
       ${statLine}
-      ${unit && unit.silenced ? `<p class="sh-text">沈黙：効果と能力をすべて失っています。</p>` : `<p class="sh-text">${cardTextHTML(d, { full })}</p>`}
-      ${unit && !unit.silenced && ((unit.kws || []).length || unit.armorPlus) ? `<p class="sh-text">与えられた能力：\n${kwChipsHTML([...(unit.kws || []).filter(k => KEYWORDS[k]).map(k => ({ label: KEYWORDS[k].label, text: KEYWORDS[k].text })), ...(unit.armorPlus ? [{ label: `装甲+${unit.armorPlus}`, text: `受けるダメージをさらに${unit.armorPlus}減らす。` }] : [])], full)}</p>` : ""}`;
+      ${unit && unit.silenced ? `<p class="sh-text">沈黙：効果とキーワード能力をすべて失っています。</p>` : `<p class="sh-text">${cardTextHTML(d, { full })}</p>`}
+      ${unit && !unit.silenced && ((unit.kws || []).length || unit.armorPlus) ? `<p class="sh-text">与えられたキーワード能力：\n${kwChipsHTML([...(unit.kws || []).filter(k => KEYWORDS[k]).map(k => ({ label: KEYWORDS[k].label, text: KEYWORDS[k].text })), ...(unit.armorPlus ? [{ label: `装甲+${unit.armorPlus}`, text: `受けるダメージをさらに${unit.armorPlus}減らす。` }] : [])], full)}</p>` : ""}`;
 }
 
 function renderSheet() {
@@ -3170,7 +3170,7 @@ const RULES_HTML = () => `
       <li>攻撃先は、相手のキャラか相手プレイヤー（本体）を選べる</li>
       <li>相手の場に守護を持つキャラがいる間は、守護を持つキャラしか攻撃できない（直撃を除く）</li>
     </ul>
-    <h3>能力</h3>
+    <h3>キーワード能力</h3>
     <ul>
       ${Object.values(KEYWORDS).map(k => `<li>${k.label}：${k.text}</li>`).join("")}
       <li>登場時：場に出たときに一度だけ発動する</li>
@@ -3382,7 +3382,7 @@ function showOptions() {
     <div class="topbar"><button type="button" class="btn sm" data-act="optBack">← 戻る</button><b>オプション</b></div>
     <div class="optlist">
       <button type="button" class="optrow" data-act="profile" data-from="options"><b>プロフィール</b><small>名前・称号・アイコン・スタンプ</small></button>
-      <button type="button" class="optrow" data-act="rules"><b>ルール</b><small>遊び方・カードの能力</small></button>
+      <button type="button" class="optrow" data-act="rules"><b>ルール</b><small>遊び方・キーワード能力</small></button>
       ${DATA_INFO.draft ? "" : `<button type="button" class="optrow" data-act="serial"><b>シリアルコード</b><small>配られたコードでGやカードを受け取る</small></button>`}
       <button type="button" class="optrow" data-act="account"><b>アカウント</b><small>引き継ぎコードの確認・別の端末から引き継ぐ</small></button>
       ${DATA_INFO.draft ? "" : `<button type="button" class="optrow" data-act="fbOpen"><b>ご意見・感想</b><small>不具合の報告や、ほしい機能を送る</small></button>`}
@@ -3405,7 +3405,7 @@ function showMenu() {
     <button type="button" class="btn primary" data-act="closeOverlay">対戦に戻る</button>
     <div class="menu list">
       <button type="button" class="mi" data-act="log"><span>プレイログ<small>これまでの行動を見る</small></span></button>
-      <button type="button" class="mi" data-act="rules"><span>ルール<small>遊び方・カードの能力</small></span></button>
+      <button type="button" class="mi" data-act="rules"><span>ルール<small>遊び方・キーワード能力</small></span></button>
       ${online && S && !S.over
         ? `<button type="button" class="mi danger" data-act="surrender"><span>降参してタイトルに戻る<small>この対戦は負けになります</small></span></button>`
         : `<button type="button" class="mi" data-act="toTitle"><span>タイトルに戻る<small>この対戦は終了します</small></span></button>`}
@@ -4287,7 +4287,7 @@ function handleAct(act, el) {
       const id = S && S.boss && (S.boss.phase === 1 ? S.boss.rec : S.boss.pendRep), c = id && DEF[id];
       document.body.insertAdjacentHTML("beforeend", `<div class="dmodal helpbox bp-help" data-act="helpClose"><div class="dmodal-in" role="dialog" aria-label="設計図" data-act="noop"><b class="hb-t">設計図</b>
         ${c ? `<div class="bp-show">${cardHTML(c, { static: true })}</div>` : ""}
-        <div class="hb-h">${S.boss.phase === 1 ? `あなたが出したキャラのうち、<b>コストが一番高いもの</b>（同じなら攻撃力が高いもの）を記録しています。<br>アルビオンの体力を0にすると本気になり、その次のターンの始めに、記録したキャラの<b>白い複製体</b>（同じ攻撃力・体力・能力）が現れます。<br>今の記録：<b>${c ? esc(c.name) : "なし"}</b>` : `次のアルビオンのターンの始めに、<b>${c ? esc(c.name) : ""}</b>の白い複製体が現れます。`}</div>
+        <div class="hb-h">${S.boss.phase === 1 ? `あなたが出したキャラのうち、<b>コストが一番高いもの</b>（同じなら攻撃力が高いもの）を記録しています。<br>アルビオンの体力を0にすると本気になり、その次のターンの始めに、記録したキャラの<b>白い複製体</b>（同じ攻撃力・体力・キーワード能力）が現れます。<br>今の記録：<b>${c ? esc(c.name) : "なし"}</b>` : `次のアルビオンのターンの始めに、<b>${c ? esc(c.name) : ""}</b>の白い複製体が現れます。`}</div>
         <button type="button" class="btn" data-act="helpClose">閉じる</button></div></div>`);
       return;
     }
