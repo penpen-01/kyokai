@@ -1575,7 +1575,7 @@ function effect(pi, e, targets, self) {
       else log(`${pname(pi)}は山札の上を見て、そのまま戻した。`, { pi, msg: `${pname(pi)}は山札の上の${cname(id)}を見て、そのまま戻した。` });
       break;
     }
-    case "echo": {   // 白き月蛾 ルナリア（12-01。id は b-k-mater のまま）：墓地のキャラの「白き形代」（元の半分の攻撃力・体力＋能力。墓地のカードはそのまま）
+    case "echo": {   // 白き月蛾 ルナリア（12-01。id は b-k-mater のまま）：墓地のキャラの「白き形代」（元の半分の攻撃力・体力＋効果はそのまま。墓地のカードはそのまま）
       for (let i = 0; i < (n || 1); i++) {
         const ids = gyChars(me).filter(id => DEF[id] && !/^b-/.test(id));
         if (!ids.length) { log("墓地に写せるキャラがいなかった。"); break; }
@@ -2766,8 +2766,8 @@ function detailHTML(id, unit, owner, full) {
       <div class="sh-name">${esc(f.name)}</div>
       <div class="sh-meta">${WORLDS[f.world]} ・ ${TYPES[f.type]} ・ コスト${f.cost}</div>
       <div class="sh-stats">攻撃 ${unit.atk} ／ 体力 ${unit.hp}/${unit.maxHp}</div>
-      <p class="sh-text"><b>写し取り：${esc(d.name)}</b>（${esc(d.name)}の攻撃力・体力・キーワード能力を写している）</p>
-      ${unit.silenced ? `<p class="sh-text">沈黙：効果とキーワード能力をすべて失っています。</p>` : `<p class="sh-text">${cardTextHTML(d, { full })}</p>`}
+      <p class="sh-text"><b>写し取り：${esc(d.name)}</b>（${esc(d.name)}の攻撃力・体力・効果を写している）</p>
+      ${unit.silenced ? `<p class="sh-text">沈黙：効果をすべて失っています。</p>` : `<p class="sh-text">${cardTextHTML(d, { full })}</p>`}
     </div>`;
   }
   const statLine = d.type === "char"
@@ -2779,7 +2779,7 @@ function detailHTML(id, unit, owner, full) {
       <div class="sh-name">${esc(d.name)}</div>
       <div class="sh-meta">${WORLDS[d.world]} ・ ${TYPES[d.type]} ・ コスト${d.cost}</div>
       ${statLine}
-      ${unit && unit.silenced ? `<p class="sh-text">沈黙：効果とキーワード能力をすべて失っています。</p>` : `<p class="sh-text">${cardTextHTML(d, { full })}</p>`}
+      ${unit && unit.silenced ? `<p class="sh-text">沈黙：効果をすべて失っています。</p>` : `<p class="sh-text">${cardTextHTML(d, { full })}</p>`}
       ${unit && !unit.silenced && ((unit.kws || []).length || unit.armorPlus) ? `<p class="sh-text">与えられたキーワード能力：\n${kwChipsHTML([...(unit.kws || []).filter(k => KEYWORDS[k]).map(k => ({ label: KEYWORDS[k].label, text: KEYWORDS[k].text })), ...(unit.armorPlus ? [{ label: `装甲+${unit.armorPlus}`, text: `受けるダメージをさらに${unit.armorPlus}減らす。` }] : [])], full)}</p>` : ""}`;
 }
 
@@ -4287,7 +4287,7 @@ function handleAct(act, el) {
       const id = S && S.boss && (S.boss.phase === 1 ? S.boss.rec : S.boss.pendRep), c = id && DEF[id];
       document.body.insertAdjacentHTML("beforeend", `<div class="dmodal helpbox bp-help" data-act="helpClose"><div class="dmodal-in" role="dialog" aria-label="設計図" data-act="noop"><b class="hb-t">設計図</b>
         ${c ? `<div class="bp-show">${cardHTML(c, { static: true })}</div>` : ""}
-        <div class="hb-h">${S.boss.phase === 1 ? `あなたが出したキャラのうち、<b>コストが一番高いもの</b>（同じなら攻撃力が高いもの）を記録しています。<br>アルビオンの体力を0にすると本気になり、その次のターンの始めに、記録したキャラの<b>白い複製体</b>（同じ攻撃力・体力・キーワード能力）が現れます。<br>今の記録：<b>${c ? esc(c.name) : "なし"}</b>` : `次のアルビオンのターンの始めに、<b>${c ? esc(c.name) : ""}</b>の白い複製体が現れます。`}</div>
+        <div class="hb-h">${S.boss.phase === 1 ? `あなたが出したキャラのうち、<b>コストが一番高いもの</b>（同じなら攻撃力が高いもの）を記録しています。<br>アルビオンの体力を0にすると本気になり、その次のターンの始めに、記録したキャラの<b>白い複製体</b>（同じ攻撃力・体力・効果）が現れます。<br>今の記録：<b>${c ? esc(c.name) : "なし"}</b>` : `次のアルビオンのターンの始めに、<b>${c ? esc(c.name) : ""}</b>の白い複製体が現れます。`}</div>
         <button type="button" class="btn" data-act="helpClose">閉じる</button></div></div>`);
       return;
     }

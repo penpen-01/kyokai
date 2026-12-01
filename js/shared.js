@@ -83,7 +83,7 @@ const KEYWORDS = {
   ghost:   { label: "亡霊", short: "霊", fam: "spc", text: "攻撃したあと、破壊される。墓地の亡霊は「墓地から選んで出す」効果で呼び戻せる。" },
   steadfast:{ label: "不屈", short: "屈", fam: "res", sub: "屈", text: "攻撃力・体力を下げる効果と、行動不能（攻撃できなくする効果）を受けない（沈黙は受ける）。" },
   unbreakable:{ label: "不壊", short: "壊", fam: "res", sub: "壊", text: "効果で破壊されない（ダメージで体力が0になると倒れる）。" },
-  silenceproof:{ label: "沈黙耐性", short: "黙", fam: "res", sub: "黙", text: "沈黙を受けない（キーワード能力や効果を失わない）。" },   // 2026-11-27：沈黙で守護を消して殴る1ターンキルへの対策（リヴァイアサンなど）
+  silenceproof:{ label: "沈黙耐性", short: "黙", fam: "res", sub: "黙", text: "沈黙を受けない（効果を失わない）。" },   // 2026-11-27：沈黙で守護を消して殴る1ターンキルへの対策（リヴァイアサンなど）
   // 1枚だけの能力は「名前のついた能力」にしない（オーナー 11-24）。仕組みは能力と同じで、カードには plain の文だけを出す
   reef:    { label: "効果ダメージ無効", short: "", plain: "魔法や効果のダメージを受けない（攻撃と反撃のダメージは受ける）。", text: "魔法や効果のダメージを受けない（攻撃と反撃のダメージは受ける）。" },
   calm:    { label: "出たターンの攻撃を封じる", short: "", plain: "このキャラが場にいる間、相手は場に出したターンのキャラで攻撃できない（速攻・突進も）。", text: "このキャラが場にいる間、相手は場に出したターンのキャラで攻撃できない（速攻・突進も）。" },
@@ -179,11 +179,11 @@ const EFFECTS = {
   tutor:       { group: "ドロー", label: "山札から種類を指定して手札に加える", text: (n, e) => e && e.card && cardRef(e.card) ? `山札から「${cardRef(e.card).name}」を1枚手札に加える。` : e && e.top ? `山札の${worldNo(e)}${ctypeName(e)}のうち、一番コストが大きいものを1枚手札に加える（同じコストが複数あればランダム）。` : `山札から${costRange(n, e)}${worldNo(e)}${e && e.tribe && TRIBES[e.tribe] ? `【${TRIBES[e.tribe]}】の` : ""}${ctypeName(e)}をランダムに1枚手札に加える。`, opts: ["world", "ctype", "cmin"], min: 0 },
   bounceEnemy: { legacy: true, group: "除去",   label: "相手キャラを手札に戻す",       text: () => "相手キャラ1体を持ち主の手札に戻す（トークンは消える）。", target: "enemyUnit", noN: true },
   shuffleEnemy:{ legacy: true, group: "除去",   label: "相手キャラを相手の山札に混ぜる", text: () => "相手キャラ1体を相手の山札に混ぜる（トークンは消える）。", target: "enemyUnit", noN: true },
-  transform:   { legacy: true, group: "除去",   label: "相手キャラを変身させる",       text: (n, e) => e && e.card ? `相手キャラ1体を${tokDesc(e)}に変身させる。` : "相手キャラ1体を、効果もキーワード能力もない1/1に変身させる。", target: "enemyUnit", noN: true, opts: ["token"], tokenType: "char", tokenOptional: true },
+  transform:   { legacy: true, group: "除去",   label: "相手キャラを変身させる",       text: (n, e) => e && e.card ? `相手キャラ1体を${tokDesc(e)}に変身させる。` : "相手キャラ1体を、効果のない1/1に変身させる。", target: "enemyUnit", noN: true, opts: ["token"], tokenType: "char", tokenOptional: true },
   steal:       { legacy: true, group: "除去",   label: "相手キャラを奪う",             text: () => "相手キャラ1体を奪う（自分の場に空きがあるときだけ。奪ったターンは攻撃できない）。", target: "enemyUnit", noN: true },
-  silence:     { legacy: true, group: "妨害",   label: "相手キャラを沈黙させる",       text: () => "相手キャラ1体を沈黙させる（効果とキーワード能力をすべて失う）。", target: "enemyUnit", noN: true },
-  silenceAll:  { legacy: true, group: "妨害",   label: "相手キャラ全体を沈黙させる",   text: () => "相手キャラ全体を沈黙させる（効果とキーワード能力をすべて失う）。", noN: true },
-  silenceOwn:  { legacy: true, group: "強化",   label: "自分のキャラを沈黙させる",     text: () => "自分のキャラ1体を沈黙させる（効果とキーワード能力をすべて失う。不動や死の宣告も消える）。", target: "ownUnit", noN: true },
+  silence:     { legacy: true, group: "妨害",   label: "相手キャラを沈黙させる",       text: () => "相手キャラ1体を沈黙させる（効果をすべて失う）。", target: "enemyUnit", noN: true },
+  silenceAll:  { legacy: true, group: "妨害",   label: "相手キャラ全体を沈黙させる",   text: () => "相手キャラ全体を沈黙させる（効果をすべて失う）。", noN: true },
+  silenceOwn:  { legacy: true, group: "強化",   label: "自分のキャラを沈黙させる",     text: () => "自分のキャラ1体を沈黙させる（効果をすべて失う。不動や死の宣告も消える）。", target: "ownUnit", noN: true },
   swapEnemy:   { legacy: true, group: "妨害",   label: "相手キャラの攻撃力と体力を入れ替える", text: () => "相手キャラ1体の攻撃力と体力を入れ替える。", target: "enemyUnit", noN: true },
   swapOwn:     { legacy: true, group: "強化",   label: "自分のキャラの攻撃力と体力を入れ替える", text: () => "自分のキャラ1体の攻撃力と体力を入れ替える。", target: "ownUnit", noN: true },
   bounceOwn:   { legacy: true, group: "強化",   label: "自分のキャラを手札に戻す",     text: () => "自分のキャラ1体を手札に戻す（トークンは消える）。", target: "ownUnit", noN: true },
@@ -194,7 +194,7 @@ const EFFECTS = {
   mill:        { group: "墓地", label: "自分の山札の上からN枚を墓地へ送る", text: n => `自分の山札の上から${n}枚を墓地へ送る。` },
   peekMill:    { group: "墓地", label: "山札の上1枚を見て、亡霊のキャラなら墓地へ送る", text: () => "自分の山札の上1枚を見る。それが【亡霊】のキャラなら墓地へ送る（ちがえば、そのまま山札の上に残す）。", noN: true },
   reviveSel:   { group: "召喚", label: "自分の墓地の亡霊を選んで出す", text: (n, e) => reviveSelText(e) },
-  echo:        { group: "召喚", label: "墓地のキャラの「白き形代」を出す（アルビオンの限定レジェンド）", text: n => `自分の墓地のキャラをランダムに${n > 1 ? n + "体" : "1体"}選び、その「白き形代」を自分の場に出す（元のカードの攻撃力・体力の半分（切り上げ）とキーワード能力を写す。登場時・墓地から出たときの効果は発動しない。元のカードは墓地に残る。白き形代は場を離れると消える）。` },
+  echo:        { group: "召喚", label: "墓地のキャラの「白き形代」を出す（アルビオンの限定レジェンド）", text: n => `自分の墓地のキャラをランダムに${n > 1 ? n + "体" : "1体"}選び、その「白き形代」を自分の場に出す（攻撃力・体力は元のカードの半分（切り上げ）。効果は元のカードと同じ。登場時・墓地から出たときの効果は発動しない。元のカードは墓地に残る。白き形代は場を離れると消える）。` },
   gyBack:      { group: "墓地", label: "相手の墓地のカードを選んで、相手の山札に戻す", text: n => `相手の墓地のカードを${n}枚まで選んで、相手の山札に戻す（山札のランダムな場所に入れる）。` },
   graveHand:   { group: "墓地", label: "自分の墓地のキャラ（決めたカード）を選んで手札に戻す", text: (n, e) => e && e.card && cardRef(e.card) ? `自分の墓地の「${cardRef(e.card).name}」を1枚、手札に戻す。` : `自分の墓地のキャラを${n || 1}体選んで、手札に戻す。` },
   ward:        { group: "プレイヤー", label: "自分に結界を張る", text: () => "自分に【結界】を張る（次に自分が受けるダメージを1回だけ0にする。重ねて張れない）。", noN: true },
@@ -228,7 +228,7 @@ const UACTS = {
   both:      { label: "攻撃力と体力を変える（+N/+N、−も）", n: true, signed: true },
   heal:      { label: "体力を回復する", n: true },
   grant:     { label: "キーワード能力を与える", kw: true },
-  silence:   { label: "沈黙させる（効果とキーワード能力を消す）" },
+  silence:   { label: "沈黙させる（効果をすべて消す）" },
   bounce:    { label: "手札に戻す" },
   shuffle:   { label: "山札に混ぜる" },
   banish:    { label: "亜空間に送る（持ち主の次のターンの始めに戻る）" },
@@ -238,7 +238,7 @@ const UACTS = {
   copy:      { label: "複製を自分の場に出す（今の状態ごと）" },
   steal:     { label: "奪う（相手キャラだけ）", enemyOnly: true },
   // アルビオンの限定レジェンド（12-01）
-  mimic:     { label: "写し取る（このキャラが、その相手キャラの元の攻撃力・体力・キーワード能力になり +N/+N。そのあと相手を沈黙）", n: true, enemyOnly: true },
+  mimic:     { label: "写し取る（このキャラが、その相手キャラの元の攻撃力・体力・効果になり +N/+N。そのあと相手を沈黙）", n: true, enemyOnly: true },
   eatKw:     { label: "キーワード能力を奪う（N＝奪う数、9以上＝全部。欠点のキーワード能力も奪う。使った聖盾は奪わない。相手は失う）", n: true, enemyOnly: true },
   bottom:    { label: "持ち主の山札の一番下に戻す" }
 };
@@ -298,14 +298,14 @@ function unitText(e, T) {
     case "both": return `${T}を${sg(n)}/${sg(n)}する。`;
     case "heal": return `${T}の体力を${n}回復する。`;
     case "grant": return `${T}に「${kwName(e)}」を与える${e.turn ? "（このターンだけ）" : e.mine ? "（次の自分のターンの始めまで）" : e.kw === "doom" ? "（持ち主の次のターンの終わりに破壊される）" : ""}。`;
-    case "silence": return side === "own" ? `${T}を沈黙させる（効果とキーワード能力をすべて失う。不動や死の宣告も消える）。` : `${T}を沈黙させる（効果とキーワード能力をすべて失う）。`;
+    case "silence": return side === "own" ? `${T}を沈黙させる（効果をすべて失う。不動や死の宣告も消える）。` : `${T}を沈黙させる（効果をすべて失う）。`;
     case "bounce": return side === "own" ? `${T}を手札に戻す（トークンは消える）。` : `${T}を持ち主の手札に戻す（トークンは消える）。`;
     case "shuffle": return side === "enemy" ? `${T}を相手の山札に混ぜる（トークンは消える）。` : `${T}を持ち主の山札に混ぜる（トークンは消える）。`;
-    case "transform": return e.card ? `${T}を${tokDesc(e)}に変身させる。` : `${T}を、効果もキーワード能力もない1/1に変身させる。`;
+    case "transform": return e.card ? `${T}を${tokDesc(e)}に変身させる。` : `${T}を、効果のない1/1に変身させる。`;
     case "swap": return `${T}の攻撃力と体力を入れ替える。`;
     case "reset": return `${T}の攻撃力と体力が、カードに書かれた元の数値に戻る（強化も弱化も消える。体力が元より減っていれば、減ったまま）。`;
     case "banish": return side === "own" ? `${T}を亜空間に送る（次の自分のターンの始めに、同じ場所に戻る）。` : side === "enemy" ? `${T}を亜空間に送る（相手の次のターンの始めに戻る）。` : `${T}を亜空間に送る（持ち主の次のターンの始めに戻る）。`;
-    case "mimic": return `${T}の元の攻撃力・体力・キーワード能力を、このキャラに写し取る（絵はそのまま。受けたダメージ・強化は写さない。登場時の効果は発動しない）。さらにこのキャラを+${n}/+${n}する。そのあと、その相手キャラを沈黙させる。`;
+    case "mimic": return `${T}の元の攻撃力・体力・効果を、このキャラに写し取る（絵はそのまま。受けたダメージ・強化は写さない。登場時の効果は発動しない）。さらにこのキャラを+${n}/+${n}する。そのあと、その相手キャラを沈黙させる。`;
     case "eatKw": return `${T}のキーワード能力を${n >= 9 ? "すべて" : n + "つ"}奪う（${T}は失い、このキャラが得る）。`;
     case "copy": return `${T}の複製を、自分の場に1体出す（受けたダメージ・強化・与えられたキーワード能力もそのまま写す。登場時の効果は発動しない）。`;
     case "steal": return `${T}を奪う（自分の場に空きがあるときだけ。奪ったターンは攻撃できない）。`;
@@ -814,7 +814,7 @@ function cardHTML(card, o = {}) {
     ${o.perN ? `<span class="perb" aria-label="このターン先に使ったカード${o.perN}枚">先に${o.perN}枚</span>` : ""}
     ${o.tideN != null ? `<span class="perb tideb" aria-label="今使うと相手に${o.tideN}ダメージ">今 ${o.tideN}ダメージ</span>` : ""}
     ${o.gyN ? `<span class="perb gyb ${o.gyN[0] >= o.gyN[1] ? "ok" : ""}" aria-label="墓地の亡霊${o.gyN[0]}体（${o.gyN[1]}体で使える）">${o.gyN[0] >= o.gyN[1] ? "使える！" : `あと${o.gyN[1] - o.gyN[0]}体`}<small>亡霊 ${Math.min(o.gyN[0], 99)}/${o.gyN[1]}</small></span>` : ""}
-    ${u && u.frozen ? `<span class="frz">凍結</span>` : ""}${u && u.silenced ? `<span class="chainfx" aria-hidden="true"></span><span class="silseal" title="沈黙：効果とキーワード能力をすべて失っている"><svg viewBox="0 0 20 24" aria-hidden="true"><defs><linearGradient id="lkb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6d9ff"/><stop offset=".45" stop-color="#9b84d6"/><stop offset="1" stop-color="#3d2c6e"/></linearGradient></defs><path d="M5 11V7.5a5 5 0 0 1 10 0V11" fill="none" stroke="#d7d0e8" stroke-width="2.6"/><rect x="2" y="10" width="16" height="13" rx="3" fill="url(#lkb)" stroke="#1b1230" stroke-width="1.2"/><circle cx="10" cy="15.2" r="2" fill="#1b1230"/><rect x="9.1" y="16" width="1.8" height="4" rx=".9" fill="#1b1230"/></svg><b>沈黙</b></span>` : ""}${u && u.winIn != null && !u.silenced ? `<span class="wintag" title="勝利まであと${u.winIn}回">勝利まで${u.winIn}</span>` : ""}${u && u.wakeIn != null && !u.silenced ? `<span class="wakeb" title="目覚めまであと${u.wakeIn}回"><svg viewBox="0 0 20 20" aria-hidden="true"><defs><linearGradient id="wkm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".55" stop-color="#f1c35a"/><stop offset="1" stop-color="#b07a1e"/></linearGradient></defs><path d="M13.5 2.2A8 8 0 1 0 17.8 14 6.4 6.4 0 0 1 13.5 2.2z" fill="url(#wkm)" stroke="#5a3b08" stroke-width=".8"/><circle cx="16.2" cy="4.2" r="1" fill="#fff6d8"/></svg>目覚め<b>${u.wakeIn}</b></span>` : ""}
+    ${u && u.frozen ? `<span class="frz">凍結</span>` : ""}${u && u.silenced ? `<span class="chainfx" aria-hidden="true"></span><span class="silseal" title="沈黙：効果をすべて失っている"><svg viewBox="0 0 20 24" aria-hidden="true"><defs><linearGradient id="lkb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6d9ff"/><stop offset=".45" stop-color="#9b84d6"/><stop offset="1" stop-color="#3d2c6e"/></linearGradient></defs><path d="M5 11V7.5a5 5 0 0 1 10 0V11" fill="none" stroke="#d7d0e8" stroke-width="2.6"/><rect x="2" y="10" width="16" height="13" rx="3" fill="url(#lkb)" stroke="#1b1230" stroke-width="1.2"/><circle cx="10" cy="15.2" r="2" fill="#1b1230"/><rect x="9.1" y="16" width="1.8" height="4" rx=".9" fill="#1b1230"/></svg><b>沈黙</b></span>` : ""}${u && u.winIn != null && !u.silenced ? `<span class="wintag" title="勝利まであと${u.winIn}回">勝利まで${u.winIn}</span>` : ""}${u && u.wakeIn != null && !u.silenced ? `<span class="wakeb" title="目覚めまであと${u.wakeIn}回"><svg viewBox="0 0 20 20" aria-hidden="true"><defs><linearGradient id="wkm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".55" stop-color="#f1c35a"/><stop offset="1" stop-color="#b07a1e"/></linearGradient></defs><path d="M13.5 2.2A8 8 0 1 0 17.8 14 6.4 6.4 0 0 1 13.5 2.2z" fill="url(#wkm)" stroke="#5a3b08" stroke-width=".8"/><circle cx="16.2" cy="4.2" r="1" fill="#fff6d8"/></svg>目覚め<b>${u.wakeIn}</b></span>` : ""}
     <span class="foot"><span class="nm ${nmLen(card) >= 11 ? "xlong x3" : nmLen(card) >= 10 ? "xlong x2" : nmLen(card) >= 9 ? "xlong" : nmLen(card) >= 7 ? "long" : ""}">${esc(card.name)}</span>${stats}</span></${tag}>`;
 }
 
