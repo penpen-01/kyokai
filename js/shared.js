@@ -501,7 +501,7 @@ const CONFIG_INFO = {
   CHARM_HARD:        { label: "情報屋：弱体の御札（上級）のG", min: 0, max: 1000000, group: "eco", step: 100 },
   CHARM_EX:          { label: "情報屋：弱体の御札（超級）のG", min: 0, max: 1000000, group: "eco", step: 100 },
   CHARM_HP:          { label: "情報屋：弱体の御札を使ったときのボスの体力", min: 1, max: 99, group: "eco" },
-  CHARM_KY_HP:       { label: "情報屋：弱体の御札（極級）を使ったときのアルビオンの前半の体力（本気の結界もなくなる）", min: 1, max: 99, group: "eco" },
+  CHARM_KY_HP:       { label: "情報屋：弱体の御札（極級）を使ったときのアルビオンの前半の体力", min: 1, max: 99, group: "eco" },
   BCHAL_HARD:        { label: "情報屋：挑戦状（上級）のG", min: 0, max: 1000000, group: "eco", step: 100 },
   BCHAL_EX:          { label: "情報屋：挑戦状（超級）のG", min: 0, max: 1000000, group: "eco", step: 100 },
   BCHAL_WEEK:        { label: "情報屋：挑戦状を1週間に買える枚数（上級・超級それぞれ）", min: 0, max: 99, group: "eco" }
