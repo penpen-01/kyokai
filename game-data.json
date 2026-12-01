@@ -1,5 +1,5 @@
 {
- "version": 313,
+ "version": 314,
  "updated": "2026-12-01",
  "config": {
   "PLAYER_HP": 20,
@@ -1651,6 +1651,26 @@
   }
  ],
  "serials": [
+  {
+   "h": "299cc1a3acc7059ec2740e3ca5aa62268b5abcfc29a3d8d46ef022d4cf01bfbe",
+   "label": "テスト：ネザルを呼ぶ",
+   "gold": 0,
+   "cards": {},
+   "until": "2026-12-31",
+   "created": "2026-12-01",
+   "repeat": true,
+   "bossTest": "hard"
+  },
+  {
+   "h": "1b835ea2d6a2292baa969d01594db731c278ae3d617e966164bbfbf71938c5f7",
+   "label": "テスト：黄泉丸を呼ぶ",
+   "gold": 0,
+   "cards": {},
+   "until": "2026-12-31",
+   "created": "2026-12-01",
+   "repeat": true,
+   "bossTest": "ex"
+  },
   {
    "h": "65d63d1f4690419e5259306f18fd536164e27bdf4ce0b8875a018e7dc8c9ee9e",
    "label": "テスト：アルビオンを呼ぶ",
