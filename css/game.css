@@ -4261,11 +4261,6 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .alb-rise.s-beat .ar-gold{animation:arGoldOut .5s ease-in forwards}
 @keyframes arGold{0%{opacity:0}100%{opacity:1}}
 @keyframes arGoldOut{0%{opacity:1;filter:none}30%{opacity:1;filter:hue-rotate(-40deg) saturate(3)}100%{opacity:0;filter:hue-rotate(-40deg) saturate(3)}}
-.alb-rise .ar-crack{inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.alb-rise .ar-crack polyline{fill:none;stroke:#ff2b2b;stroke-width:.7;vector-effect:non-scaling-stroke;stroke-linejoin:bevel;filter:drop-shadow(0 0 3px #ff0000) drop-shadow(0 0 8px rgba(255,0,0,.8));stroke-dasharray:300;stroke-dashoffset:300;opacity:0}
-.alb-rise.s-beat .ar-crack polyline{opacity:1;animation:arCrack .45s var(--d) ease-out forwards}
-@keyframes arCrack{to{stroke-dashoffset:0}}
-.alb-rise .ar-crack polyline{stroke-width:3}
 .alb-rise .ar-reveal{inset:0;opacity:0;visibility:hidden}
 .alb-rise.s-reveal .ar-reveal{visibility:visible;animation:arIn .25s ease-out forwards,arQuake .5s .05s linear}
 @keyframes arIn{0%{opacity:0}100%{opacity:1}}
@@ -4316,3 +4311,54 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .bossin.albion .bi-n::after{color:#9fd8ff}
 .bossin.albion .bi-s{color:#e6f2ff}
 .bossin.albion .bi-skip{color:rgba(20,26,36,.55)}
+/* 設計図の札（12-01）：ボスの顔の左下。押すと記録したキャラ */
+.pbar .bp-badge{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;left:calc(50% - 92px);bottom:-2px;z-index:4;display:flex;flex-direction:column;align-items:center;gap:1px}
+.pbar .bp-badge .bp-card{width:30px;height:42px;border-radius:4px;background:#1b2030 center 20%/cover no-repeat;border:1.5px solid #cfe6ff;box-shadow:0 0 8px rgba(160,210,255,.8);filter:grayscale(1) brightness(1.3);display:grid;place-items:center;color:#cfe6ff;font-weight:800}
+.pbar .bp-badge small{font-size:9px;font-weight:800;color:#e8f4ff;background:rgba(20,30,50,.85);border:1px solid rgba(190,220,255,.5);border-radius:5px;padding:0 4px;line-height:1.4}
+.pbar .bp-badge.pend .bp-card{border-color:#ff6b6b;box-shadow:0 0 12px 3px rgba(255,50,50,.9);animation:bpPend .7s ease-in-out infinite alternate}
+.pbar .bp-badge.pend small{color:#ffd0d0;border-color:rgba(255,110,110,.7)}
+@keyframes bpPend{from{filter:grayscale(1) brightness(1.2)}to{filter:grayscale(1) brightness(1.8) drop-shadow(0 0 6px #ff3030)}}
+.dmodal.bp-help{z-index:210}
+.bp-show{width:120px;margin:6px auto 8px}
+/* 長い名前は流す（12-01） */
+.pname b.mq{display:block;overflow:hidden;text-overflow:clip;min-width:0;flex:1 1 auto;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.pname b.mq span{display:inline-block;white-space:nowrap;animation:pnameMq linear infinite}
+.pname b.mq span i{font-style:normal;padding-right:2.5em}
+@keyframes pnameMq{0%,12%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+/* ---- 本気の演出 その2（12-01）：鼓動・ひび・赤い帯・斜めの裂け目・衝撃の輪 ---- */
+#app.alb-hb{animation:arHb .55s ease-out}
+#app.alb-hb2{animation:arHb2 .7s ease-out}
+@keyframes arHb{0%{transform:none}12%{transform:scale(1.018)}24%{transform:scale(.995)}38%{transform:scale(1.012)}60%,100%{transform:none}}
+@keyframes arHb2{0%{transform:none}8%{transform:scale(1.035) translate(-3px,2px)}18%{transform:scale(.99) translate(3px,-2px)}30%{transform:scale(1.025) translate(-2px,1px)}45%{transform:scale(1) translate(1px,0)}100%{transform:none}}
+.alb-rise .ar-crack{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.alb-rise .ar-crack polyline{fill:none;stroke-linejoin:miter;stroke-linecap:round;vector-effect:non-scaling-stroke;stroke-dasharray:400;stroke-dashoffset:400;opacity:0}
+.alb-rise .ar-crack .glow{stroke:#ff1a1a;stroke-width:7px;filter:blur(2px);opacity:0}
+.alb-rise .ar-crack .core{stroke:#fff4f4;stroke-width:2px}
+.alb-rise.s-c1 .ar-crack .c1 polyline,.alb-rise.s-c2 .ar-crack .c2 polyline,.alb-rise.s-c3 .ar-crack .c3 polyline{opacity:1;animation:arCrack2 .45s var(--d) cubic-bezier(.2,.9,.3,1) forwards}
+.alb-rise.s-c1 .ar-crack .c1 .glow,.alb-rise.s-c2 .ar-crack .c2 .glow,.alb-rise.s-c3 .ar-crack .c3 .glow{opacity:.85}
+@keyframes arCrack2{to{stroke-dashoffset:0}}
+.alb-rise.s-c3 .ar-crack .glow{animation:arCrack2 .45s var(--d) forwards,arGlowBeat .7s .5s ease-in-out infinite alternate}
+@keyframes arGlowBeat{from{opacity:.6}to{opacity:1;stroke-width:10px}}
+.alb-rise .ar-tape{position:absolute;left:0;right:0;height:34px;overflow:hidden;display:flex;align-items:center;z-index:3;opacity:0;
+  background:repeating-linear-gradient(-45deg,#d40a1c 0 16px,#120206 16px 32px);box-shadow:0 0 22px rgba(255,0,40,.8)}
+.alb-rise .ar-tape span{white-space:nowrap;font-family:var(--f-display);font-weight:900;font-size:15px;letter-spacing:.3em;color:#fff;text-shadow:0 0 4px #000,0 0 2px #000;animation:bi-tape 3s linear infinite}
+.alb-rise .ar-tape.top{top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-110%)}
+.alb-rise .ar-tape.bottom{bottom:calc(env(safe-area-inset-bottom,0px) + 10px);transform:translateX(110%)}
+.alb-rise .ar-tape.bottom span{animation-direction:reverse}
+.alb-rise.s-tape .ar-tape{opacity:1;animation:arTapeIn .3s ease-out forwards}
+@keyframes arTapeIn{to{transform:none}}
+.alb-rise .ar-slash{left:50%;top:50%;width:160vmax;height:6px;margin:-3px 0 0 -80vmax;transform:rotate(-58deg) scaleX(0);opacity:0;
+  background:linear-gradient(90deg,transparent,#ffd0d0 20%,#ff1a2e 50%,#ffd0d0 80%,transparent);box-shadow:0 0 18px 6px rgba(255,20,40,.9),0 0 60px 18px rgba(255,0,30,.6);z-index:2}
+.alb-rise.s-slash .ar-slash{opacity:1;animation:arSlash .35s cubic-bezier(.6,0,.3,1) forwards}
+@keyframes arSlash{to{transform:rotate(-58deg) scaleX(1)}}
+.alb-rise.s-slash .ar-vig{opacity:1;background:radial-gradient(ellipse at 50% 45%,rgba(255,0,20,.15) 20%,rgba(120,0,10,.85) 100%)}
+.alb-rise .ar-ring{left:var(--rx,50%);top:var(--ry,12%);width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:5px solid #ff2a2a;box-shadow:0 0 24px 8px rgba(255,30,30,.85),inset 0 0 20px 6px rgba(255,80,80,.7);opacity:0}
+.alb-rise.s-wave .ar-ring{animation:arRing 1s cubic-bezier(.2,.7,.3,1) forwards}
+.alb-rise.s-wave .ar-ring.r2{animation-delay:.18s}
+@keyframes arRing{0%{opacity:1;transform:scale(.2)}70%{opacity:.9}100%{opacity:0;transform:scale(42)}}
+.alb-rise .ar-wipeflash{inset:0;background:radial-gradient(circle at var(--rx,50%) var(--ry,12%),rgba(255,60,60,.55),rgba(255,0,0,.12) 60%,transparent);opacity:0}
+.alb-rise.s-wave .ar-wipeflash{animation:arWf .9s ease-out}
+@keyframes arWf{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+.alb-rise.s-wave .ar-wave{display:none}
+#app .field .ar-doom{animation:arDoom .35s linear infinite;box-shadow:0 0 0 3px #ff2a2a,0 0 18px 6px rgba(255,30,30,.9)!important;filter:brightness(1.2) sepia(.4) hue-rotate(-30deg) saturate(2.5)}
+@keyframes arDoom{0%,100%{translate:0 0}25%{translate:-2px 1px}50%{translate:2px -1px}75%{translate:-1px -1px}}

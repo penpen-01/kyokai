@@ -127,6 +127,33 @@ const Bgm = (() => {
           "E6:0:8 C6:8:8", "A5:0:8 F5:8:8", "B5:0:6 D6:6:2 G6:8:8", "E6:0:16", "A6:0:4 G6:4:4 E6:8:8", "F6:0:4 E6:4:4 C6:8:8", "D#6:0:8 F#6:8:8", "G#6:0:16"] },
         drums: { vol: .55, bars: ["T...T.s.T...T.s.", "T...T.s.T.T.TTTc"] } }
     ] },
+    // 極級の隠しボス アルビオン（12-01）：登場は静かで不気味、前半は張りつめた白、本気は速く激しく
+    alb_in: { name: "ボス乱入「未知の生命反応」", group: "boss", bpm: 66, sections: [
+      { name: "A", chords: C("C3,Eb3,Gb3 C3,Eb3,G3 B2,D3,F3 C3,Eb3,Gb3"), pad: PADS.dark, bass: { vol: .12, pat: "r...............", long: true, type: "sine" },
+        arp: { vol: .03, pat: [0, 2, 1, 2], step: 4, oct: 2, inst: "bell" },
+        lead: { vol: .04, inst: "bell", bars: ["G5:0:6 Ab5:6:10", "Gb5:0:16", "F5:0:6 Gb5:6:10", "C6:0:8 B5:8:8"] },
+        drums: { vol: .25, bars: ["t...............", "................", "t.......t.......", "................"] } }
+    ] },
+    alb_boss: { name: "ボス戦「白き創造主」", group: "boss", bpm: 112, sections: [
+      { name: "A", chords: C("C2,G2,Eb3 Ab1,Eb2,C3 F2,C3,Ab3 G2,D3,B3"), pad: PADS.dark, bass: { vol: .17, pat: "r...r...r...r.o.", type: "saw" },
+        arp: { vol: .035, pat: [0, 1, 2, 1], step: 2, oct: 2, inst: "bell" },
+        lead: { vol: .05, inst: "box", bars: ["G5:0:4 Ab5:4:4 G5:8:4 Eb5:12:4", "C5:0:12 D5:12:4", "Eb5:0:4 F5:4:4 Ab5:8:8", "G5:0:8 F#5:8:4 B4:12:4"] },
+        drums: { vol: .4, bars: ["k.......t.......", "k.......t...t.t."] } },
+      { name: "B", chords: C("Ab1,Eb2,C3 Bb1,F2,D3 G1,D2,B2 C2,G2,Eb3"), pad: PADS.str, bass: { vol: .18, pat: "r.r.....r.r.....", type: "saw" },
+        arp: { vol: .035, pat: [0, 2, 1, 3], step: 1, oct: 2, inst: "pluck" },
+        lead: { vol: .055, inst: "flute", bars: ["C6:0:8 Bb5:8:8", "Ab5:0:8 F5:8:8", "B5:0:8 D6:8:8", "C6:0:16"] },
+        drums: { vol: .45, bars: ["k...s...k...s...", "k...s...k.k.s.ss"] } }
+    ] },
+    alb_rage: { name: "ボス戦「臨界」", group: "boss", bpm: 168, sections: [
+      { name: "A", chords: C("C2,G2,C3 Db2,Ab2,Db3 C2,G2,C3 B1,F#2,B2"), pad: PADS.dark, bass: { vol: .22, pat: "r.r.o.r.r.r.o.r.", type: "saw" },
+        arp: { vol: .035, pat: [0, 1, 2, 1], step: 1, oct: 2, inst: "pluck" },
+        lead: { vol: .065, inst: "square", bars: ["C5:0:2 Eb5:2:2 G5:4:2 C6:6:2 B5:8:4 G5:12:4", "Ab5:0:4 Db6:4:4 C6:8:8", "G5:0:2 C6:2:2 Eb6:4:4 D6:8:4 C6:12:4", "B5:0:8 F#5:8:8"] },
+        drums: { vol: .62, bars: ["k.k.s.k.k.k.s.k.", "k.k.s.k.k.k.s.kk"] } },
+      { name: "B", chords: C("Ab1,Eb2,Ab2 Bb1,F2,Bb2 Gb1,Db2,Gb2 G1,D2,G2"), pad: PADS.str, bass: { vol: .22, pat: "rrr.rrr.rrr.rrr.", type: "saw" },
+        arp: { vol: .04, pat: [0, 1, 2, 3], step: 1, oct: 2, inst: "pluck" },
+        lead: { vol: .065, inst: "brass", bars: ["Eb6:0:6 C6:6:2 Ab5:8:8", "F6:0:6 D6:6:2 Bb5:8:8", "Gb6:0:4 F6:4:4 Db6:8:8", "G6:0:8 D6:8:8"] },
+        drums: { vol: .65, bars: ["T.k.s.k.T.k.s.k.", "T.k.s.k.TtTtTTTc"] } }
+    ] },
     // 選定戦（2026-11-24）：カードを取り合う間は張りつめた「選定の間」、対戦は太鼓が走る「選ばれし札」
     sendraft: { name: "選定戦「選定の間」", group: "battle", bpm: 112, sections: [
       { name: "読み合い", chords: C("C3,Eb3,G3 C3,Eb3,G3 Ab2,C3,Eb3 Bb2,D3,F3 C3,Eb3,G3 C3,Eb3,G3 Db3,F3,Ab3 G2,B2,D3"), pad: PADS.dark, bass: { vol: .16, pat: "r..r..r.r..r..r.", type: "saw" },
@@ -318,6 +345,7 @@ const BgmSet = {
     if (this.preview && document.querySelector("#overlay:not([hidden]) .snd-panel")) return this.preview;   // 音の設定で曲を聞いているとき
     this.preview = null;
     if (typeof Splash !== "undefined" && Splash.shown) return "title";
+    if (document.querySelector(".bossin.albion")) return "alb_in";
     if (document.querySelector(".bossin")) return "warning";
     const o = document.getElementById("overlay"), vis = o && !o.hidden;
     const has = sel => vis && !!o.querySelector(sel);
@@ -326,12 +354,16 @@ const BgmSet = {
     if (has(".pkshop, .openstage, .rs, .ms-grid")) return "pack";
     if (has(".dedit, .cl-tools")) return "deck";
     const home = has(".panel.home");
+    if (document.querySelector(".bossin.albion")) return "alb_in";
     if (document.querySelector(".bossin")) return "warning";
     if (!home && typeof S !== "undefined" && S) {   // じゃんけんから結果の画面まで（タイトルに戻ると S は消える）
       const boss = S.battle && S.battle.kind === "boss", sen = S.sen || (S.battle && S.battle.kind === "sen");
       if (S.over) return typeof myResult === "function" && myResult() === "win" ? "win" : "lose";
       if (S.phase === "draft") return "sendraft";   // 選定戦のカードの取り合い
-      if (["rps", "choose", "mulligan"].includes(S.phase)) return boss ? "bossprep" : sen ? "sendraft" : "prep";
+      // ボス戦は、じゃんけんなどの準備の間からボスの曲のまま（12-01 オーナー：準備で落ち着いた曲になり盛り上がりが切れていた）
+      const alb = boss && S.boss && S.battle.boss === "kyoku";
+      if (alb) return S.boss.rage ? "alb_rage" : "alb_boss";
+      if (["rps", "choose", "mulligan"].includes(S.phase)) return boss ? "boss" : sen ? "sendraft" : "prep";
       return boss ? "boss" : sen ? "senbattle" : this.battleTrack();
     }
     return Bgm.TRACKS[this.home] ? this.home : "home";

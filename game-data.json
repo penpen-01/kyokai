@@ -1,5 +1,5 @@
 {
- "version": 314,
+ "version": 315,
  "updated": "2026-12-01",
  "config": {
   "PLAYER_HP": 20,
@@ -1602,13 +1602,13 @@
     "m3-funauta": 2,
     "f3-sango": 1,
     "x3-shouha": 1,
-    "f3-octa": 1,
+    "f3-utsubo": 1,
     "m3-scylla": 1,
     "m3-gantetsu": 1,
     "m3-hayate": 1,
     "f3-suiryu": 1,
     "m3-charybdis": 1,
-    "x3-nautilus": 1,
+    "m3-serpent": 1,
     "x3-kirai": 1,
     "m3-hakamori": 2,
     "m3-yadokari": 1,
@@ -10432,8 +10432,7 @@
    "limit": 3,
    "rarity": "legend",
    "keywords": [
-    "guard",
-    "unbreakable"
+    "guard"
    ],
    "effects": [
     {

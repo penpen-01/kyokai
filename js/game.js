@@ -262,6 +262,7 @@ function startTurn(pi, skipDraw) {
   if (S.specialWin != null && checkWin()) return;
   S.log.push({ sep: true, msg: `ターン${S.turnNo}：${pname(pi)}（エナジー${p.e}）` });
   if (!skipDraw) draw(pi);
+  if (pi === 1 && S.boss && S.boss.pendRep) bossSpawnReplica();   // 本気のあとのボスの最初のターン：設計図から白い複製体
   trigUnits(pi, "turnStart");
   cleanup();
   if (checkWin()) return;
@@ -958,9 +959,10 @@ function bossPhase2() {
     wipe() { [0, 1].forEach(pi => S.players[pi].field.filter(u => u.hp > 0).forEach(u => fxDestroy(u))); cleanup(); },
     hp() { b.hp = B.hp2; b.maxHp = b.hp; log(`${pname(1)}の体力が${b.hp}に戻った。`); },
     ward() { b.ward = 1; log(`${pname(1)}は結界を張った。`); },
-    replica() {
-      if (B.rec && DEF[B.rec] && !fieldFull(b)) { const u = addUnit(1, B.rec); u.replica = true; u.ready = false; log(`設計図が崩れ、${cname(B.rec)}の「白い複製体」が現れた！`); return u; }
-      log("設計図は何も記録していなかった。"); return null;
+    replica() {   // 12-01 オーナー：本気の直後に出すと実質速攻になるので、ボスの次のターンの始めに出す
+      if (B.rec && DEF[B.rec]) { B.pendRep = B.rec; log(`設計図が赤く脈打つ……次のターン、${cname(B.rec)}の「白い複製体」が現れる。`); }
+      else log("設計図は何も記録していなかった。");
+      return null;
     },
     done() {
       delete B.rec; B.trans = false;
@@ -970,52 +972,88 @@ function bossPhase2() {
       if (!SIM) render();
     }
   };
-  if (SIM || MODE !== "cpu" || typeof document === "undefined") { st.icon(); st.wipe(); st.hp(); st.ward(); st.replica(); st.done(); return; }
+  if (SIM || MODE !== "cpu" || typeof document === "undefined") { B.rage = true; st.icon(); st.wipe(); st.hp(); st.ward(); st.replica(); st.done(); return; }
   AlbionRise.play(g, B, st);
+}
+/* 設計図から白い複製体を出す（ボスの本気のあとの最初のターンの始め） */
+function bossSpawnReplica() {
+  const B = S.boss, id = B.pendRep, b = S.players[1]; delete B.pendRep;
+  if (!id || !DEF[id]) return;
+  if (fieldFull(b)) { log("場に空きがなく、白い複製体は現れなかった。"); return; }
+  const go = () => {
+    const u = addUnit(1, id); u.replica = true;
+    log(`設計図が崩れ、${cname(id)}の「白い複製体」が現れた！`);
+    if (!SIM) { fx(unitSel(u.uid), id, "land"); fx(unitSel(u.uid), "白い複製体", "trig"); try { Sound.play("rare", 2); Sound.play("burst"); } catch (e) {} }
+  };
+  if (SIM || typeof document === "undefined") return go();
+  // 設計図の札から、白い光がボスの場へ飛ぶ
+  const from = document.querySelector("#app .bp-badge"), to = document.querySelector('#app .field[data-zone="1"] .slot:not(:has([data-uid]))') || document.querySelector('#app .field[data-zone="1"]');
+  if (from && to && !Motion.reduced) {
+    const a = from.getBoundingClientRect(), c = to.getBoundingClientRect(), o = document.createElement("i"); o.className = "ar-orb"; document.body.appendChild(o);
+    try { o.animate([{ left: a.left + a.width / 2 + "px", top: a.top + a.height / 2 + "px", opacity: 0, scale: .4 }, { opacity: 1, scale: 1.2, offset: .2 }, { left: c.left + c.width / 2 + "px", top: c.top + c.height / 2 + "px", opacity: 1, scale: 2 }], { duration: 700, easing: "cubic-bezier(.5,0,.3,1)", fill: "forwards" }); } catch (e) {}
+    setTimeout(() => o.remove(), 760); try { Sound.play("flip"); } catch (e) {}
+    Motion.hold(800);
+  }
+  go();
 }
 /* 本気の演出（11-30 オーナー：力を入れる）。順番：倒した……？→鼓動→本気の絵→両方の場を破壊→体力の回復→結界→設計図から白い複製体。
    タップで一気に最後まで進む。動きを減らす設定では短く */
 const AlbionRise = {
+  // 12-01 オーナー：倒したあとの間を長く、ひびと震えを鼓動のように、本気の前にボス登場と同じ帯（赤）、曲を一気に上げる、全体除去をわかりやすく
   play(g, B, st) {
     const R = Motion.reduced, k = R ? 0.35 : 1;
     const app = document.getElementById("app");
     const v = document.createElement("div"); v.className = "alb-rise"; v.setAttribute("role", "alert");
     const art = DEF[B.face2] && DEF[B.face2].art;
-    // 文字は出さない（12-01 オーナー）。勝ったように金の光が差す→その光を赤いひびが引き裂く、で「倒したはずが……」を見せる
-    const cracks = [[50, 0, 38, 30, 44, 55, 30, 100], [50, 0, 62, 22, 58, 48, 74, 70, 70, 100], [50, 0, 20, 18, 0, 34], [50, 0, 82, 14, 100, 30], [44, 55, 10, 70], [58, 48, 92, 58]];
-    v.innerHTML = `<i class="ar-gold"></i><svg class="ar-crack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${cracks.map((c, j) => `<polyline style="--d:${(j * .06).toFixed(2)}s" points="${c.join(" ")}"/>`).join("")}</svg><i class="ar-vig"></i>
+    // ひび：ボスの顔のあたり（上の真ん中）から、3回の鼓動で広がる。stage 1→2→3
+    const cracks = [
+      [1, [50, 2, 46, 12, 49, 20]], [1, [50, 2, 55, 10, 53, 18]], [1, [46, 12, 40, 16]], [1, [55, 10, 61, 13]],
+      [2, [49, 20, 42, 34, 45, 46]], [2, [53, 18, 60, 30, 57, 42]], [2, [40, 16, 26, 24, 18, 22]], [2, [61, 13, 74, 20, 84, 18]], [2, [42, 34, 32, 38]], [2, [60, 30, 70, 36]],
+      [3, [45, 46, 36, 62, 40, 80, 30, 100]], [3, [57, 42, 66, 58, 62, 76, 72, 100]], [3, [18, 22, 6, 30, 0, 28]], [3, [84, 18, 94, 26, 100, 24]], [3, [32, 38, 14, 50, 0, 56]], [3, [70, 36, 86, 48, 100, 54]], [3, [36, 62, 20, 70]], [3, [66, 58, 82, 66]]];
+    const tape = `<span>${"DANGER ◆ DANGER ◆ ".repeat(10)}</span>`;
+    v.innerHTML = `<i class="ar-gold"></i>
+      <svg class="ar-crack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${cracks.map(([st2, c], j) => `<g class="c${st2}" style="--d:${((j % 6) * .05).toFixed(2)}s"><polyline class="glow" points="${c.join(" ")}"/><polyline class="core" points="${c.join(" ")}"/></g>`).join("")}</svg>
+      <i class="ar-vig"></i><i class="ar-slash"></i>
+      <div class="ar-tape top">${tape}</div><div class="ar-tape bottom">${tape}</div>
       <div class="ar-reveal">${art ? `<div class="ar-art" style="background-image:url('${esc(art)}')"></div>` : ""}<i class="ar-flash"></i><i class="ar-redge"></i></div>
-      <i class="ar-wave"></i><small class="ar-skip">タップで進む</small>`;
+      <i class="ar-ring"></i><i class="ar-ring r2"></i><i class="ar-wipeflash"></i>
+      <small class="ar-skip">タップで進む</small>`;
     document.body.appendChild(v);
     const snd = (n, l) => { try { Sound.play(n, l); } catch (e) {} };
     const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
     const avatar = () => document.querySelector('#app .avatar[data-player="1"]');
+    const beat = (n, strong) => { if (!app) return; app.classList.remove("alb-hb", "alb-hb2"); void app.offsetWidth; app.classList.add(strong ? "alb-hb2" : "alb-hb"); snd("face"); vib(strong ? [70, 90, 110] : [40, 80, 60]); };
     let fast = false, i = 0, timer = null;
     const steps = [
+      // 1. 倒した……ように見える（ボスの顔が灰色に沈み、勝ったような金の光）。長めの間
       [0, () => { const a = avatar(); if (a) a.classList.add("alb-crack"); v.classList.add("s-down"); snd("destroy"); vib(40); }],
-      [500, () => snd("rare")],
-      [1300, () => { v.classList.add("s-beat"); app && app.classList.add("alb-down"); snd("wardBreak", 2); snd("hit"); vib([80, 140, 80]); }],
-      [1600, () => snd("lose")],
-      [2100, () => { st.icon(); app && app.classList.remove("alb-down"); const a = avatar(); if (a) a.classList.remove("alb-crack"); v.classList.remove("s-down", "s-beat"); v.classList.add("s-reveal"); render(); snd("burst", 2); vib([30, 40, 200]); }],
-      [2350, () => snd("rare", 2)],
-      [3900, () => { v.classList.add("s-wave"); v.classList.remove("s-reveal");
-        // 盤面のカードを順番に砕く（見た目だけ。このあと本当に破壊する）
+      [600, () => snd("rare")],
+      // 2. 鼓動3回：ひびが広がり、画面が震え、赤く沈んでいく
+      [2000, () => { v.classList.add("s-c1"); beat(1); }],
+      [2750, () => { v.classList.add("s-c2"); app && app.classList.add("alb-down"); beat(2); snd("wardBreak"); }],
+      [3450, () => { v.classList.add("s-c3", "s-beat"); beat(3, true); snd("wardBreak", 2); snd("hit"); }],
+      // 3. 赤い帯がすべり込み、画面を斜めに裂く光。曲を「臨界」へ
+      [4150, () => { B.rage = true; v.classList.add("s-tape"); snd("swing"); vib([30, 30, 30]); }],
+      [4550, () => { v.classList.add("s-slash"); snd("burst"); }],
+      // 4. 本気の絵
+      [5000, () => { st.icon(); app && app.classList.remove("alb-down", "alb-hb", "alb-hb2"); const a = avatar(); if (a) a.classList.remove("alb-crack"); v.classList.remove("s-down", "s-beat", "s-c1", "s-c2", "s-c3", "s-slash"); v.classList.add("s-reveal"); render(); snd("burst", 2); vib([30, 40, 220]); }],
+      [5250, () => snd("rare", 2)],
+      // 5. 全体破壊：ボスの顔から赤い衝撃の輪が広がり、カードが赤く光って順に砕ける
+      [6900, () => { v.classList.remove("s-reveal", "s-tape"); v.classList.add("s-wave");
+        const a = avatar(); if (a) { const r = a.getBoundingClientRect(); v.style.setProperty("--rx", `${r.left + r.width / 2}px`); v.style.setProperty("--ry", `${r.top + r.height / 2}px`); }
         const els = [...document.querySelectorAll("#app .field [data-uid]")];
-        els.forEach((el, j) => setTimeout(() => { if (!fast && S === g) { try { Motion.shatter(el); } catch (e) {} if (j < 4) snd("destroy"); } }, j * 90 * k));
-        snd("swing"); vib(60); }],
-      [4700, () => { st.wipe(); render(); }],
-      [5300, () => { st.hp(); render(); fx(playerSel(1), `+${S.players[1].hp}`, "heal"); const a = avatar(); if (a) a.classList.add("alb-revive"); snd("heal", 2); }],
-      [6000, () => { st.ward(); render(); fx(playerSel(1), "結界", "wardup"); snd("wardUp"); }],
-      [6700, () => { // 設計図の光が、ボスの場へ飛んでいく
-        const from = document.querySelector("#app .cnt-bp"), to = document.querySelector('#app .field[data-zone="1"] .slot:not(:has([data-uid]))') || document.querySelector('#app .field[data-zone="1"]');
-        if (from && to && B.rec) { const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(); const o = document.createElement("i"); o.className = "ar-orb"; document.body.appendChild(o);
-          try { o.animate([{ left: a.left + a.width / 2 + "px", top: a.top + a.height / 2 + "px", opacity: 0, scale: .4 }, { opacity: 1, scale: 1, offset: .2 }, { left: b.left + b.width / 2 + "px", top: b.top + b.height / 2 + "px", opacity: 1, scale: 1.6 }], { duration: 650 * k, easing: "cubic-bezier(.5,0,.3,1)", fill: "forwards" }); } catch (e) {}
-          setTimeout(() => o.remove(), 700 * k); snd("flip"); } }],
-      [7400, () => { const u = st.replica(); render(); if (u) { fx(unitSel(u.uid), u.id, "land"); fx(unitSel(u.uid), "白い複製体", "trig"); snd("rare"); vib(40); } const a = avatar(); if (a) a.classList.remove("alb-revive"); }],
-      [8300, () => { v.classList.add("out"); setTimeout(() => v.remove(), 300); st.done(); }]
+        els.forEach(el => el.classList.add("ar-doom"));
+        els.forEach((el, j) => setTimeout(() => { if (!fast && S === g) { try { Motion.shatter(el); } catch (e) {} if (j < 5) snd("destroy"); } }, (350 + j * 110) * k));
+        snd("burst", 2); vib([60, 40, 120]); if (app) { app.classList.remove("alb-hb2"); void app.offsetWidth; app.classList.add("alb-hb2"); } }],
+      [8000, () => { st.wipe(); render(); }],
+      // 6. 体力の回復 → 結界 → 設計図が赤く脈打つ（次のターンに白い複製体）
+      [8600, () => { st.hp(); render(); fx(playerSel(1), `+${S.players[1].hp}`, "heal"); const a = avatar(); if (a) a.classList.add("alb-revive"); snd("heal", 2); }],
+      [9300, () => { st.ward(); render(); fx(playerSel(1), "結界", "wardup"); snd("wardUp"); }],
+      [10000, () => { st.replica(); render(); snd("creak"); const av = avatar(); if (av) av.classList.remove("alb-revive"); }],
+      [10900, () => { v.classList.add("out"); setTimeout(() => v.remove(), 300); app && app.classList.remove("alb-hb", "alb-hb2"); st.done(); }]
     ];
     const run = () => {
-      if (S !== g) { v.remove(); app && app.classList.remove("alb-down"); return; }
+      if (S !== g) { v.remove(); app && app.classList.remove("alb-down", "alb-hb", "alb-hb2"); return; }
       const [, fn] = steps[i++]; try { fn(); } catch (e) { console.error(e); }
       if (i >= steps.length) return;
       if (fast) return run();
@@ -2276,6 +2314,13 @@ function playerIcon(pi) {
   cands.sort((x, y) => y.cost - x.cost || RARITY_ORDER.indexOf(y.rarity) - RARITY_ORDER.indexOf(x.rarity));
   return cands[0] ? cands[0].id : null;
 }
+/* 対戦中の名前：長い名前は横に流して全部読めるようにする（12-01）。描き直しても流れが途切れないよう、時刻から位置を決める */
+function nameMarquee(name) {
+  const n = String(name || "");
+  if (n.length <= 7) return `<b>${esc(n)}</b>`;
+  const dur = Math.max(6, n.length * 0.55), d = -((Date.now() / 1000) % dur);
+  return `<b class="mq" title="${esc(n)}"><span style="animation-duration:${dur.toFixed(1)}s;animation-delay:${d.toFixed(2)}s"><i>${esc(n)}</i><i>${esc(n)}</i></span></b>`;
+}
 const MENU_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>';
 function pbarHTML(pi) {
   const p = S.players[pi];
@@ -2289,8 +2334,11 @@ function pbarHTML(pi) {
   const status = typeof Online !== "undefined" && MODE === "online" && pi === OP ? Online.oppStatusHTML() : "";
   // 歯車の枚数（相手のも見える）と、このターンに使ったカードの枚数（詠唱・タマモなどの目安）
   const gearN = gearsOf(p), usedN = S.phase === "play" && S.turn === pi && !S.over ? (p.played || 0) : 0;
-  const bp = pi === 1 && S.boss && S.boss.bp ? (S.boss.phase === 1 ? `<i class="cnt-bp" title="設計図：${S.boss.rec ? esc(cname(S.boss.rec)) : "記録なし"}（本気になったとき、記録したキャラの白い複製体が現れる）" aria-label="設計図：${S.boss.rec ? esc(cname(S.boss.rec)) : "記録なし"}">${S.boss.rec && DEF[S.boss.rec].art ? `<span class="bp-pic" style="background-image:url('${esc(DEF[S.boss.rec].art)}')"></span>` : ""}設計図</i>` : "") : "";
-  const extra = `${bp}${p.ward ? `<i class="cnt-ward">結界</i>` : ""}${gearN ? `<i class="cnt-gear">歯車 ${gearN}</i>` : ""}${usedN ? `<i class="cnt-used">使用 ${usedN}枚</i>` : ""}`;
+  // 設計図（12-01）：ボスの顔の横の札。押すと記録したキャラを見られる。本気のあとは、複製体が出るまで赤く脈打つ
+  const bpRec = S.boss && (S.boss.phase === 1 ? S.boss.rec : S.boss.pendRep);
+  const bp = pi === 1 && S.boss && S.boss.bp && (S.boss.phase === 1 || S.boss.pendRep) ? `<button type="button" class="bp-badge ${S.boss.pendRep ? "pend" : ""}" data-act="bpInfo" aria-label="設計図：${bpRec ? esc(cname(bpRec)) : "記録なし"}">
+      <span class="bp-card" ${bpRec && DEF[bpRec] && DEF[bpRec].art ? `style="background-image:url('${esc(DEF[bpRec].art)}')"` : ""}>${bpRec ? "" : "？"}</span><small>設計図</small></button>` : "";
+  const extra = `${p.ward ? `<i class="cnt-ward">結界</i>` : ""}${gearN ? `<i class="cnt-gear">歯車 ${gearN}</i>` : ""}${usedN ? `<i class="cnt-used">使用 ${usedN}枚</i>` : ""}`;
   const left = pi === OP
     ? `<button type="button" class="menubtn" data-act="menu" aria-label="メニュー">${MENU_ICON}</button><span class="counts"><i><span class="mback" aria-hidden="true"></span>手札 ${p.hand.length}</i><i><span class="mback" aria-hidden="true"></span>山札 ${p.deck.length}</i>${extra}</span>`
     : `${DATA_INFO.draft ? '<span class="draftbadge">試遊中</span>' : ""}${typeof Stamps !== "undefined" ? Stamps.btnHTML() : ""}<span class="counts"><i>手札 ${p.hand.length}/${CONFIG.HAND_MAX}</i>${extra}</span>`;
@@ -2304,9 +2352,9 @@ function pbarHTML(pi) {
       ${p.frame ? `<img class="frame-skin" src="${esc(p.frame)}" alt="" aria-hidden="true">` : `<span class="halo" aria-hidden="true"></span>`}
       <span class="face">${art ? iconImgHTML(icon) : `<span class="glyph">召</span>`}</span>
       ${wardHTML(pi, p.ward)}${hp <= 5 ? `<span class="hpglow" aria-hidden="true"></span>` : ""}<span class="hpgem ${hp <= 5 ? "low" : ""}"><b class="hpv">${hp}</b></span>
-    </button>
+    </button>${bp}
     <div class="pl-right">
-      <div class="pname"><b>${esc(p.name)}</b>${p.title && pi !== ME ? `<small class="ptitle">${esc(p.title)}</small>` : ""}${S.phase === "play" && S.turn === pi && !S.over ? `<span class="acting">行動中</span>` : ""}${status}</div>
+      <div class="pname">${nameMarquee(p.name)}${p.title && pi !== ME ? `<small class="ptitle">${esc(p.title)}</small>` : ""}${S.phase === "play" && S.turn === pi && !S.over ? `<span class="acting">行動中</span>` : ""}${status}</div>
       <div class="energy" aria-label="エナジー ${p.e}/${p.maxE}"><span class="pips">${pips}</span><span class="etext ${p.e > p.maxE ? "tmp" : ""}">${p.e}<small>/${p.maxE}</small></span></div>
     </div></div>`;
 }
@@ -2372,7 +2420,7 @@ function fieldHTML(pi) {
       ui.mode === "target" && Object.values(ui.picked).includes(u.uid) ? "sel" : "",
       ui.sel && ui.sel.kind === "unit" && ui.sel.uid === u.uid ? "sel" : ""
     ].join(" ");
-    s += `<div class="slot">${cardHTML(DEF[u.id], { unit: u, pi, cls: cls + (u.replica ? " replica" : "") + (u.skin ? " mimic" : ""), showCost: false, ...(u.skin && DEF[u.skin] && DEF[u.skin].art ? { look: { a: DEF[u.skin].art } } : {}), attrs: `data-uid="${u.uid}" data-owner="${pi}"` })}</div>`;
+    s += `<div class="slot">${cardHTML(unitFace(u), { unit: u, pi, cls: cls + (u.replica ? " replica" : "") + (u.skin ? " mimic" : ""), showCost: false, ...(u.skin ? { look: null } : {}), attrs: `data-uid="${u.uid}" data-owner="${pi}"` })}</div>`;
   }
   return `<div class="field" data-zone="${pi}" style="--cols:${CONFIG.FIELD_MAX}">${s}</div>`;
 }
@@ -2688,8 +2736,25 @@ function layoutHand() {
   });
 }
 
+/* 写し取ったイドラ（12-01）：名前・レア度・世界・絵はイドラのまま、数値と能力は写したカード */
+function unitFace(u) {
+  const d = DEF[u.id]; if (!u.skin || !DEF[u.skin]) return d;
+  const s = DEF[u.skin]; return { ...d, name: s.name, rarity: s.rarity, world: s.world, cost: s.cost, art: s.art, glyph: s.glyph };
+}
 function detailHTML(id, unit, owner, full) {
   const d = DEF[id];
+  if (unit && unit.skin && DEF[unit.skin]) {   // 写し取ったイドラ
+    const f = unitFace(unit);
+    return `
+    <div class="sheet-card">${cardHTML(f, { unit, static: true, pi: owner, look: null })}</div>
+    <div class="sheet-body">
+      <div class="sh-name">${esc(f.name)}</div>
+      <div class="sh-meta">${WORLDS[f.world]} ・ ${TYPES[f.type]} ・ コスト${f.cost}</div>
+      <div class="sh-stats">攻撃 ${unit.atk} ／ 体力 ${unit.hp}/${unit.maxHp}</div>
+      <p class="sh-text"><b>写し取り：${esc(d.name)}</b>（${esc(d.name)}の攻撃力・体力・能力を写している）</p>
+      ${unit.silenced ? `<p class="sh-text">沈黙：効果と能力をすべて失っています。</p>` : `<p class="sh-text">${cardTextHTML(d, { full })}</p>`}
+    </div>`;
+  }
   const statLine = d.type === "char"
     ? `<div class="sh-stats">攻撃 ${unit ? unit.atk : d.atk} ／ 体力 ${unit ? `${unit.hp}/${unit.maxHp}` : d.hp}${unit && unit.frozen ? "（凍結：次のターンは攻撃できません）" : unit && !unit.ready && owner === ME ? "（このターンは攻撃できません）" : ""}</div>`
     : "";
@@ -4159,6 +4224,14 @@ function handleAct(act, el) {
     case "fxToggle": Fx.toggle(); showOptions(); break;
     case "scMode": if (Account.data) { if (Account.data.scMode === "fav") delete Account.data.scMode; else Account.data.scMode = "fav"; Account.save(); toast(Account.data.scMode === "fav" ? (CARDS.some(c => Account.isFav(c.id, 1) && Account.owned(c.id) > 0) ? "飾り棚にお気に入り1のカードだけを回します" : "飾り棚にお気に入り1のカードだけを回します（まだ入れていないので、今はすべてのカード）") : "飾り棚に持っているカードをすべて回します"); } showOptions(); break;
     case "favNames": FavNames.show(); return;
+    case "bpInfo": {   // 設計図：記録したキャラと、しくみの説明
+      const id = S && S.boss && (S.boss.phase === 1 ? S.boss.rec : S.boss.pendRep), c = id && DEF[id];
+      document.body.insertAdjacentHTML("beforeend", `<div class="dmodal helpbox bp-help" data-act="helpClose"><div class="dmodal-in" role="dialog" aria-label="設計図" data-act="noop"><b class="hb-t">設計図</b>
+        ${c ? `<div class="bp-show">${cardHTML(c, { static: true })}</div>` : ""}
+        <div class="hb-h">${S.boss.phase === 1 ? `あなたが出したキャラのうち、<b>コストが一番高いもの</b>（同じなら攻撃力が高いもの）を記録しています。<br>アルビオンの体力を0にすると本気になり、その次のターンの始めに、記録したキャラの<b>白い複製体</b>（同じ攻撃力・体力・能力）が現れます。<br>今の記録：<b>${c ? esc(c.name) : "なし"}</b>` : `次のアルビオンのターンの始めに、<b>${c ? esc(c.name) : ""}</b>の白い複製体が現れます。`}</div>
+        <button type="button" class="btn" data-act="helpClose">閉じる</button></div></div>`);
+      return;
+    }
     case "favNamesSave": FavNames.save(); return;
     case "favNamesClose": FavNames.close(); return;
     case "cardFav": { const id = el.dataset.id, g = +el.dataset.g || 1; if (!DEF[id] || !(Account.owned(id) > 0)) break; Account.toggleFav(id, g); Sound.play("click");
