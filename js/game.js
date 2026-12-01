@@ -979,7 +979,9 @@ const AlbionRise = {
     const app = document.getElementById("app");
     const v = document.createElement("div"); v.className = "alb-rise"; v.setAttribute("role", "alert");
     const art = DEF[B.face2] && DEF[B.face2].art;
-    v.innerHTML = `<i class="ar-vig"></i><div class="ar-down"><b>撃破……？</b></div>
+    // 文字は出さない（12-01 オーナー）。勝ったように金の光が差す→その光を赤いひびが引き裂く、で「倒したはずが……」を見せる
+    const cracks = [[50, 0, 38, 30, 44, 55, 30, 100], [50, 0, 62, 22, 58, 48, 74, 70, 70, 100], [50, 0, 20, 18, 0, 34], [50, 0, 82, 14, 100, 30], [44, 55, 10, 70], [58, 48, 92, 58]];
+    v.innerHTML = `<i class="ar-gold"></i><svg class="ar-crack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${cracks.map((c, j) => `<polyline style="--d:${(j * .06).toFixed(2)}s" points="${c.join(" ")}"/>`).join("")}</svg><i class="ar-vig"></i>
       <div class="ar-reveal">${art ? `<div class="ar-art" style="background-image:url('${esc(art)}')"></div>` : ""}<i class="ar-flash"></i>
         <div class="ar-txt"><small>${esc(S.players[1].name)}</small><b data-t="本気">本気</b><span>白き捕食者が、真の力を解き放つ</span></div></div>
       <i class="ar-wave"></i><small class="ar-skip">タップで進む</small>`;
@@ -989,10 +991,11 @@ const AlbionRise = {
     const avatar = () => document.querySelector('#app .avatar[data-player="1"]');
     let fast = false, i = 0, timer = null;
     const steps = [
-      [0, () => { app && app.classList.add("alb-down"); const a = avatar(); if (a) a.classList.add("alb-crack"); v.classList.add("s-down"); snd("destroy"); vib(40); }],
-      [700, () => snd("hit")],
-      [1300, () => { v.classList.add("s-beat"); snd("lose"); vib([80, 140, 80]); }],
-      [2100, () => { st.icon(); app && app.classList.remove("alb-down"); const a = avatar(); if (a) a.classList.remove("alb-crack"); v.classList.remove("s-down"); v.classList.add("s-reveal"); render(); snd("burst", 2); vib([30, 40, 200]); }],
+      [0, () => { const a = avatar(); if (a) a.classList.add("alb-crack"); v.classList.add("s-down"); snd("destroy"); vib(40); }],
+      [500, () => snd("rare")],
+      [1300, () => { v.classList.add("s-beat"); app && app.classList.add("alb-down"); snd("wardBreak", 2); snd("hit"); vib([80, 140, 80]); }],
+      [1600, () => snd("lose")],
+      [2100, () => { st.icon(); app && app.classList.remove("alb-down"); const a = avatar(); if (a) a.classList.remove("alb-crack"); v.classList.remove("s-down", "s-beat"); v.classList.add("s-reveal"); render(); snd("burst", 2); vib([30, 40, 200]); }],
       [2350, () => snd("rare", 2)],
       [3900, () => { v.classList.add("s-wave"); v.classList.remove("s-reveal");
         // 盤面のカードを順番に砕く（見た目だけ。このあと本当に破壊する）

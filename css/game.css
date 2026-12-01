@@ -4243,9 +4243,10 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .card.replica .art img,.card.replica img{filter:grayscale(1) brightness(1.5) contrast(.85)}
 .card.replica{box-shadow:0 0 0 2px rgba(235,245,255,.85),0 0 14px rgba(200,225,255,.8)}
 /* ---- アルビオンの本気（11-30）---- */
-#app.alb-down{filter:grayscale(.9) brightness(.7);transition:filter .6s ease}
+#app.alb-down{filter:grayscale(.7) brightness(.6) sepia(.3) hue-rotate(-30deg);transition:filter .4s ease}
 #app{transition:filter .5s ease}
-.avatar.alb-crack{animation:arShake .45s linear 2}
+.avatar.alb-crack{animation:arShake .45s linear 2,arSink 1.2s .2s ease-in forwards}
+@keyframes arSink{to{filter:grayscale(1) brightness(.55);scale:.92}}
 .avatar.alb-crack::after{content:"";position:absolute;inset:-4px;border-radius:50%;pointer-events:none;
   background:linear-gradient(115deg,transparent 46%,#fff 47%,transparent 49%),linear-gradient(40deg,transparent 52%,#fff 53%,transparent 55%),linear-gradient(170deg,transparent 30%,rgba(255,255,255,.9) 31%,transparent 33%);opacity:.9}
 .avatar.alb-revive{box-shadow:0 0 0 3px #fff,0 0 24px 8px rgba(255,80,80,.9)!important}
@@ -4255,10 +4256,16 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .alb-rise .ar-vig{inset:0;opacity:0;background:radial-gradient(ellipse at 50% 45%,transparent 35%,rgba(170,0,10,.75) 100%)}
 .alb-rise.s-beat .ar-vig{animation:arBeat .7s ease-out 2}
 @keyframes arBeat{0%{opacity:0}15%{opacity:1}40%{opacity:.35}55%{opacity:.9}100%{opacity:0}}
-.alb-rise .ar-down{left:0;right:0;top:44%;text-align:center;opacity:0}
-.alb-rise .ar-down b{position:static;font-family:var(--f-display);font-size:clamp(26px,8vw,40px);letter-spacing:.2em;color:#e9e9ee;text-shadow:0 2px 10px #000}
-.alb-rise.s-down .ar-down{animation:arDown 2s ease-out forwards}
-@keyframes arDown{0%{opacity:0;transform:scale(1.2)}20%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:scale(.96)}}
+.alb-rise .ar-gold{inset:0;opacity:0;background:radial-gradient(ellipse 70% 45% at 50% 8%,rgba(255,236,170,.75),rgba(255,210,110,.25) 45%,transparent 75%),repeating-conic-gradient(from 180deg at 50% 0%,rgba(255,230,150,.22) 0 4deg,transparent 4deg 11deg);mix-blend-mode:screen}
+.alb-rise.s-down .ar-gold{animation:arGold 1.3s ease-out forwards}
+.alb-rise.s-beat .ar-gold{animation:arGoldOut .5s ease-in forwards}
+@keyframes arGold{0%{opacity:0}100%{opacity:1}}
+@keyframes arGoldOut{0%{opacity:1;filter:none}30%{opacity:1;filter:hue-rotate(-40deg) saturate(3)}100%{opacity:0;filter:hue-rotate(-40deg) saturate(3)}}
+.alb-rise .ar-crack{inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.alb-rise .ar-crack polyline{fill:none;stroke:#ff2b2b;stroke-width:.7;vector-effect:non-scaling-stroke;stroke-linejoin:bevel;filter:drop-shadow(0 0 3px #ff0000) drop-shadow(0 0 8px rgba(255,0,0,.8));stroke-dasharray:300;stroke-dashoffset:300;opacity:0}
+.alb-rise.s-beat .ar-crack polyline{opacity:1;animation:arCrack .45s var(--d) ease-out forwards}
+@keyframes arCrack{to{stroke-dashoffset:0}}
+.alb-rise .ar-crack polyline{stroke-width:3}
 .alb-rise .ar-reveal{inset:0;opacity:0;visibility:hidden}
 .alb-rise.s-reveal .ar-reveal{visibility:visible;animation:arIn .25s ease-out forwards,arQuake .5s .05s linear}
 @keyframes arIn{0%{opacity:0}100%{opacity:1}}
