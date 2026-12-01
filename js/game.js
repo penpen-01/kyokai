@@ -3837,7 +3837,7 @@ function bossIntro(B, done) {
   const nx = h / Math.hypot(w, h), ny = w / Math.hypot(w, h); // 対角線に垂直な向き（右下向き）
   const gap = Math.min(w, h) * 0.11;
   v.style.cssText = `--ang:${ang}deg;--dx:${nx * gap}px;--dy:${ny * gap}px;--diag:${Math.hypot(w, h) + 40}px`;
-  const tape = `<span>${`WARNING ▲ ${B.warn} ▲ `.repeat(8)}</span>`;
+  const tape = `<span>${`${B.cls === "albion" ? "UNKNOWN ◇" : "WARNING ▲"} ${B.warn} ${B.cls === "albion" ? "◇" : "▲"} `.repeat(8)}</span>`;
   v.innerHTML = `
     <div class="bi-void">${face ? `<div class="bi-face" style="background-image:url('${esc(face)}')"></div><div class="bi-face full" style="background-image:url('${esc(face)}')"></div>` : ""}</div>
     <div class="bi-half a"></div><div class="bi-half b"></div>
@@ -3846,7 +3846,7 @@ function bossIntro(B, done) {
     <div class="bi-pulse"></div>
     <div class="bi-tape top">${tape}</div><div class="bi-tape bottom">${tape}</div>
     <div class="bi-text">
-      <p class="bi-warn">WARNING</p>
+      <p class="bi-warn">${B.cls === "albion" ? "UNKNOWN" : "WARNING"}</p>
       <p class="bi-t">${esc(B.title)}</p>
       <p class="bi-n" data-t="${esc(B.name)}">${esc(B.name)}</p>
       <p class="bi-s">が乱入した！</p>
@@ -3857,9 +3857,15 @@ function bossIntro(B, done) {
   const go = () => { if (fin) return; fin = true; try { done(); } catch (e) { console.error(e); } v.classList.add("out"); setTimeout(() => v.remove(), 260); };
   v.addEventListener("click", go);
   document.body.appendChild(v);
-  if (typeof Sound !== "undefined") { try { Sound.play("lose"); } catch (e) {} }
-  if (navigator.vibrate) { try { navigator.vibrate([60, 120, 60, 500, 200]); } catch (e) {} }
-  setTimeout(go, 5200);
+  // アルビオン（12-01 オーナー）：本気で盛り上げるので、登場は静かで不気味に。警報の音・強い振動はなし
+  if (B.cls === "albion") {
+    const at = (t, n) => setTimeout(() => { if (!fin) { try { Sound.play(n); } catch (e) {} } }, t);
+    at(0, "creak"); at(1100, "flip"); at(2000, "open"); at(2900, "rare");
+  } else {
+    if (typeof Sound !== "undefined") { try { Sound.play("lose"); } catch (e) {} }
+    if (navigator.vibrate) { try { navigator.vibrate([60, 120, 60, 500, 200]); } catch (e) {} }
+  }
+  setTimeout(go, B.cls === "albion" ? 5600 : 5200);
 }
 function bossReward(lv = "hard") {
   Account.data.srTickets = Account.srTickets + 1;

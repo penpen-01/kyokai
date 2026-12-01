@@ -4296,3 +4296,23 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 @keyframes arEdge{from{opacity:.55}to{opacity:1}}
 /* 能力の印が多いときの「+N」（12-01） */
 .card .marks .mk.mk-more{background:#2a2f4a;color:#fff;border-color:#8a93c0;font-size:.85em;letter-spacing:-.02em}
+/* ---- アルビオンの登場（12-01）：静かで不気味。白い霧・青白い光・ゆっくり。揺れや赤い警報はなし ---- */
+.bossin.albion{animation:none;background:#dfe4ea}
+.bossin.albion .bi-void{background:radial-gradient(circle at 50% 42%,#f4f7fa,#b9c3cf 55%,#5d6673),repeating-linear-gradient(0deg,transparent 0 23px,rgba(120,170,220,.18) 23px 24px),repeating-linear-gradient(90deg,transparent 0 23px,rgba(120,170,220,.18) 23px 24px);background-blend-mode:normal,multiply,multiply}
+.bossin.albion .bi-face{filter:saturate(.85);animation-duration:2s}
+.bossin.albion .bi-half{filter:grayscale(1) brightness(.55)}
+.bossin.albion .bi-half::after{background:linear-gradient(180deg,rgba(235,240,245,.25),rgba(200,210,222,.55))}
+.bossin.albion .bi-crack{background:linear-gradient(90deg,#fff,#dff4ff 30%,#9fd8ff 50%,#dff4ff 70%,#fff);box-shadow:0 0 12px 3px rgba(180,225,255,.9),0 0 46px 12px rgba(220,235,255,.6);animation-duration:.9s,.5s;animation-delay:.7s,1.6s}
+.bossin.albion .bi-edge{background:linear-gradient(90deg,#e8f6ff,#a8dcff 50%,#e8f6ff);box-shadow:0 0 10px 3px rgba(170,220,255,.8),0 0 28px 8px rgba(230,240,255,.5)}
+.bossin.albion .bi-flash{background:#f6fbff;animation-duration:1.1s}
+.bossin.albion .bi-pulse{animation:none;box-shadow:inset 0 0 90px 30px rgba(255,255,255,.55)}
+.bossin.albion .bi-tape{background:repeating-linear-gradient(-45deg,#e9edf2 0 16px,#aab4c0 16px 32px);box-shadow:0 0 18px rgba(200,215,235,.6)}
+.bossin.albion .bi-tape span{color:#3b4350;text-shadow:none;animation-duration:14s}
+.bossin.albion .bi-text{background:linear-gradient(180deg,transparent,rgba(20,26,36,.5) 25%,rgba(20,26,36,.5) 75%,transparent)}
+.bossin.albion .bi-warn{color:#eaf6ff;text-shadow:0 0 14px #8fd0ff,0 0 2px #fff;animation:bi-in .8s .2s forwards}
+.bossin.albion .bi-t{color:#d6ecff}
+.bossin.albion .bi-n{text-shadow:0 2px 12px #000,0 0 22px rgba(170,215,255,.85)}
+.bossin.albion .bi-n::before{color:#d8e4f0}
+.bossin.albion .bi-n::after{color:#9fd8ff}
+.bossin.albion .bi-s{color:#e6f2ff}
+.bossin.albion .bi-skip{color:rgba(20,26,36,.55)}
