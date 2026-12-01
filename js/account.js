@@ -80,14 +80,14 @@ const Account = {
         this.code = code;
         // 前回、保存が届かないまま閉じた（通信が切れていた・オフラインで遊んだ）変更が端末に残っていれば、それを保存する
         const keep = this.unsaved(cache, d);
-        this.data = this.fix(keep ? cache : d); this.status = "ready"; this.writeCache(); this.watch(); this.streakAbandon();
+        this.data = this.fix(keep ? cache : d); this.status = "ready"; this.writeCache(); this.watch(); if (!(typeof BattleSave !== "undefined" && BattleSave.has())) this.streakAbandon();
         if (keep) { this.saveNow(); this.recovered = true; }
         this.watchNet();
         return;
       }
       // 読み込みに失敗しただけのときは、端末に残っている古いデータでサーバーを上書きしない（オフライン扱い）
       if (failed && cache) { this.code = code; this.data = this.fix(cache); this.status = "offline"; this.retryLater(); return; }
-      if (cache && cache.gold != null) { this.code = code; this.data = this.fix(cache); this.status = "ready"; this.watch(); this.streakAbandon(false); this.save(); return; }
+      if (cache && cache.gold != null) { this.code = code; this.data = this.fix(cache); this.status = "ready"; this.watch(); if (!(typeof BattleSave !== "undefined" && BattleSave.has())) this.streakAbandon(false); this.save(); return; }
     }
     await this.create();
   },

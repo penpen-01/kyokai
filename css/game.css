@@ -4243,8 +4243,6 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .card.replica .art img,.card.replica img{filter:grayscale(1) brightness(1.5) contrast(.85)}
 .card.replica{box-shadow:0 0 0 2px rgba(235,245,255,.85),0 0 14px rgba(200,225,255,.8)}
 /* ---- アルビオンの本気（11-30）---- */
-#app.alb-down{filter:grayscale(.7) brightness(.6) sepia(.3) hue-rotate(-30deg);transition:filter .4s ease}
-#app{transition:filter .5s ease}
 .avatar.alb-crack{animation:arShake .45s linear 2,arSink 1.2s .2s ease-in forwards}
 @keyframes arSink{to{filter:grayscale(1) brightness(.55);scale:.92}}
 .avatar.alb-crack::after{content:"";position:absolute;inset:-4px;border-radius:50%;pointer-events:none;
@@ -4326,13 +4324,13 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .pname b.mq span i{font-style:normal;padding-right:2.5em}
 @keyframes pnameMq{0%,12%{transform:translateX(0)}100%{transform:translateX(-50%)}}
 /* ---- 本気の演出 その2（12-01）：鼓動・ひび・赤い帯・斜めの裂け目・衝撃の輪 ---- */
-#app.alb-hb{animation:arHb .55s ease-out}
-#app.alb-hb2{animation:arHb2 .7s ease-out}
+.alb-rise.hb{animation:arHb .55s ease-out}
+.alb-rise.hb2{animation:arHb2 .7s ease-out}
 @keyframes arHb{0%{transform:none}12%{transform:scale(1.018)}24%{transform:scale(.995)}38%{transform:scale(1.012)}60%,100%{transform:none}}
 @keyframes arHb2{0%{transform:none}8%{transform:scale(1.035) translate(-3px,2px)}18%{transform:scale(.99) translate(3px,-2px)}30%{transform:scale(1.025) translate(-2px,1px)}45%{transform:scale(1) translate(1px,0)}100%{transform:none}}
 .alb-rise .ar-crack{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .alb-rise .ar-crack polyline{fill:none;stroke-linejoin:miter;stroke-linecap:round;vector-effect:non-scaling-stroke;stroke-dasharray:400;stroke-dashoffset:400;opacity:0}
-.alb-rise .ar-crack .glow{stroke:#ff1a1a;stroke-width:7px;filter:blur(2px);opacity:0}
+.alb-rise .ar-crack .glow{stroke:rgba(255,26,26,.55);stroke-width:8px;opacity:0}
 .alb-rise .ar-crack .core{stroke:#fff4f4;stroke-width:2px}
 .alb-rise.s-c1 .ar-crack .c1 polyline,.alb-rise.s-c2 .ar-crack .c2 polyline,.alb-rise.s-c3 .ar-crack .c3 polyline{opacity:1;animation:arCrack2 .45s var(--d) cubic-bezier(.2,.9,.3,1) forwards}
 .alb-rise.s-c1 .ar-crack .c1 .glow,.alb-rise.s-c2 .ar-crack .c2 .glow,.alb-rise.s-c3 .ar-crack .c3 .glow{opacity:.85}
@@ -4360,5 +4358,9 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .alb-rise.s-wave .ar-wipeflash{animation:arWf .9s ease-out}
 @keyframes arWf{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
 .alb-rise.s-wave .ar-wave{display:none}
-#app .field .ar-doom{animation:arDoom .35s linear infinite;box-shadow:0 0 0 3px #ff2a2a,0 0 18px 6px rgba(255,30,30,.9)!important;filter:brightness(1.2) sepia(.4) hue-rotate(-30deg) saturate(2.5)}
+#app .field .ar-doom{position:relative;animation:arDoom .3s linear 3;box-shadow:0 0 0 3px #ff2a2a!important}
+#app .field .ar-doom::after{content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(255,30,30,.45);pointer-events:none;z-index:9}
 @keyframes arDoom{0%,100%{translate:0 0}25%{translate:-2px 1px}50%{translate:2px -1px}75%{translate:-1px -1px}}
+/* 画面を赤黒く沈める板（12-01：#app の filter は重いので、板を重ねる） */
+.alb-rise .ar-tint{inset:0;background:rgba(40,0,6,.55);opacity:0;transition:opacity .4s}
+.alb-rise.s-tint .ar-tint{opacity:1}

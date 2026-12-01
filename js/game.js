@@ -1013,7 +1013,7 @@ const AlbionRise = {
     const tape = `<span>${"DANGER ◆ DANGER ◆ ".repeat(10)}</span>`;
     v.innerHTML = `<i class="ar-gold"></i>
       <svg class="ar-crack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${cracks.map(([st2, c], j) => `<g class="c${st2}" style="--d:${((j % 6) * .05).toFixed(2)}s"><polyline class="glow" points="${c.join(" ")}"/><polyline class="core" points="${c.join(" ")}"/></g>`).join("")}</svg>
-      <i class="ar-vig"></i><i class="ar-slash"></i>
+      <i class="ar-tint"></i><i class="ar-vig"></i><i class="ar-slash"></i>
       <div class="ar-tape top">${tape}</div><div class="ar-tape bottom">${tape}</div>
       <div class="ar-reveal">${art ? `<div class="ar-art" style="background-image:url('${esc(art)}')"></div>` : ""}<i class="ar-flash"></i><i class="ar-redge"></i></div>
       <i class="ar-ring"></i><i class="ar-ring r2"></i><i class="ar-wipeflash"></i>
@@ -1022,7 +1022,8 @@ const AlbionRise = {
     const snd = (n, l) => { try { Sound.play(n, l); } catch (e) {} };
     const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
     const avatar = () => document.querySelector('#app .avatar[data-player="1"]');
-    const beat = (n, strong) => { if (!app) return; app.classList.remove("alb-hb", "alb-hb2"); void app.offsetWidth; app.classList.add(strong ? "alb-hb2" : "alb-hb"); snd("face"); vib(strong ? [70, 90, 110] : [40, 80, 60]); };
+    // 鼓動：画面全体（#app）を拡大すると iPhone で重く落ちるので、重ね板だけを揺らす（12-01）
+    const beat = (n, strong) => { v.classList.remove("hb", "hb2"); void v.offsetWidth; v.classList.add(strong ? "hb2" : "hb"); snd("face"); vib(strong ? [70, 90, 110] : [40, 80, 60]); };
     let fast = false, i = 0, timer = null;
     const steps = [
       // 1. 倒した……ように見える（ボスの顔が灰色に沈み、勝ったような金の光）。長めの間
@@ -1030,13 +1031,13 @@ const AlbionRise = {
       [600, () => snd("rare")],
       // 2. 鼓動3回：ひびが広がり、画面が震え、赤く沈んでいく
       [2000, () => { v.classList.add("s-c1"); beat(1); }],
-      [2750, () => { v.classList.add("s-c2"); app && app.classList.add("alb-down"); beat(2); snd("wardBreak"); }],
+      [2750, () => { v.classList.add("s-c2", "s-tint"); beat(2); snd("wardBreak"); }],
       [3450, () => { v.classList.add("s-c3", "s-beat"); beat(3, true); snd("wardBreak", 2); snd("hit"); }],
       // 3. 赤い帯がすべり込み、画面を斜めに裂く光。曲を「臨界」へ
       [4150, () => { B.rage = true; v.classList.add("s-tape"); snd("swing"); vib([30, 30, 30]); }],
       [4550, () => { v.classList.add("s-slash"); snd("burst"); }],
       // 4. 本気の絵
-      [5000, () => { st.icon(); app && app.classList.remove("alb-down", "alb-hb", "alb-hb2"); const a = avatar(); if (a) a.classList.remove("alb-crack"); v.classList.remove("s-down", "s-beat", "s-c1", "s-c2", "s-c3", "s-slash"); v.classList.add("s-reveal"); render(); snd("burst", 2); vib([30, 40, 220]); }],
+      [5000, () => { st.icon(); v.classList.remove("s-tint", "hb", "hb2"); const a = avatar(); if (a) a.classList.remove("alb-crack"); v.classList.remove("s-down", "s-beat", "s-c1", "s-c2", "s-c3", "s-slash"); v.classList.add("s-reveal"); render(); snd("burst", 2); vib([30, 40, 220]); }],
       [5250, () => snd("rare", 2)],
       // 5. 全体破壊：ボスの顔から赤い衝撃の輪が広がり、カードが赤く光って順に砕ける
       [6900, () => { v.classList.remove("s-reveal", "s-tape"); v.classList.add("s-wave");
@@ -1044,16 +1045,16 @@ const AlbionRise = {
         const els = [...document.querySelectorAll("#app .field [data-uid]")];
         els.forEach(el => el.classList.add("ar-doom"));
         els.forEach((el, j) => setTimeout(() => { if (!fast && S === g) { try { Motion.shatter(el); } catch (e) {} if (j < 5) snd("destroy"); } }, (350 + j * 110) * k));
-        snd("burst", 2); vib([60, 40, 120]); if (app) { app.classList.remove("alb-hb2"); void app.offsetWidth; app.classList.add("alb-hb2"); } }],
+        snd("burst", 2); vib([60, 40, 120]); v.classList.remove("hb", "hb2"); void v.offsetWidth; v.classList.add("hb2"); }],
       [8000, () => { st.wipe(); render(); }],
       // 6. 体力の回復 → 結界 → 設計図が赤く脈打つ（次のターンに白い複製体）
       [8600, () => { st.hp(); render(); fx(playerSel(1), `+${S.players[1].hp}`, "heal"); const a = avatar(); if (a) a.classList.add("alb-revive"); snd("heal", 2); }],
       [9300, () => { st.ward(); render(); fx(playerSel(1), "結界", "wardup"); snd("wardUp"); }],
       [10000, () => { st.replica(); render(); snd("creak"); const av = avatar(); if (av) av.classList.remove("alb-revive"); }],
-      [10900, () => { v.classList.add("out"); setTimeout(() => v.remove(), 300); app && app.classList.remove("alb-hb", "alb-hb2"); st.done(); }]
+      [10900, () => { v.classList.add("out"); setTimeout(() => v.remove(), 300); st.done(); }]
     ];
     const run = () => {
-      if (S !== g) { v.remove(); app && app.classList.remove("alb-down", "alb-hb", "alb-hb2"); return; }
+      if (S !== g) { v.remove(); return; }
       const [, fn] = steps[i++]; try { fn(); } catch (e) { console.error(e); }
       if (i >= steps.length) return;
       if (fast) return run();
@@ -2515,6 +2516,7 @@ function render() {
     return;
   }
   lastPreHTML = "";
+  BattleSave.save();   // 落ちても続きから再開できるように（12-01）
   const tk = `${S.gid}-${S.turnNo}`;
   if (S.turn === ME && !S.over && tk !== lastTurnKey) { lastTurnKey = tk; }
   const me = S.players[ME];
@@ -3284,6 +3286,7 @@ const HOME_ICON = {
 
 /* ホーム：上の段（所持・アイコン・設定）→ 背景の絵を見せる空き → 対戦の2つのボタン → 下のメニュー（片手で届くように下へ寄せる） */
 function showStart() {
+  if (!BattleSave.asked && BattleSave.has()) { BattleSave.asked = true; if (BattleSave.ask()) return; }   // 落ちた対戦の続き
   if (typeof Skins !== "undefined") try { Skins.apply(); } catch (e) { console.error(e); }
   if (typeof Maint !== "undefined" && Maint.pending && !Maint.pass()) { Maint.screen(); return; }   // メンテナンスが始まった
   if (typeof Inbox !== "undefined" && Inbox.checkLogin()) return;   // 今日初めて開いたら、先にログインボーナス
@@ -3545,6 +3548,7 @@ const rewarded = {};
 function giveReward(res) {
   if (!S) return { g: 0 };
   if (rewarded[S.gid]) return rewarded[S.gid];
+  BattleSave.clear();   // 報酬を確定したら、途中保存は消す（再開で二重にもらえないように）
   const r = { g: 0, bonus: 0, wins: 0, prev: 0, cpu: false, sample: false };
   // サンプルデッキで戦った試合は、Gも連勝もなし（全カードを試すための機能なので）
   r.sample = MODE === "online" ? !!(typeof Online !== "undefined" && Online.mySample) : !!S.mySample;
@@ -3691,11 +3695,48 @@ const RES_IC = {
   home: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`
 };
 
+/* ---------- 対戦の途中保存（12-01 オーナー：演出が重くてアプリが落ちると、連勝が切れて対戦も終わってしまう）----------
+   CPU 相手の対戦は、盤面を描くたびに（1.2秒に1回まで）この端末に保存する。落ちて開き直したら「続きから再開」を選べる。
+   再開すれば連勝も続く。やめれば今までどおり負け扱い。決着したあと結果の画面を閉じる（報酬が確定する）までは残す */
+const BattleSave = {
+  KEY: "kyokai-battle-v1", last: 0, asked: false,
+  ok() { return !!(S && !SIM && MODE === "cpu" && !rewarded[S.gid] && S.battle && !["tutorial", "sen"].includes(S.battle.kind) && !S.sen && (S.phase === "play" || S.over) && !(S.boss && (S.boss.trans || S.boss.halt))); },
+  save(force) {
+    if (!this.ok()) return;
+    const now = Date.now(); if (!force && now - this.last < 1200) return; this.last = now;
+    try { localStorage.setItem(this.KEY, JSON.stringify({ v: 1, at: now, S, lv: CPU_LEVEL, me: ME })); } catch (e) {}
+  },
+  get() { try { const x = JSON.parse(localStorage.getItem(this.KEY)); return x && x.v === 1 && x.S && x.S.players && Date.now() - x.at < 12 * 3600e3 ? x : null; } catch (e) { return null; } },
+  has() { return !!this.get(); },
+  clear() { this.last = 0; try { localStorage.removeItem(this.KEY); } catch (e) {} },
+  ask() {
+    const x = this.get(); if (!x) return false;
+    const opp = x.S.players[1 - (x.me || 0)];
+    openOverlay(`<div class="panel"><div class="topbar"><b>対戦の再開</b></div>
+      <p class="lead">前回の対戦が、途中で終わっています。</p>
+      <p class="callout">相手：<b>${esc(opp ? opp.name : "")}</b>（${x.S.over ? "決着ずみ・結果の確認前" : `ターン${x.S.turnNo}`}）<br>続きから再開すると、連勝もそのまま続きます。やめると、今までどおり負けの扱いになり、連勝が途切れます。</p>
+      <div class="pre-btns"><button type="button" class="btn primary" data-act="bsResume">続きから再開する</button><button type="button" class="btn" data-act="bsDrop">やめる</button></div></div>`, "start", true);
+    return true;
+  },
+  resume() {
+    const x = this.get(); if (!x) return showStart();
+    S = x.S; CPU_LEVEL = x.lv || "normal"; MODE = "cpu"; setPerspective(x.me || 0);
+    ui = { sel: null, mode: null }; busy = false; resultShown = false;
+    try { Motion.reset(); } catch (e) {} try { Finale.reset(); } catch (e) {}
+    $("#overlay").hidden = true;
+    try { preloadArts(S.players.flatMap(p => [...p.hand, ...p.field.map(u => u.id), ...p.deck])); } catch (e) {}
+    S.log.push({ sep: true, msg: "（対戦を再開した）" });
+    render();
+    if (S.over) { finishGame(); return; }
+    if (S.turn !== ME) cpuTurn();
+  }
+};
 function toTitle() {
   if (MODE === "online") Online.leave();
   // CPU戦：決着していれば報酬と連勝を確定。途中でやめたら連勝は途切れる
   if (MODE === "cpu" && S && S.over) giveReward(myResult());
   else if (MODE === "cpu" && S && !S.mySample) Account.streakAbandon();
+  BattleSave.clear();
   MODE = "cpu"; setPerspective(0);
   S = null; busy = false; ui = { sel: null, mode: null };
   Preview.revert();
@@ -3806,6 +3847,7 @@ function startCpuGame(level) {
      practice… 報酬・連勝なしの練習
      setup(S)… 対戦を作った直後に呼ぶ（体力を変える・最初から場に出すなど、ボスやチュートリアル用） */
 function startBattle(spec) {
+  BattleSave.clear();
   if (spec.kind !== "tutorial" && typeof Tut !== "undefined") Tut.active = false;
   CPU_LEVEL = CPU_LEVELS[spec.level] ? spec.level : "normal";
   MODE = "cpu"; setPerspective(0);
@@ -4224,6 +4266,8 @@ function handleAct(act, el) {
     case "fxToggle": Fx.toggle(); showOptions(); break;
     case "scMode": if (Account.data) { if (Account.data.scMode === "fav") delete Account.data.scMode; else Account.data.scMode = "fav"; Account.save(); toast(Account.data.scMode === "fav" ? (CARDS.some(c => Account.isFav(c.id, 1) && Account.owned(c.id) > 0) ? "飾り棚にお気に入り1のカードだけを回します" : "飾り棚にお気に入り1のカードだけを回します（まだ入れていないので、今はすべてのカード）") : "飾り棚に持っているカードをすべて回します"); } showOptions(); break;
     case "favNames": FavNames.show(); return;
+    case "bsResume": BattleSave.resume(); return;
+    case "bsDrop": BattleSave.clear(); Account.streakAbandon(); showStart(); return;
     case "bpInfo": {   // 設計図：記録したキャラと、しくみの説明
       const id = S && S.boss && (S.boss.phase === 1 ? S.boss.rec : S.boss.pendRep), c = id && DEF[id];
       document.body.insertAdjacentHTML("beforeend", `<div class="dmodal helpbox bp-help" data-act="helpClose"><div class="dmodal-in" role="dialog" aria-label="設計図" data-act="noop"><b class="hb-t">設計図</b>
