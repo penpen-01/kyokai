@@ -3908,7 +3908,7 @@ const BOSSES = {
   // 限定レジェンドが決まるまでは乱入しない（legends が空）。体力は BOSS_KY_HP（前半）・BOSS_KY_HP2（本気）
   kyoku: { deck: "boss-albion", name: "純白の捕食者 アルビオン", face: "b-albion", face2: "b-albion2", next: "bossNextKy", pity: "bossPityKy", cfg: "BOSS_KY_", hp: 15, hp2: 10, blueprint: true,
     legends: ["b-k-idola", "b-k-mater", "b-k-glutton"], warn: "未知の生命反応", title: "白き創造主が目覚める──", win: "純白の捕食者を退けた！", cls: "albion",
-    sign: "……何かに、観られている。<small>次の極級戦で、何かが起こるかもしれない</small>" }   // 12-01 オーナー：黄泉丸と似ない・短くかっこよく（設計図＝こちらを観ている）
+    sign: "……創世の白が、目を醒ます。<small>次の極級戦で、何かが起こるかもしれない</small>" }   // 12-01 オーナー：黄泉丸と似ない・短くかっこよく（設計図＝こちらを観ている）
 };
 const bossLv = lv => lv === "ex" || lv === "kyoku" ? lv : "hard";
 /* アルビオンの弱体の御札の中身（12-01：オーナーが決めるまでは「前半の体力が半分」） */
