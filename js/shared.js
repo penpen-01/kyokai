@@ -791,10 +791,11 @@ function cardHTML(card, o = {}) {
   const tag = o.static ? "div" : "button";
   // 場のキャラは、与えられた能力も見せる。沈黙したキャラは能力なし
   const kwl = (u && u.silenced ? [] : [...new Set([...(card.keywords || []), ...((u && u.kws) || [])])])
-    .filter(k => !(u && ((k === "stealth" && u.revealed) || (k === "shield" && u.shieldUsed))));   // 解けた隠密・使った聖盾は消す
+    .filter(k => !(u && ((k === "stealth" && u.revealed) || (k === "shield" && u.shieldUsed) || (u.lostKws && u.lostKws.includes(k)))));   // 解けた隠密・使った聖盾・奪われた能力は消す
   const arm = u ? (u.silenced ? 0 : (card.armor || 0) + (u.armorPlus || 0)) : card.armor;
   const marks = card.type === "char"
-    ? kwl.filter(k => KEYWORDS[k] && !kwPlain(k)).map(kwMarkHTML).join("")
+    ? (() => { const L = kwl.filter(k => KEYWORDS[k] && !kwPlain(k)); const MAX = 5;   // 能力の印は5つまで。残りは「+N」（12-01：奪ってたくさん持つキャラがはみ出した）
+        return L.slice(0, L.length > MAX ? MAX - 1 : MAX).map(kwMarkHTML).join("") + (L.length > MAX ? `<i class="mk mk-more" title="${esc(L.slice(MAX - 1).map(k => KEYWORDS[k].label).join("・"))}">+${L.length - MAX + 1}</i>` : ""); })()
       + (arm ? `<i class="mk mk-armor">甲${arm}</i>` : "")
       + ((card.effects || []).some(e => whenOf(e) !== "play") && !(u && u.silenced) ? `<i class="mk mk-trig" title="登場時以外にも働く効果があります">効</i>` : "")
     : "";
