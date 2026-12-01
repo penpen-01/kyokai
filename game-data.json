@@ -1,5 +1,5 @@
 {
- "version": 319,
+ "version": 320,
  "updated": "2026-12-01",
  "config": {
   "PLAYER_HP": 20,
@@ -2852,7 +2852,7 @@
   {
    "id": "i-lg-glutton",
    "cat": "legend",
-   "title": "白き暴食王 グラトニー",
+   "title": "白き暴食 グラトニー",
    "sub": "極級のボスの限定レジェンド（神話）",
    "price": 100,
    "ky": true,
@@ -10601,7 +10601,7 @@
   },
   {
    "id": "b-k-glutton",
-   "name": "白き暴食王 グラトニー",
+   "name": "白き暴食 グラトニー",
    "world": "myth",
    "type": "char",
    "cost": 9,

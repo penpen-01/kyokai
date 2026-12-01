@@ -1207,7 +1207,7 @@ function unitEach(pi, e, list, self, me, n) {
         silenceUnit(u);
         break;
       }
-      case "eatKw": {   // 白き暴食王 グラトニー（12-01）：攻撃する前に、相手の能力を奪う
+      case "eatKw": {   // 白き暴食 グラトニー（12-01）：攻撃する前に、相手の能力を奪う
         if (!self || self.hp <= 0) break;
         const has = k => kw(u, k) && !(k === "shield" && u.shieldUsed) && !(k === "stealth" && u.revealed);
         // 12-01 オーナー：欠点（死の宣告・亡霊・手札に戻る・不動）も例外なく奪う（不動を奪うと、そのあとはもう攻撃できない）
@@ -2051,8 +2051,8 @@ function simulate(fn) {
 function effValue(e) {
   const n = Math.abs(e.n || 1), k = e.kind;
   if (k === "unit") {
-    const many = ["enemyAll", "ownAll", "all"].includes(e.to), mine = sideOfTo(e.to) === "own", good = { dmg: !mine, destroy: !mine, freeze: !mine, silence: !mine, bounce: !mine, shuffle: !mine, transform: !mine, steal: true, copy: true, heal: true, grant: true, unfreeze: true, swap: true, banish: true, atk: (e.n > 0) === mine, hp: (e.n > 0) === mine, both: (e.n > 0) === mine }[e.act];
-    const base = { dmg: n * 0.9, destroy: 3, freeze: 1.2, unfreeze: 0.8, atk: n * 0.9, hp: n * 0.9, both: n * 1.6, heal: n * 0.5, grant: 1.2, silence: 1.5, bounce: 2.5, shuffle: 3, transform: 3, swap: 1, copy: 3, steal: 3.5, banish: 0.6 }[e.act] || 0.8;
+    const many = ["enemyAll", "ownAll", "all"].includes(e.to), mine = sideOfTo(e.to) === "own", good = { dmg: !mine, destroy: !mine, freeze: !mine, silence: !mine, bounce: !mine, shuffle: !mine, transform: !mine, steal: true, copy: true, mimic: true, heal: true, grant: true, unfreeze: true, swap: true, banish: true, atk: (e.n > 0) === mine, hp: (e.n > 0) === mine, both: (e.n > 0) === mine }[e.act];
+    const base = { dmg: n * 0.9, destroy: 3, freeze: 1.2, unfreeze: 0.8, atk: n * 0.9, hp: n * 0.9, both: n * 1.6, heal: n * 0.5, grant: 1.2, silence: 1.5, bounce: 2.5, shuffle: 3, transform: 3, swap: 1, copy: 3, steal: 3.5, mimic: 4, banish: 0.6 }[e.act] || 0.8;
     const v = base * (many ? 1.8 : 1) * (e.to === "all" ? 0.4 : 1);
     return good ? v : -v * 0.6;
   }
@@ -2158,6 +2158,7 @@ function evaluate(st, pi) {
   const myReach = me.field.reduce((a, u) => a + ((!enGuard || kw(u, "pierce")) && !kw(u, "noattack") ? u.atk * (kw(u, "twice") ? 2 : 1) : 0), 0);
   if (myReach >= en.hp) s += 25;
   // 特殊勝利（終刻の大時計など）：場に残るほど負けに近づく。体力を削るほど倒しやすくなるので、残りの体力も重く見る
+  // 12-01 測定：重みを本体への1点より重くしても、時計を狙う回数で勝率は上がらなかった（12/12 の時計を殴ると、殴ったキャラが反撃で倒れる）。元のまま
   const timer = u => u.winIn != null && !u.silenced && u.hp > 0 ? (u.winIn <= 1 ? 40 : u.winIn === 2 ? 22 : 12) + u.hp * 1.3 : 0;
   s -= en.field.reduce((a, u) => a + timer(u), 0);
   s += me.field.reduce((a, u) => a + timer(u), 0) * 0.8;
@@ -2170,6 +2171,8 @@ function legalActions(pi) {
   const me = S.players[pi], en = S.players[opp(pi)];
   me.hand.forEach((id, idx) => {
     if (!canPlay(pi, idx).ok) return;
+    // 写し取る（イドラ）キャラは、対象に選べる相手キャラがいないときは出さない（12-01 オーナー：呪文耐性の時計しかいないのに出していた）
+    if ((DEF[id].effects || []).some(e => e.kind === "unit" && e.act === "mimic" && whenOf(e) === "play") && !targetOpts(pi, "enemy", DEF[id]).length) return;
     const roles = neededRoles(pi, DEF[id]);
     let combos = [{}];
     roles.forEach(r => {
