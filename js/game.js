@@ -1161,8 +1161,8 @@ function unitEach(pi, e, list, self, me, n) {
       case "eatKw": {   // 白き暴食王 グラトニー（12-01）：攻撃する前に、相手の能力を奪う
         if (!self || self.hp <= 0) break;
         const has = k => kw(u, k) && !(k === "shield" && u.shieldUsed) && !(k === "stealth" && u.revealed);
-        // 12-01 オーナー：欠点（死の宣告・亡霊・手札に戻るなど）も奪う。不動だけは奪わない（攻撃できなくなり、奪う力が死ぬため）
-        const pool = [...new Set([...(DEF[u.id].keywords || []), ...(u.kws || [])])].filter(k => KEYWORDS[k] && k !== "noattack" && has(k));
+        // 12-01 オーナー：欠点（死の宣告・亡霊・手札に戻る・不動）も例外なく奪う（不動を奪うと、そのあとはもう攻撃できない）
+        const pool = [...new Set([...(DEF[u.id].keywords || []), ...(u.kws || [])])].filter(k => KEYWORDS[k] && has(k));
         if (!pool.length) { log(`${cname(u.id)}には奪える能力がなかった。`); break; }
         // 1つなら、戦いに効く順（毒→聖盾→吸収→2回攻撃→…）。同じ順位はランダム
         const ORD = ["poison", "shield", "lifesteal", "twice", "unbreakable", "reef", "elusive", "steadfast", "pierce", "trample", "guard", "silenceproof", "regen", "haste", "rush", "stealth"];

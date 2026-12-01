@@ -1,5 +1,5 @@
 {
- "version": 311,
+ "version": 312,
  "updated": "2026-12-01",
  "config": {
   "PLAYER_HP": 20,
@@ -10424,8 +10424,8 @@
    "world": "myth",
    "type": "char",
    "cost": 9,
-   "atk": 8,
-   "hp": 9,
+   "atk": 10,
+   "hp": 8,
    "glyph": "喰",
    "limit": 3,
    "rarity": "legend",
