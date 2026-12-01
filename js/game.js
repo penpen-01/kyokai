@@ -256,8 +256,18 @@ function startTurn(pi, skipDraw) {
     if (u.wakeIn != null && !u.silenced) { u.wakeIn--; if (u.wakeIn <= 0) { u.wakeIn = null; (DEF[u.id].effects || []).filter(e => whenOf(e) === "wake").forEach(e => effect(pi, e, {}, u)); silenceUnit(u, true); if (!u.thawed) u.ready = true; log(`${cname(u.id)}が目覚めた（沈黙して不動が解けた）。このターンから攻撃できる。`); } else fx(unitSel(u.uid), `目覚めまで${u.wakeIn}`, "trig"); }
     if (u.winIn == null || u.silenced) continue;
     u.winIn--;
-    if (u.winIn <= 0) { log(`${cname(u.id)}の力で、${pname(pi)}の勝利！`); S.specialWin = pi; break; }
+    if (u.winIn <= 0) { log(pi === 0 && S.boss && S.boss.phase === 1 ? `${cname(u.id)}の特殊勝利の力が発動した！` : `${cname(u.id)}の力で、${pname(pi)}の勝利！`); S.specialWin = pi; break; }
     log(`${cname(u.id)}：勝利まであと${u.winIn}回。`); fx(unitSel(u.uid), `勝利まで${u.winIn}`, "trig");
+  }
+  // 12-01 オーナー（案A）：体力が2本のボスの前半は、プレイヤーの特殊勝利でも終わらない。前半を倒した扱いで本気になり、このターンは強制的に終わる
+  if (S.specialWin === 0 && pi === 0 && S.boss && S.boss.phase === 1) {
+    S.specialWin = null; S.players[1].hp = 0;
+    // 全体破壊で残った（不壊など）特殊勝利のキャラは、数え直し
+    p.field.forEach(u => { if (u.winIn != null && u.winIn <= 0) { const e = (DEF[u.id].effects || []).find(x => x.kind === "winTimer"); u.winIn = e ? e.n : null; } });
+    log(`特殊勝利の力が${pname(1)}を打ち倒した……だが、${pname(1)}は倒れない。`);
+    bossPhase2();
+    if (SIM) endTurn(0);   // 実際の対戦では本気の演出の最後に終わる
+    return;
   }
   if (S.specialWin != null && checkWin()) return;
   S.log.push({ sep: true, msg: `ターン${S.turnNo}：${pname(pi)}（エナジー${p.e}）` });
