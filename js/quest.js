@@ -78,7 +78,7 @@ const Quest = {
     this.add("battle", 1);
     if (MODE === "online") this.add("online", 1);
     if (res === "win") { this.add("win", 1); if (cpu && (!B || B.kind === "cpu")) this.add("winLv", 1, { lv: CPU_LEVEL }); }
-    if (res === "win" && cpu && B && B.kind === "boss") this.add("boss", 1, { lv: B.boss === "ex" ? "ex" : "hard" });   // 隠しボスに勝った
+    if (res === "win" && cpu && B && B.kind === "boss") this.add("boss", 1, { lv: B.boss === "ex" || B.boss === "kyoku" ? B.boss : "hard" });   // 隠しボスに勝った
     ["spell", "char", "kill", "face", "poison", "freeze", "gear"].forEach(k => { if (st[k]) this.add(k, st[k]); });
   },
 

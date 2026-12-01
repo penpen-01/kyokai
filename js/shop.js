@@ -795,15 +795,17 @@ const Keeper = {
 Object.assign(Shop, {
   infoAsk: null, infoRead: null,
   // 「超級のみ」の情報は、超級のボスを公開している間だけ。超級の「今の状態」は、超級を開放した人にだけ
-  infoList() { const exo = typeof exOpen !== "function" || exOpen(); return (typeof INFO !== "undefined" ? INFO : []).filter(x => !x.ex || (bossExOn() && (x.cat !== "peek" || exo))); },
+  // 「極級のみ」（ky）の情報は、極級を開いていて、その人が極級に出られるときだけ（12-01）
+  infoList() { const exo = typeof exOpen !== "function" || exOpen(), kyo = typeof kyokuLive === "function" && kyokuLive() && kyokuOpen(); return (typeof INFO !== "undefined" ? INFO : []).filter(x => (!x.ex || (bossExOn() && (x.cat !== "peek" || exo))) && (!x.ky || kyo)); },
   canRead(id) { const t = Account.data && Account.data.infoBuy && Account.data.infoBuy[id]; return t && t > Date.now() ? t : 0; },
   weekKey() { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return localDate(d); },   // その週の月曜日
   weekBought(lv) { const w = Account.data && Account.data.btkWeek; return w && w.w === this.weekKey() ? (w[lv] || 0) : 0; },
   /* ボス戦の品：lv＝hard / ex、kind＝charm（御札）/ bchal（挑戦状） */
   goods() {
     const ex = bossExOn() && (typeof exOpen !== "function" || exOpen());
-    return [["hard", "上級", "ネザル"], ...(ex ? [["ex", "超級", "黄泉丸"]] : [])].flatMap(([lv, L, who]) => [
-      { kind: "charm", lv, id: "charm-" + lv, title: `弱体の御札（${L}）`, sub: `次の${L}のボス戦だけ、${who}の体力が${CONFIG.CHARM_HP || 20}になる`, price: CONFIG["CHARM_" + lv.toUpperCase()] || 0 },
+    const ky = typeof kyokuLive === "function" && kyokuLive() && kyokuOpen();
+    return [["hard", "上級", "ネザル"], ...(ex ? [["ex", "超級", "黄泉丸"]] : []), ...(ky ? [["kyoku", "極級", "アルビオン"]] : [])].flatMap(([lv, L, who]) => [
+      { kind: "charm", lv, id: "charm-" + lv, title: `弱体の御札（${L}）`, sub: lv === "kyoku" ? `次の${L}のボス戦だけ、${who}の${charmKyText()}` : `次の${L}のボス戦だけ、${who}の体力が${CONFIG.CHARM_HP || 20}になる`, price: CONFIG["CHARM_" + lv.toUpperCase()] || 0 },
       { kind: "bchal", lv, id: "bchal-" + lv, title: `挑戦状（${L}）`, sub: `今すぐ${who}と戦える。勝てばふだんどおりの報酬（1週間に${CONFIG.BCHAL_WEEK ?? 3}枚まで）`, price: CONFIG["BCHAL_" + lv.toUpperCase()] || 0 }]);
   },
   /* 本文の {BOSS_RATE} などを設定の数字に置き換える */
@@ -814,7 +816,7 @@ Object.assign(Shop, {
       return f ? `明日の交換所のおすすめは《${f.name}》（${RARITY[f.rarity]}）。\n交換に必要な魔石が、${this.costRate(f.rarity)}から${Math.ceil(this.costRate(f.rarity) * (100 - this.offPct()) / 100)}になる。\n\n※今日の持ち物で選んだ結果です。今日このカードを${this.cap()}枚そろえると、明日のおすすめは別のカードに変わります。`
         : "明日のおすすめはありません（交換所のカードを、もう全部そろえています）。";
     }
-    const lv = x.peek === "pityEx" ? "ex" : "hard", B = BOSSES[lv], L = lv === "ex" ? "超級" : "上級";
+    const lv = x.peek === "pityEx" ? "ex" : x.peek === "pityKy" ? "kyoku" : "hard", B = BOSSES[lv], L = { hard: "上級", ex: "超級", kyoku: "極級" }[lv];
     if (Account.data[B.next]) return `次の${L}の戦いで、${B.name}が必ず現れる。\n準備を整えてから挑むといい。`;
     const pity = Account.data[B.pity] || 0, max = CONFIG[B.cfg + "PITY"] || 20, left = Math.max(1, max - pity);
     return `${B.name}は、${L}であと最大${left}回勝てば必ず現れる（今は${pity}回）。\nそれより前でも、${L}に勝つたびに${CONFIG[B.cfg + "RATE"] || 0}%の確率で現れることがある。`;
@@ -839,9 +841,9 @@ Object.assign(Shop, {
     } else {
       const max = CONFIG.BCHAL_WEEK ?? 3, wk = this.weekKey();
       if (this.weekBought(g.lv) >= max) return this.showInfo(`今週はもう${max}枚買いました（月曜日にまた買えます）。`);
-      const w = Account.data.btkWeek && Account.data.btkWeek.w === wk ? Account.data.btkWeek : { w: wk, hard: 0, ex: 0 };
+      const w = Account.data.btkWeek && Account.data.btkWeek.w === wk ? Account.data.btkWeek : { w: wk, hard: 0, ex: 0, kyoku: 0 };
       w[g.lv] = (w[g.lv] || 0) + 1; Account.data.btkWeek = w;
-      Account.data.btk = { hard: 0, ex: 0, ...(Account.data.btk || {}) }; Account.data.btk[g.lv]++;
+      Account.data.btk = { hard: 0, ex: 0, kyoku: 0, ...(Account.data.btk || {}) }; Account.data.btk[g.lv] = (Account.data.btk[g.lv] || 0) + 1;
     }
     Account.data.gold -= g.price; Titles.bump("info");
     Account.saveNow(); Sound.play("click");
@@ -854,7 +856,7 @@ Object.assign(Shop, {
     const mine = Decks.readyDeck(msg => Decks.showList(msg)); if (!mine) return;
     if (mine.sample) return this.showInfo("サンプルデッキでは、ボスに挑めません。自分のデッキを選んでください。");
     Account.data.btk[lv]--; Account.saveNow();
-    CPU_LEVEL = lv === "ex" ? "ex" : "hard";
+    CPU_LEVEL = typeof bossLv === "function" ? bossLv(lv) : lv === "ex" ? "ex" : "hard";
     $("#overlay").hidden = true;
     startBossGame(mine, lv, false, true);
   },

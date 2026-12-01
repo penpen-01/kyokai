@@ -128,9 +128,9 @@ const Account = {
       ...(d.sampleDay && /^\d{4}-\d{2}-\d{2}$/.test(d.sampleDay.d) ? { sampleDay: { d: d.sampleDay.d, n: Math.max(0, Math.floor(+d.sampleDay.n || 0)) } } : {}),
       // 情報屋：読める情報（ID → 読める期限）、弱体の御札（次のボス戦で使う）、挑戦状（枚数）と、その週に買った枚数
       infoBuy: Object.fromEntries(Object.entries(d.infoBuy || {}).filter(([k, v]) => /^[\w-]{1,40}$/.test(k) && +v > Date.now()).map(([k, v]) => [k, +v])),
-      ...(d.charm && (d.charm.hard || d.charm.ex) ? { charm: { ...(d.charm.hard ? { hard: true } : {}), ...(d.charm.ex ? { ex: true } : {}) } } : {}),
-      btk: { hard: Math.max(0, Math.floor(+(d.btk && d.btk.hard) || 0)), ex: Math.max(0, Math.floor(+(d.btk && d.btk.ex) || 0)) },
-      ...(d.btkWeek && /^\d{4}-\d{2}-\d{2}$/.test(d.btkWeek.w) ? { btkWeek: { w: d.btkWeek.w, hard: Math.max(0, Math.floor(+d.btkWeek.hard || 0)), ex: Math.max(0, Math.floor(+d.btkWeek.ex || 0)) } } : {}),
+      ...(d.charm && (d.charm.hard || d.charm.ex || d.charm.kyoku) ? { charm: { ...(d.charm.hard ? { hard: true } : {}), ...(d.charm.ex ? { ex: true } : {}), ...(d.charm.kyoku ? { kyoku: true } : {}) } } : {}),
+      btk: { hard: Math.max(0, Math.floor(+(d.btk && d.btk.hard) || 0)), ex: Math.max(0, Math.floor(+(d.btk && d.btk.ex) || 0)), kyoku: Math.max(0, Math.floor(+(d.btk && d.btk.kyoku) || 0)) },
+      ...(d.btkWeek && /^\d{4}-\d{2}-\d{2}$/.test(d.btkWeek.w) ? { btkWeek: { w: d.btkWeek.w, hard: Math.max(0, Math.floor(+d.btkWeek.hard || 0)), ex: Math.max(0, Math.floor(+d.btkWeek.ex || 0)), kyoku: Math.max(0, Math.floor(+d.btkWeek.kyoku || 0)) } } : {}),
       // スキン（js/skins.js）：買った品・付けている品・光らせるカード（1＝光らせる、0＝買ったが外している）・店員
       skins: Array.isArray(d.skins) ? [...new Set(d.skins.filter(x => /^[\w-]{1,40}$/.test(x)))] : [],
       equip: Object.fromEntries(Object.entries(d.equip || {}).filter(([k, v]) => /^\w{1,12}$/.test(k) && /^[\w-]{1,40}$/.test(v))),

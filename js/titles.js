@@ -95,7 +95,7 @@ const Titles = {
       const st = this.st(), k = (Account.data && Account.data.streak) || {};
       st.streakHi = Math.max(k.hard || 0, k.ex || 0, k.kyoku || 0); this.max("streakHiMax", st.streakHi);
     }
-    if (B && B.kind === "boss" && res === "win") this.bumpIn("bossWin", B.boss === "ex" ? "ex" : "hard");
+    if (B && B.kind === "boss" && res === "win") this.bumpIn("bossWin", B.boss === "ex" || B.boss === "kyoku" ? B.boss : "hard");
     if (MODE === "online" && r && r.online && !r.online.short) { this.bump("onlineGame"); if (res === "win") this.bump("onlineWin"); }
     ["spell", "char", "kill", "lost", "face", "freeze"].forEach(k => this.bump(k, s[k] || 0));
     this.bump("play", (s.spell || 0) + (s.char || 0));

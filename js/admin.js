@@ -235,7 +235,7 @@ const Admin = {
     return `<div class="qe-row">
       ${opts.order ? `<span class="qe-no">${i + 1}</span>` : ""}
       <select class="txt" data-qe="${k}:type" aria-label="内容">${opt(QUEST_TYPES, x.type)}</select>
-      ${QUEST_TYPES[x.type] && QUEST_TYPES[x.type].lv ? `<select class="txt" data-qe="${k}:lv" aria-label="CPUの強さ">${opt(x.type === "boss" ? { hard: "上級", ex: "超級" } : CPU_LV_NAMES, x.lv)}</select>` : ""}
+      ${QUEST_TYPES[x.type] && QUEST_TYPES[x.type].lv ? `<select class="txt" data-qe="${k}:lv" aria-label="CPUの強さ">${opt(x.type === "boss" ? { hard: "上級", ex: "超級", kyoku: "極級" } : CPU_LV_NAMES, x.lv)}</select>` : ""}
       <label class="small">回数<input class="txt" type="number" min="1" max="999" data-qe="${k}:n" value="${x.n}"></label>
       <label class="small">G<input class="txt" type="number" min="0" step="100" data-qe="${k}:gold" value="${x.gold || 0}"></label>
       <label class="small">魔石<input class="txt" type="number" min="0" step="50" data-qe="${k}:stones" value="${x.stones || 0}"></label>
@@ -370,7 +370,7 @@ const Admin = {
             <label class="fl">名前<input class="txt" data-ttl="${i}:name" maxlength="12" value="${esc(x.name || "")}" style="max-width:200px"></label>
             <label class="fl">手に入れ方<select class="txt" data-ttl="${i}:type">${opt(TITLE_CONDS, x.cond.type)}</select></label>
             ${T.n ? `<label class="fl">回数<input class="txt" type="number" min="1" data-ttl="${i}:n" value="${+x.cond.n || 1}" style="max-width:110px"></label>` : ""}
-            ${T.lv ? `<label class="fl">強さ<select class="txt" data-ttl="${i}:lv">${opt(x.cond.type === "bossWin" ? { hard: "上級", ex: "超級" } : CPU_LV_NAMES, x.cond.lv)}</select></label>` : ""}
+            ${T.lv ? `<label class="fl">強さ<select class="txt" data-ttl="${i}:lv">${opt(x.cond.type === "bossWin" ? { hard: "上級", ex: "超級", kyoku: "極級" } : CPU_LV_NAMES, x.cond.lv)}</select></label>` : ""}
             ${T.set ? `<label class="fl">パック<select class="txt" data-ttl="${i}:set">${opt(Object.fromEntries((DATA.packs || []).map(p => [p.id, p.name])), x.cond.set)}</select></label>` : ""}
             <label class="ownchk"><input type="checkbox" data-ttl="${i}:hidden" ${x.hidden ? "checked" : ""}> 条件を隠す</label>
           </div>
@@ -396,6 +396,7 @@ const Admin = {
             <label class="fl">値段（G）<input class="txt" type="number" min="0" data-inf="${i}:price" value="${+x.price || 0}" style="max-width:110px"></label>
             <label class="fl">種類<select class="txt" data-inf="${i}:cat">${opt(INFO_CATS, x.cat)}</select></label>
             <label class="ownchk"><input type="checkbox" data-inf="${i}:ex" ${x.ex ? "checked" : ""}> 超級のみ</label>
+            <label class="ownchk"><input type="checkbox" data-inf="${i}:ky" ${x.ky ? "checked" : ""}> 極級のみ</label>
           </div>
           <label class="fl">説明（一覧に出る一言）<input class="txt" data-inf="${i}:sub" maxlength="60" value="${esc(x.sub || "")}"></label>
           ${x.cat === "peek" ? `<label class="fl">見せる内容<select class="txt" data-inf="${i}:peek">${opt(INFO_PEEKS, x.peek)}</select></label>`
@@ -431,7 +432,7 @@ const Admin = {
   qeSet(key, value) {
     const [list, i, f] = key.split(":"), x = DATA[list] && DATA[list][+i]; if (!x) return;
     if (["n", "gold", "stones", "tickets"].includes(f)) x[f] = Math.max(f === "n" ? 1 : 0, Math.floor(+value || 0));
-    else if (f === "type") { x.type = value; if (QUEST_TYPES[value] && QUEST_TYPES[value].lv) x.lv = value === "boss" ? (x.lv === "ex" ? "ex" : "hard") : x.lv || "normal"; else delete x.lv; }
+    else if (f === "type") { x.type = value; if (QUEST_TYPES[value] && QUEST_TYPES[value].lv) x.lv = value === "boss" ? (x.lv === "ex" || x.lv === "kyoku" ? x.lv : "hard") : x.lv || "normal"; else delete x.lv; }
     else if (f === "title") { if (value.trim()) x.title = value.trim().slice(0, 30); else delete x.title; }
     else x[f] = value;
     this.touch();
@@ -802,6 +803,7 @@ document.addEventListener("change", e => {
   const [i, f] = k.split(":"), x = DATA.info[+i]; if (!x) return;
   if (f === "price") x.price = Math.max(0, Math.floor(+t.value || 0));
   else if (f === "ex") { if (t.checked) x.ex = true; else delete x.ex; }
+  else if (f === "ky") { if (t.checked) x.ky = true; else delete x.ky; }
   else if (f === "cat") { x.cat = t.value; if (x.cat === "peek") { x.peek = x.peek || "pityHard"; } else if (x.body == null) x.body = ""; }
   else x[f] = f === "body" ? t.value : t.value.trim();
   Admin.touch(f === "cat" ? Admin.renderEco : null);

@@ -3898,6 +3898,8 @@ const BOSSES = {
     sign: "……どこかで、白い何かが生まれようとしている。<small>次の極級戦で、何かが起こるかもしれない</small>" }
 };
 const bossLv = lv => lv === "ex" || lv === "kyoku" ? lv : "hard";
+/* アルビオンの弱体の御札の中身（12-01：オーナーが決めるまでは「前半の体力が半分」） */
+const charmKyText = () => `前半の体力が半分（${Math.ceil((CONFIG.BOSS_KY_HP || 15) / 2)}）になる`;
 const BOSS = BOSSES.hard;   // 古い呼び方（上級のボス）
 /* 検証用（シリアルの bossTest）：非公開のボスとも戦える。報酬・クエスト・連勝なし */
 function startBossTest(lv) {
