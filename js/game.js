@@ -2389,7 +2389,7 @@ function pbarHTML(pi) {
   // スキン：その人のスリーブ（手札の裏）とアイコンの枠
   // 相手は相手のスリーブ（CPU は付けていないので初期の裏面）。変数の url は css/ 基準になるので絶対パスにする
   const look = p.sleeve ? ` style="--sleeve:url('${esc(new URL(p.sleeve, location.href).href)}')"` : pi === OP ? ` style="--sleeve:url('${esc(new URL("ui/card-back.webp", location.href).href)}')"` : "";
-  return `<div class="pbar ${pi === OP ? "op" : "me"} ${S.phase === "play" && S.turn === pi && !S.over ? "active" : ""}"${look}>
+  return `<div class="pbar ${pi === OP ? "op" : "me"}${bp ? " has-bp" : ""} ${S.phase === "play" && S.turn === pi && !S.over ? "active" : ""}"${look}>
     <div class="pl-left">${left}</div>
     <button type="button" class="avatar ${tgt ? "tgt" : ""} ${S.over && resultShown && S.winner !== "draw" && S.winner !== pi ? "fin-broken" : ""}" data-player="${pi}" aria-label="${esc(p.name)}の体力 ${hp}">
       ${p.frame ? `<img class="frame-skin" src="${esc(p.frame)}" alt="" aria-hidden="true">` : `<span class="halo" aria-hidden="true"></span>`}

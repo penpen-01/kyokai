@@ -4310,10 +4310,14 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .bossin.albion .bi-s{color:#e6f2ff}
 .bossin.albion .bi-skip{color:rgba(20,26,36,.55)}
 /* 設計図の札（12-01）：ボスの顔の左下。押すと記録したキャラ */
-.pbar .bp-badge{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;left:calc(50% - 92px);bottom:-2px;z-index:4;display:flex;flex-direction:column;align-items:center;gap:1px}
+.pbar .bp-badge{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;left:calc(50% - 74px);bottom:-2px;z-index:4;display:flex;flex-direction:column;align-items:center;gap:1px}
 .pbar .bp-badge .bp-card{width:30px;height:42px;border-radius:4px;background:#1b2030 center 20%/cover no-repeat;border:1.5px solid #cfe6ff;box-shadow:0 0 8px rgba(160,210,255,.8);filter:grayscale(1) brightness(1.3);display:grid;place-items:center;color:#cfe6ff;font-weight:800}
 .pbar .bp-badge small{font-size:9px;font-weight:800;color:#e8f4ff;background:rgba(20,30,50,.85);border:1px solid rgba(190,220,255,.5);border-radius:5px;padding:0 4px;line-height:1.4}
 .pbar .bp-badge.pend .bp-card{border-color:#ff6b6b;box-shadow:0 0 12px 3px rgba(255,50,50,.9);animation:bpPend .7s ease-in-out infinite alternate}
+.pbar.has-bp .counts{display:flex!important;flex-direction:column;gap:1px}
+.pbar.has-bp .counts i{font-size:9.5px;letter-spacing:-.02em}
+.pbar.has-bp .counts .mback{display:none!important}
+@media (max-width:340px){.pbar .bp-badge{left:calc(50% - 60px)}.pbar .bp-badge .bp-card{width:24px;height:34px}}
 .pbar .bp-badge.pend small{color:#ffd0d0;border-color:rgba(255,110,110,.7)}
 @keyframes bpPend{from{filter:grayscale(1) brightness(1.2)}to{filter:grayscale(1) brightness(1.8) drop-shadow(0 0 6px #ff3030)}}
 .dmodal.bp-help{z-index:210}
