@@ -795,9 +795,11 @@ const Decks = {
         ed.name = (ed.name || "").trim().slice(0, 16) || "デッキ";
         const pr = this.saveProblems(ed);
         if (pr.length) { toast(pr[0]); return true; }
-        const list = this.mine().filter(d => d.id !== ed.id);
+        // 12-02 オーナー：直して保存しても、一覧の同じ場所に残す（新しいデッキだけ一番下に足す）
+        const list = this.mine().slice(), at = list.findIndex(d => d.id === ed.id);
         const want = cleanDeckCards(ed.want);
-        list.push({ id: ed.id, name: ed.name, cards: ed.cards, ...(ed.free ? { free: true } : {}), ...this.fmtOf(ed), ...(ed.key ? { key: ed.key } : {}), ...(Object.keys(want).length ? { want } : {}) });
+        const row = { id: ed.id, name: ed.name, cards: ed.cards, ...(ed.free ? { free: true } : {}), ...this.fmtOf(ed), ...(ed.key ? { key: ed.key } : {}), ...(Object.keys(want).length ? { want } : {}) };
+        if (at >= 0) list[at] = row; else list.push(row);
         if (!this.saveMine(list)) { this.editing = null; this.showList("保存できませんでした（サーバーに接続できていません）"); return true; }
         // 対戦に使えるデッキになったときだけ「使用中」にする（未完成のデッキは選ばない）
         if (!this.isLtd(ed) && (ed.isNew || !this.isValid(this.selected())) && !this.problems(this.mine().find(d => d.id === ed.id) || ed).length) this.select(ed.id);

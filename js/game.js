@@ -1905,6 +1905,8 @@ function canAttackPlayer(pi, u) {
   if (!guards(opp(pi)).length) return true;
   return !!(u && kw(u, "pierce"));
 }
+/* 今、攻撃できる相手が1つでもいるか（光らせるかどうか） */
+const canHitAny = (pi, u) => canAttackPlayer(pi, u) || S.players[opp(pi)].field.some(d => d.hp > 0 && canAttackUnit(pi, d, u));
 /* 守護がいる間は、守護を持つキャラしか攻撃できない（直撃を持つキャラ u は例外） */
 function canAttackUnit(pi, target, u) {
   if (hidden(target)) return false;
@@ -2431,7 +2433,7 @@ function fieldHTML(pi) {
       continue;
     }
     const cls = [
-      pi === ME && myTurn && canAct() && u.ready ? "ready" : "",
+      pi === ME && myTurn && canAct() && u.ready && canHitAny(pi, u) ? "ready" : "",   // 12-02 オーナー：攻撃できる相手がいないとき（突進で相手の場が空など）は光らせない
       pi === ME && myTurn && !u.ready ? "rest" : "",
       ui.mode && isTargetable(pi, u) ? "tgt" : "",
       ui.mode === "target" && Object.values(ui.picked).includes(u.uid) ? "sel" : "",
@@ -4033,7 +4035,7 @@ function showSolo() {
     <div class="lvls solo-main">
       ${tile("start", "CPU戦", "勝つとGがもらえる", { art: art("wargod"), cls: "m-cpu" })}
       ${WORLD_MODE_OPEN ? tile("worldMode", "世界限定戦", "1つの世界だけのデッキで戦う", { off: !WORLD_MODE_OPEN, tag: WORLD_MODE_OPEN ? "" : "準備中", art: WORLD_MODE_OPEN ? art("x-gigas") || art("omega") : "", cls: WORLD_MODE_OPEN ? "m-world" : "m-off" }) : ""}
-      ${typeof Sentei !== "undefined" && Sentei.on() ? tile("senOpen", "選定戦", `その場でデッキを作って${SEN_WIN}勝を目指す${Sentei.beta() ? "" : `（入場料${Sentei.fee()}G）`}`, { art: art("f2-tamamo"), cls: "m-sen", tag: Sentei.run() ? "挑戦中" : !CONFIG.SEN_ON ? "運営のみ" : Sentei.beta() ? "β版" : "" }) : ""}
+      ${typeof Sentei !== "undefined" && Sentei.on() ? tile("senOpen", "選定戦", `その場でデッキを作って${SEN_WIN}勝を目指す${Sentei.beta() ? "" : `（入場料${Sentei.fee()}G）`}`, { art: art("y2-kensei"), cls: "m-sen", tag: Sentei.run() ? "挑戦中" : !CONFIG.SEN_ON ? "運営のみ" : Sentei.beta() ? "β版" : "" }) : ""}
       ${typeof Tower !== "undefined" ? tile("tower", `境界の塔 <i class="beta-tag">β</i>`, "週替わりの30階を登る", { art: art("b-janus") || art("tk-gate"), cls: "m-tower" }) : ""}
     </div>
     <div class="lvls solo-sub">
