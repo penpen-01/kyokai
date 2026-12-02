@@ -1006,7 +1006,7 @@ function bossRecreateFx() {
   const R = Motion.reduced, ms = R ? 1100 : 2400;
   const v = document.createElement("div"); v.className = "alb-recreate" + (R ? " rd" : ""); v.setAttribute("role", "status");
   v.innerHTML = `<i class="rc-veil"></i><i class="rc-line"></i>${Array.from({ length: R ? 0 : 14 }, (_, i) => `<i class="rc-mote" style="--x:${(6 + (i * 37) % 88)}%;--d:${(i % 7) * 0.09}s;--s:${0.6 + (i % 4) * 0.25}"></i>`).join("")}
-    <div class="rc-text"><b>再 創 造</b><small>白き創造主は、何度でも創り直す</small></div>`;
+    <div class="rc-text"><b>再 創 造</b></div>`;
   document.body.appendChild(v);
   try { Sound.play("creak"); setTimeout(() => { try { Sound.play("wardUp"); } catch (e) {} }, R ? 300 : 900); } catch (e) {}
   setTimeout(() => v.remove(), ms + 100);
