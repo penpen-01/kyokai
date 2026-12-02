@@ -220,6 +220,18 @@ const logText = l => (l.priv != null && l.priv === ME ? l.pmsg : l.msg);
 
 function draw(pi, silent) {
   const p = S.players[pi];
+  // 12-03 オーナー：アルビオンは山札が尽きたら、ダメージを受ける前に墓地のカードを山札に戻して切り直し、手札が5枚まで引く（専用の演出）
+  if (!p.deck.length && pi === 1 && S.boss && BOSSES[S.boss.lv] && BOSSES[S.boss.lv].recreate && !S.boss.recreating && (p.gy || []).some(id => DEF[id] && !DEF[id].token)) {
+    S.boss.recreating = true;
+    try {
+      log(`白き創造主は、何度でも創り直す──`);
+      gyToDeck(pi);
+      if (!SIM) bossRecreateFx();
+      const n = Math.max(1, 5 - p.hand.length);
+      for (let i = 0; i < n && p.deck.length; i++) draw(pi, silent);
+    } finally { S.boss.recreating = false; }
+    return;
+  }
   if (!p.deck.length) {
     if (CONFIG.FATIGUE > 0) {
       p.hp -= CONFIG.FATIGUE;
@@ -987,6 +999,18 @@ function bossPhase2() {
   };
   if (SIM || MODE !== "cpu" || typeof document === "undefined") { B.rage = true; st.icon(); st.wipe(); st.hp(); st.ward(); st.replica(); st.done(); return; }
   AlbionRise.play(g, B, st);
+}
+/* 再創造の演出（12-03）：白い光が墓地から山札へ還る。重ね板だけを動かす（#app には効果をかけない） */
+function bossRecreateFx() {
+  if (typeof document === "undefined") return;
+  const R = Motion.reduced, ms = R ? 1100 : 2400;
+  const v = document.createElement("div"); v.className = "alb-recreate" + (R ? " rd" : ""); v.setAttribute("role", "status");
+  v.innerHTML = `<i class="rc-veil"></i><i class="rc-line"></i>${Array.from({ length: R ? 0 : 14 }, (_, i) => `<i class="rc-mote" style="--x:${(6 + (i * 37) % 88)}%;--d:${(i % 7) * 0.09}s;--s:${0.6 + (i % 4) * 0.25}"></i>`).join("")}
+    <div class="rc-text"><b>再 創 造</b><small>白き創造主は、何度でも創り直す</small></div>`;
+  document.body.appendChild(v);
+  try { Sound.play("creak"); setTimeout(() => { try { Sound.play("wardUp"); } catch (e) {} }, R ? 300 : 900); } catch (e) {}
+  setTimeout(() => v.remove(), ms + 100);
+  Motion.hold(ms);
 }
 /* 設計図から白い複製体を出す（ボスの本気のあとの最初のターンの始め） */
 function bossSpawnReplica() {
@@ -3911,8 +3935,8 @@ const BOSSES = {
     sign: "……どこかで、冥府の鐘が鳴っている。<small>次の超級戦で、何かが起こるかもしれない</small>" },
   // 極級（11-30 オーナー案）：体力が2本。前半を削りきると本気になる（顔が変わる・両方の場を全体破壊・結界・設計図が読み取ったキャラの「白い複製体」）。
   // 限定レジェンドが決まるまでは乱入しない（legends が空）。体力は BOSS_KY_HP（前半）・BOSS_KY_HP2（本気）
-  kyoku: { deck: "boss-albion", name: "純白の捕食者 アルビオン", face: "b-albion", face2: "b-albion2", next: "bossNextKy", pity: "bossPityKy", cfg: "BOSS_KY_", hp: 15, hp2: 10, blueprint: true,
-    legends: ["b-k-idola", "b-k-mater", "b-k-glutton"], warn: "未知の生命反応", title: "白き創造主が目覚める──", win: "純白の捕食者を退けた！", cls: "albion",
+  kyoku: { deck: "boss-albion", name: "白き創造主 アルビオン", recreate: true, face: "b-albion", face2: "b-albion2", next: "bossNextKy", pity: "bossPityKy", cfg: "BOSS_KY_", hp: 15, hp2: 10, blueprint: true,
+    legends: ["b-k-idola", "b-k-mater", "b-k-glutton"], warn: "未知の生命反応", title: "白き創造主が目覚める──", win: "白き創造主を退けた！", cls: "albion",
     sign: "……世界が、白に塗り潰されていく。<small>次の極級戦で、何かが起こるかもしれない</small>" }   // 12-01 オーナー：黄泉丸と似ない・短く厨二に。白＝アルビオン（白を統べ、白で塗り潰す者）
 };
 const bossLv = lv => lv === "ex" || lv === "kyoku" ? lv : "hard";

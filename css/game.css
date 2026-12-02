@@ -4364,3 +4364,18 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 /* 画面を赤黒く沈める板（12-01：#app の filter は重いので、板を重ねる） */
 .alb-rise .ar-tint{inset:0;background:rgba(40,0,6,.55);opacity:0;transition:opacity .4s}
 .alb-rise.s-tint .ar-tint{opacity:1}
+
+/* アルビオンの再創造（12-03）：山札が尽きたとき、墓地のカードが白い光になって山札へ還る。重ね板だけを動かす */
+.alb-recreate{position:fixed;inset:0;z-index:71;pointer-events:none;overflow:hidden}
+.alb-recreate>*{position:absolute}
+.alb-recreate .rc-veil{inset:0;background:radial-gradient(ellipse at 50% 42%,rgba(255,255,255,.55),rgba(220,235,255,.25) 45%,rgba(255,255,255,0) 75%);opacity:0;animation:rcVeil 2.4s ease-out forwards}
+.alb-recreate .rc-line{left:0;right:0;top:42%;height:2px;background:linear-gradient(90deg,transparent,#fff 30%,#cfe6ff 50%,#fff 70%,transparent);box-shadow:0 0 18px 4px rgba(200,225,255,.8);transform:scaleX(0);animation:rcLine 2.4s cubic-bezier(.3,0,.2,1) forwards}
+.alb-recreate .rc-mote{left:var(--x);bottom:-6%;width:calc(8px*var(--s));height:calc(8px*var(--s));border-radius:50%;background:#fff;box-shadow:0 0 10px 3px rgba(210,230,255,.9);opacity:0;animation:rcMote 1.8s var(--d) cubic-bezier(.4,0,.6,1) forwards}
+.alb-recreate .rc-text{left:0;right:0;top:42%;transform:translateY(-50%);text-align:center;color:#fff;opacity:0;animation:rcText 2.4s ease-out forwards;text-shadow:0 0 12px rgba(160,200,255,.95),0 0 2px #7fa8d8}
+.alb-recreate .rc-text b{display:block;font-size:34px;letter-spacing:.35em;font-weight:900;font-family:"Noto Serif JP","Hiragino Mincho ProN",serif}
+.alb-recreate .rc-text small{display:block;margin-top:6px;font-size:13px;letter-spacing:.12em}
+.alb-recreate.rd .rc-veil,.alb-recreate.rd .rc-line,.alb-recreate.rd .rc-text{animation-duration:1.1s}
+@keyframes rcVeil{0%{opacity:0}25%{opacity:1}70%{opacity:.8}100%{opacity:0}}
+@keyframes rcLine{0%{transform:scaleX(0);opacity:1}35%{transform:scaleX(1);opacity:1}80%{opacity:.8}100%{transform:scaleX(1);opacity:0}}
+@keyframes rcMote{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(-62vh) scale(.4)}}
+@keyframes rcText{0%{opacity:0;transform:translateY(-50%) scale(1.08)}22%{opacity:1;transform:translateY(-50%) scale(1)}78%{opacity:1}100%{opacity:0}}
