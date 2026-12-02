@@ -463,7 +463,7 @@ function auraEdHTML(c) {
   const tsel = (key, val, none) => `<select class="txt sm" data-sp="${key}"><option value="">${none}</option>${Object.entries(TRIBES).map(([k, v]) => `<option value="${k}" ${val === k ? "selected" : ""}>${v}</option>`).join("")}</select>`;
   let more = "";
   if (a && a.kind === "stat") more = `<select class="txt sm" data-sp="auraWorld"><option value="">どの世界でも</option>${Object.entries(WORLDS).map(([k, v]) => `<option value="${k}" ${a.world === k ? "selected" : ""}>${v}</option>`).join("")}</select>${tsel("auraTribe", a.tribe, "どの種族でも")}<span class="eff-opt">攻撃力+</span>${stepper("aura-atk", a.atk || 0, "攻撃力")}<span class="eff-opt">体力+</span>${stepper("aura-hp", a.hp || 0, "体力")}`;
-  if (a && a.kind === "cost") more = `${ak === "costTribe" ? tsel("auraTribe", a.tribe, "種族を選ぶ") : ""}<span class="eff-opt">下げる数</span>${stepper("aura-n", a.n || 1, "下げる数")}`;
+  if (a && a.kind === "cost") more = `${ak === "costTribe" ? tsel("auraTribe", a.tribe, "種族を選ぶ") : ""}<span class="eff-opt">下げる数</span>${stepper("aura-n", a.n || 1, "下げる数")}<label class="eff-opt"><input type="checkbox" data-sp="auraOnce" ${a.once ? "checked" : ""}> 何体いても重ならない</label>`;
   if (a && a.kind === "self") more = `<span class="eff-opt">上限+</span>${stepper("aura-max", a.max || 4, "上限")}`;
   return `<div class="eff-opts"><label class="eff-opt"><span><b>場にいる間ずっと</b></span><select class="txt sm" data-sp="aura">${opts.map(([k, v]) => `<option value="${k}" ${ak === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>${more}</div>`;
 }
@@ -489,6 +489,7 @@ function spChange(c, t) {
   }
   else if (k === "auraWorld") { if (v) c.aura.world = v; else delete c.aura.world; }
   else if (k === "auraTribe") { if (v) c.aura.tribe = v; else delete c.aura.tribe; }
+  else if (k === "auraOnce") { if (on) c.aura.once = true; else delete c.aura.once; }
   changed(); renderEditor();
 }
 function clamp(v, lo, hi) { v = Math.round(+v); if (!isFinite(v)) v = lo; return Math.min(hi, Math.max(lo, v)); }

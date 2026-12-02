@@ -751,10 +751,13 @@ function effCost(pi, d, idx) {
 /* 場にいる間コストを下げる力（card.aura.kind="cost"）：tribe＝手札のその種族のキャラ（アスピドケロン）、spell＝魔法すべて、どちらもなし＝クラゲ魔法（オクタ） */
 function auraCut(pi, d) {
   if (!d || !S || !S.players[pi]) return 0;
+  const seen = new Set();   // once：同じカードが何体いても1体分だけ（12-02 オーナー：オクタを並べて魔法がタダになる「たこぱ」対策）
   return S.players[pi].field.reduce((a, u) => {
     const A = !u.silenced && u.hp > 0 && DEF[u.id] && DEF[u.id].aura; if (!A || A.kind !== "cost") return a;
     const hit = A.tribe ? d.type === "char" && d.tribe === A.tribe : A.spell ? d.type === "spell" : isJellySpell(d);
-    return a + (hit ? A.n || 0 : 0);
+    if (!hit || (A.once && seen.has(u.id))) return a;
+    seen.add(u.id);
+    return a + (A.n || 0);
   }, 0);
 }
 /* 手札から idx のカードを抜く（コスト低下の並びも一緒に） */

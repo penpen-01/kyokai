@@ -401,8 +401,8 @@ const reqText = r => r.maxE && !r.n ? `使える条件：自分のエナジー�
 function auraText(a) {
   if (a.kind === "self") return `場にいる間、自分の墓地の【亡霊】のキャラ1体につき、このキャラの攻撃力+1（最大+${a.max || 4}）。`;
   if (a.kind === "cost" && a.tribe) return `場にいる間、自分の手札の【${TRIBES[a.tribe]}】のキャラのコストが${a.n}下がる。`;
-  if (a.kind === "cost" && a.spell) return `場にいる間、自分の魔法のコストが${a.n}下がる（0まで）。`;
-  if (a.kind === "cost") return `場にいる間、自分のクラゲ魔法（満ち潮の夜も）のコストが${a.n}下がる（0まで）。`;
+  if (a.kind === "cost" && a.spell) return `場にいる間、自分の魔法のコストが${a.n}下がる（0まで${a.once ? "。このカードが何体いても重ならない" : ""}）。`;
+  if (a.kind === "cost") return `場にいる間、自分のクラゲ魔法（満ち潮の夜も）のコストが${a.n}下がる（0まで${a.once ? "。このカードが何体いても重ならない" : ""}）。`;
   const who = `${a.world ? WORLDS[a.world] + "の" : ""}${a.tribe && TRIBES[a.tribe] ? `【${TRIBES[a.tribe]}】の` : ""}`;
   return `場にいる間、自分のほかの${who}キャラ全体の${a.atk && a.hp ? `攻撃力と体力を+${a.atk}` : a.atk ? `攻撃力を+${a.atk}` : `体力を+${a.hp}`}する。`;
 }
@@ -1051,7 +1051,7 @@ function normalizeData(data) {
     ...(c.req && !(+c.req.n > 0) && +c.req.maxE > 0 ? { req: { maxE: Math.min(10, Math.round(+c.req.maxE)) } } : {}),   // エナジーの最大値だけの条件（召喚歌）
     // 第3弾：種族・場にいる間の力・揺らぎ（中身のトークン）
     ...(TRIBES[c.tribe] ? { tribe: c.tribe } : {}),
-    ...(c.aura && ["stat", "self", "cost"].includes(c.aura.kind) ? { aura: { kind: c.aura.kind, ...(WORLDS[c.aura.world] ? { world: c.aura.world } : {}), ...(TRIBES[c.aura.tribe] ? { tribe: c.aura.tribe } : {}), ...(c.aura.spell ? { spell: true } : {}),
+    ...(c.aura && ["stat", "self", "cost"].includes(c.aura.kind) ? { aura: { kind: c.aura.kind, ...(WORLDS[c.aura.world] ? { world: c.aura.world } : {}), ...(TRIBES[c.aura.tribe] ? { tribe: c.aura.tribe } : {}), ...(c.aura.spell ? { spell: true } : {}), ...(c.aura.once ? { once: true } : {}),
       ...["atk", "hp", "n", "max"].reduce((o, k) => (+c.aura[k] > 0 ? { ...o, [k]: Math.min(9, Math.round(+c.aura[k])) } : o), {}) } } : {}),
     ...(Array.isArray(c.sway) && c.sway.length ? { sway: c.sway.filter(x => typeof x === "string" && x).slice(0, 5) } : {}),
     ...(c.grow ? { grow: { n: 1, ...(WORLDS[c.grow.world] ? { world: c.grow.world } : {}), ...(["char", "spell"].includes(c.grow.ctype) ? { ctype: c.grow.ctype } : {}),
