@@ -103,8 +103,15 @@ const Tower = {
   loadRank() {
     if (this.rankOff) { try { this.rankOff(); } catch (e) {} this.rankOff = null; }
     const wk = this.week();
-    Net.init().then(uid => { this.uid = uid; this.rankOff = Net.on(`tower/${wk}`, v => { if (!document.getElementById("tw-rank")) { if (this.rankOff) { this.rankOff(); this.rankOff = null; } return; } this.rank = v || {}; this.paintRank(); }); })
+    Net.init().then(uid => { this.uid = uid; this.rankOff = Net.on(`tower/${wk}`, v => { if (!document.getElementById("tw-rank")) { if (this.rankOff) { this.rankOff(); this.rankOff = null; } return; } this.rank = v || {}; if (this.restore(uid)) return; this.paintRank(); }); })
       .catch(() => { const el = document.getElementById("tw-rank"); if (el) el.innerHTML = `<p class="hint">サーバーに接続できないので、順位は出せません。</p>`; });
+  },
+  /* 12-03 の不具合（開き直すと記録が消えていた）の救済：今週の順位表の自分の階のほうが高ければ、そこまで戻す */
+  restore(uid) {
+    const mine = this.rank && this.rank[uid], x = this.me(), f = mine ? Math.max(0, Math.min(TOWER_FLOORS, Math.floor(+mine.f || 0))) : 0;
+    if (f <= x.f || !Account.data || Account.status === "free") return false;
+    x.f = f; this.save(x); Account.saveNow();
+    this.show(`記録を${f}階まで戻しました`); return true;
   },
   paintRank() {
     const el = document.getElementById("tw-rank"); if (!el) return;
@@ -135,7 +142,7 @@ const Tower = {
     if (B.wk !== this.week()) return { old: true };   // 週をまたいだ対戦は数えない
     const x = this.me();
     if (res !== "win" || B.floor !== x.f + 1) return { floor: B.floor, lost: res !== "win" };
-    x.f = B.floor; this.save(x);
+    x.f = B.floor; this.save(x); Account.saveNow();
     const name = playerName("召喚士").slice(0, 10), wk = x.wk, f = x.f;
     Net.init().then(uid => Net.set(`tower/${wk}/${uid}`, { n: name, f, at: Date.now() })).catch(() => {});
     return { floor: B.floor, clear: true, top: f >= TOWER_FLOORS };

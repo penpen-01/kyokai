@@ -160,6 +160,10 @@ const Account = {
         ...(Array.isArray(d.sen.offer) ? { offer: d.sen.offer.slice(0, 2).map(a => (Array.isArray(a) ? a : Object.values(a || {})).filter(x => /^[\w-]{1,40}$/.test(x)).slice(0, 3)) } : {}),
         w: Math.max(0, Math.floor(+d.sen.w || 0)), l: Math.max(0, Math.floor(+d.sen.l || 0)), ...(d.sen.fight ? { fight: 1 } : {}) } } : {}),
       ...(+d.senBest > 0 ? { senBest: Math.floor(+d.senBest) } : {}), ...(+d.senRuns > 0 ? { senRuns: Math.floor(+d.senRuns) } : {}),
+      // 境界の塔（js/tower.js）：今週（wk＝月曜の日付 YYYYMMDD）に登りきった階・挑んだ回数・これまでの最高到達（12-03：ここに無くて開くたびに消えていた）
+      ...(d.tower && typeof d.tower === "object" ? (() => { const t = d.tower, cl = v => Math.max(0, Math.min(30, Math.floor(+v || 0))), wk = /^\d{8}$/.test(t.wk || "") ? t.wk : "";
+        const best = Math.max(cl(t.best), wk ? cl(t.f) : 0);
+        return wk || best ? { tower: { ...(wk ? { wk, f: cl(t.f), tries: Math.max(0, Math.floor(+t.tries || 0)) } : {}), best } } : {}; })() : {}),
       ...(Array.isArray(d.iconRecent) ? { iconRecent: d.iconRecent.filter(x => /^[\w-]{1,40}$/.test(x)).slice(0, 12) } : {}),
       // アリーナ：報酬を受け取った回（sid の一覧。古いものから消す）
       ...(Array.isArray(d.arenaGot) ? { arenaGot: d.arenaGot.filter(x => typeof x === "string" && x.length <= 24).slice(-40) } : {}),
