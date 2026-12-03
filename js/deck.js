@@ -894,7 +894,7 @@ document.addEventListener("change", e => {
     b.style.left = `${r.left + r.width / 2}px`; b.style.top = `${up ? r.top + 10 : r.bottom - 10}px`;
     document.body.appendChild(b); setTimeout(() => b.remove(), 600);
   };
-  const look = (dy) => { const el = find(); if (!el) return; if (g.mode === "hold") el.classList.add("grab"); el.style.setProperty("--gy", `${Math.max(-10, Math.min(10, dy / 2))}px`); };
+  const look = (dy) => { const el = find(); if (!el) return; if (g.mode === "hold") el.classList.add("grab"); const m = g.where === "mini" ? 6 : 10; el.style.setProperty("--gy", `${Math.max(-m, Math.min(m, dy / 2))}px`); };   // 上の列は6pxまで（枠で切れないように）
   const step = up => {
     const ed = Decks.editing; if (!ed) return;
     const k = ed.cards[g.id] || 0;

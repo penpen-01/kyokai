@@ -1973,9 +1973,10 @@ html.nofx .card .shine{display:none}
 #deck-in .dmini{touch-action:pan-x;transition:transform .12s ease-out;transform:translateY(var(--gy,0px))}   /* 上下にはじいて枚数を変える（12-03） */
 #deck-in .dmini,#deck-pool .dtile{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #deck-pool .dtile{transition:transform .12s ease-out}
-#deck-in .dmini.grab,#deck-pool .dtile.grab{transform:translateY(var(--gy,0px)) scale(1.08);z-index:2;filter:brightness(1.12);box-shadow:0 0 0 2px #ffe7a3,0 6px 16px rgba(0,0,0,.5)}
+#deck-pool .dtile.grab{transform:translateY(var(--gy,0px)) scale(1.08);z-index:2;filter:brightness(1.12);box-shadow:0 0 0 2px #ffe7a3,0 6px 16px rgba(0,0,0,.5)}
+#deck-in .dmini.grab{transform:translateY(var(--gy,0px)) scale(1.05);z-index:2;filter:brightness(1.12);box-shadow:inset 0 0 0 2px #ffe7a3}   /* 上の列は枠の中に収まる大きさで */
 /* 12-03：グラフをたたんだ分、上の列のカードを大きく */
-.dedit2 .dmini-row{min-height:84px}
+.dedit2 .dmini-row{min-height:96px;padding:8px 0}   /* 動かしたカードが枠で切れないように上下8px（12-03） */
 #deck-in .dmini{width:58px;height:80px;border-radius:7px}
 #deck-in .dmini .dm-c{min-width:18px;height:18px;line-height:18px;border-radius:9px;font-size:12px}
 #deck-in .dmini .dm-n{font-size:12px}
