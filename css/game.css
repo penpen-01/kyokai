@@ -1069,6 +1069,11 @@ body{
 .dtile .dbadge{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .dtile .dbadge small{font-weight:500;opacity:.75}
 .dtile .dbadge.in{background:var(--gold);color:#1a1408;border-color:var(--gold)}
+#deck-pool .dtile .dmeta{flex-direction:column;justify-content:flex-start;gap:3px}   /* 札は2段に固定（−が付いても高さが変わらない 12-03） */
+#deck-pool .dmrow{display:flex;align-items:center;justify-content:center;gap:5px;min-height:24px}
+.dtile .dminus{flex:none;display:inline-grid;place-items:center;width:26px;height:22px;margin-right:-2px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--fg);font-size:15px;font-weight:900;line-height:1;cursor:pointer;position:relative}
+.dtile .dminus::after{content:"";position:absolute;inset:-8px -6px}   /* 押せる範囲を少し広く（12-03） */
+.dtile .dminus:active{background:var(--danger);border-color:var(--danger)}
 .dtile.maxed .dbadge.in{background:var(--heal);border-color:var(--heal)}
 .dtile .obadge{font-size:10px;padding:2px 6px;border-radius:999px;background:transparent;border:0;color:var(--muted);white-space:nowrap}
 .dtile.has::after{display:none}

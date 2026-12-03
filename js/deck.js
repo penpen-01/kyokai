@@ -462,8 +462,8 @@ const Decks = {
     return list.length ? list.map(c => {
       const k = ed.cards[c.id] || 0, own = this.owned(c.id), max = this.maxFor(c, ed);
       const none = !unb && own <= 0;
-      return this.tileHTML(c, `<span class="dbadge ${k ? "in" : ""}">${k ? `デッキ${k}` : "＋"}<small>/${max}</small></span>${unb ? "" : `<span class="obadge">所持${own}</span>`}`,
-        `${none ? "unowned" : k ? "has" : ""} ${k >= max ? "maxed" : ""} ${!unb && k > own ? "short" : ""}`, "deckDetail", this.hideArt(c, ed));
+      return this.tileHTML(c, `<span class="dmrow">${k ? `<span class="dminus" role="button" data-act="deckTapDec" data-id="${esc(c.id)}" aria-label="${esc(c.name)}を1枚抜く">−</span>` : ""}<span class="dbadge ${k ? "in" : ""}">${k ? `デッキ${k}` : "＋"}<small>/${max}</small></span></span>${unb ? "" : `<span class="obadge">所持${own}</span>`}`,
+        `${none ? "unowned" : k ? "has" : ""} ${k >= max ? "maxed" : ""} ${!unb && k > own ? "short" : ""}`, "deckTapAdd", this.hideArt(c, ed));
     }).join("") : `<p class="hint">条件に合うカードがありません。</p>`;
   },
 
@@ -507,7 +507,7 @@ const Decks = {
   /* 上に固定する「デッキの中身」：小さなカードを横に並べる（タップで詳しく・長押しして上へで1枚増やす・下へで1枚減らす。12-03 オーナー） */
   miniHTML(ed) {
     const list = this.sorted(ed.cards), unb = this.unbound(ed);
-    if (!list.length) return `<p class="dmini-empty">下のカードを長押しして上へ動かすと、ここに入ります</p>`;
+    if (!list.length) return `<p class="dmini-empty">下のカードをタップすると、ここに入ります</p>`;
     return list.map(({ c, n, id }) => {
       if (!c) return `<button type="button" class="dmini missing" data-act="deckDec" data-id="${esc(id)}" aria-label="今は使えないカード"><span class="dm-c">？</span><span class="dm-n">×${n}</span></button>`;
       const hid = this.hideArt(c, ed), short = !unb && n > this.owned(id);
@@ -595,7 +595,7 @@ const Decks = {
       ${ed.free ? `<p class="hint">サンプルデッキ：持っていないカードも入れられます。</p>` : ""}
       ${this.isWorld(ed) ? `<p class="hint">限定構築（${WORLDS[ed.world]}）：${WORLDS[ed.world]}のカードだけを出しています。</p>` : ""}
       <div class="dwant">${this.wantHTML(ed, true)}</div>
-      <p class="hint dpool-hint">タップで詳しく・長押しして上下で増減</p>
+      <p class="hint dpool-hint">タップで1枚入れる・「−」で抜く・長押しで詳しく（そのまま上下で1枚増減）</p>
       <div class="dgrid pool" id="deck-pool">${this.poolHTML()}</div>
 
       ${this.detailHTML(true)}
@@ -651,7 +651,7 @@ const Decks = {
             <span class="dm-k">デッキに <b>${k}</b> 枚</span>
             <button type="button" class="btn primary" data-act="deckInc" data-id="${esc(c.id)}" ${k >= max ? "disabled" : ""}>＋</button>
           </div>
-          ${this.detailMini ? `<span class="hint dm-swhint">上の列のカードも下の一覧も、長押ししたまま上へ動かすと1枚増え、下へで1枚減ります</span>` : ""}
+          ${this.detailMini ? `<span class="hint dm-swhint">上の列のカードは、長押ししたまま上へ動かすと1枚増え、下へで1枚減ります</span>` : ""}
           ${!unb && k > this.owned(c.id) ? `<span class="hint">持っていない分（${k - this.owned(c.id)}枚）が入っています。そろうまで、このデッキは対戦に使えません。</span>` : ""}` : ""}
           ${this.unbound(ed || this.find(this.viewing)) ? "" : Shop.tradeHTML(c)}
           ${this.unbound(ed || this.find(this.viewing)) || typeof Skins === "undefined" ? "" : Skins.detailHTML(c)}
@@ -881,11 +881,11 @@ document.addEventListener("change", e => {
 
 /* 編集中のカードの増減（12-03 オーナー）
    ・タップ：詳しく見る（上の列も下の一覧も）
-   ・長押し（0.3秒）でつかむ → そのまま上へ動かすと1枚ずつ入れる・下へで1枚ずつ抜く（48pxごと）。つかんでいる間は画面がスクロールしない
-   ・長押しする前に動かしたら、ただのスクロール（上の列は横・下の一覧は縦）
-   ・12-03 夕方 オーナー：上の列の「長押しなしではじく」は、横にスクロールしているときのぶれで増減してしまうのでやめた。28pxは3枚すぐ入って敏感すぎたので48pxに */
+   ・長押し（0.3秒）でつかむ → そのまま上へ動かすと1枚入れる・下へで1枚抜く。**1回の長押しで1枚だけ**（12-03 夕方 オーナー：一度に何枚も動いて分かりにくかった）
+   ・下の一覧だけ：長押しして動かさずに離すと詳しく見る（タップは1枚入れる・札の「−」で1枚抜く）
+   ・長押しする前に動かしたら、ただのスクロール（上の列は横・下の一覧は縦）。上の列の「長押しなしではじく」はやめた（横スクロールのぶれで増減した） */
 (() => {
-  const HOLD = 300, STEP = 48;
+  const HOLD = 300, STEP = 24;
   let g = null;
   const find = () => g && document.querySelector(`${g.where === "mini" ? "#deck-in .dmini" : "#deck-pool .dtile"}[data-id="${CSS.escape(g.id)}"]`);
   const pop = (txt, up) => {
@@ -908,15 +908,20 @@ document.addEventListener("change", e => {
     }
     if (navigator.vibrate) navigator.vibrate(8);
   };
-  const end = () => {
+  const end = (e) => {
     if (!g) return;
     clearTimeout(g.t);
     if (g.mode !== "wait") blockClick();
+    if (g.mode === "hold" && g.where === "pool" && e && e.type === "pointerup") {   // 下の一覧：長押しして動かさずに離した → 詳しく見る
+      const id = g.id, el = find(); if (el) { el.classList.remove("grab"); el.style.removeProperty("--gy"); }
+      g = null; Decks.snapIds(el || document.querySelector("#deck-pool")); Decks.detail = id; Decks.rerender(); return;
+    }
     const el = find(); if (el) { el.classList.remove("grab"); el.style.removeProperty("--gy"); }
     g = null;
   };
   document.addEventListener("pointerdown", e => {
     end();
+    if (e.target.closest(".dminus")) return;   // 札の「−」はふつうのボタン
     const el = e.target.closest("#overlay #deck-in .dmini[data-id], #overlay #deck-pool .dtile[data-id]");
     if (!el || !Decks.editing || Decks.detail || e.button > 0) return;
     g = { id: el.dataset.id, where: el.classList.contains("dmini") ? "mini" : "pool", x: e.clientX, y: e.clientY, ly: e.clientY, mode: "wait", rect: el.getBoundingClientRect() };
@@ -935,9 +940,8 @@ document.addEventListener("change", e => {
       return;
     }
     if (g.mode !== "hold") return;
-    let d = g.anchor - e.clientY;
-    while (d >= STEP) { step(true); g.anchor -= STEP; d -= STEP; }
-    while (d <= -STEP) { step(false); g.anchor += STEP; d += STEP; }
+    const d = g.anchor - e.clientY;
+    if (Math.abs(d) >= STEP) { g.mode = "done"; step(d > 0); look(0); return; }   // 1回で1枚
     look(-d);
   });
   document.addEventListener("pointerup", end, true);
