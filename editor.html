@@ -35,16 +35,30 @@
       </div>
     </div>
   </div>
-  <nav class="tabs" role="tablist">
+  <nav class="tabs" role="tablist" aria-label="ページ">
     <button type="button" role="tab" class="tab" data-tab="cards" aria-selected="true">カード</button>
     <button type="button" role="tab" class="tab" data-tab="decks" aria-selected="false">デッキ</button>
     <button type="button" role="tab" class="tab" data-tab="packs" aria-selected="false">パック</button>
-    <button type="button" role="tab" class="tab" data-tab="eco" aria-selected="false">報酬・CPU・シーズン</button>
+    <button type="button" role="tab" class="tab" data-tab="shop" aria-selected="false">報酬・お店</button>
+    <button type="button" role="tab" class="tab" data-tab="dist" aria-selected="false">配布・お知らせ</button>
+    <button type="button" role="tab" class="tab" data-tab="play" aria-selected="false">遊びの設定</button>
+    <button type="button" role="tab" class="tab" data-tab="looks" aria-selected="false">見た目の品</button>
     <button type="button" role="tab" class="tab" data-tab="quests" aria-selected="false">クエスト</button>
-    <button type="button" role="tab" class="tab" data-tab="rules" aria-selected="false">ルール設定</button>
+    <button type="button" role="tab" class="tab" data-tab="rules" aria-selected="false">ルール</button>
     <button type="button" role="tab" class="tab" data-tab="sim" aria-selected="false">検証</button>
+    <button type="button" role="tab" class="tab" data-tab="ops" aria-selected="false">運営</button>
   </nav>
 </header>
+  <div class="wsbar">
+    <div class="wsfind">
+      <input class="txt" type="search" id="wsFind" placeholder="設定・カードを探す（例：ログイン、デッキ枠、ボス）" autocomplete="off" aria-label="設定・カードを探す" aria-controls="wsFindList">
+      <div class="wsfind-list" id="wsFindList" role="listbox" hidden></div>
+    </div>
+    <div class="wsfold" id="wsFold" hidden>
+      <button type="button" class="btn sm" data-act="wsOpenAll">見出しを全部開く</button>
+      <button type="button" class="btn sm" data-act="wsCloseAll">全部閉じる</button>
+    </div>
+  </div>
 
 <main id="main">
   <section id="tab-cards" class="cards-tab">
@@ -79,12 +93,16 @@
     <div class="editcol" id="editor"></div>
   </section>
 
-  <section id="tab-decks" class="rules-tab wide" hidden></section>
-  <section id="tab-packs" class="rules-tab wide" hidden></section>
-  <section id="tab-eco" class="rules-tab wide" hidden></section>
-  <section id="tab-quests" class="rules-tab wide" hidden></section>
-  <section id="tab-rules" class="rules-tab" hidden></section>
-  <section id="tab-sim" class="rules-tab wide" hidden></section>
+  <section id="pg-decks" class="rules-tab wide" hidden><div id="tab-decks"></div><div id="eco-cpu"></div></section>
+  <section id="pg-packs" class="rules-tab wide" hidden><div id="tab-packs"></div><div id="eco-pack"></div></section>
+  <section id="pg-shop" class="rules-tab wide" hidden><div id="eco-money"></div></section>
+  <section id="pg-dist" class="rules-tab wide" hidden><div id="eco-mail"></div></section>
+  <section id="pg-play" class="rules-tab wide" hidden><div id="eco-play"></div></section>
+  <section id="pg-looks" class="rules-tab wide" hidden><div id="eco-looks"></div></section>
+  <section id="pg-quests" class="rules-tab wide" hidden><div id="tab-quests"></div></section>
+  <section id="pg-rules" class="rules-tab" hidden><div id="tab-rules"></div><div id="eco-rules"></div></section>
+  <section id="pg-sim" class="rules-tab wide" hidden><div id="tab-sim"></div></section>
+  <section id="pg-ops" class="rules-tab wide" hidden><div id="eco-ops"></div></section>
 </main>
 
 <div class="modal" id="modal" hidden></div>
@@ -100,5 +118,7 @@
 <script src="js/notice.js"></script>
 <script src="js/publish.js"></script>
 <script src="js/editor.js"></script>
+<script src="js/wsnav.js"></script>
+<button type="button" class="ws-up" id="wsUp" data-act="wsUp" hidden>↑ 上へ</button>
 </body>
 </html>

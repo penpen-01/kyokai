@@ -4,6 +4,20 @@
    ========================================================= */
 
 const RARITY_KEYS = ["common", "rare", "sr", "ur", "legend"];
+/* 設定（config）の置き場所（12-04 工房の作り直し）。ここにない eco の設定は「報酬・お店」の「そのほか」に出る */
+const ECO_PLACE = {
+  stones: ["STONE_GET_COMMON", "STONE_GET_RARE", "STONE_GET_SR", "STONE_GET_UR", "STONE_GET_LEGEND", "STONE_COST_COMMON", "STONE_COST_RARE", "STONE_COST_SR", "STONE_COST_UR", "STONE_COST_LEGEND", "STONE_TICKET", "TICKET_DAY", "STONE_PER_GOLD"],
+  shop: ["SHOP_FEATURE_OFF", "LIMITED_ON", "SKIN_ON", "DECK_MAX", "DECK_SLOT_COST", "DECK_SLOT_MAX"],
+  money: ["STARTING_GOLD", "REWARD_EASY", "REWARD_NORMAL", "REWARD_HARD", "REWARD_EX", "REWARD_KYOKU", "STREAK_STEP", "STREAK_MAX", "REWARD_ONLINE", "REWARD_ONLINE_LOSE", "ONLINE_MIN_TURNS", "ONLINE_DAY_MAX"],
+  info: ["INFO_HOURS", "CHARM_HARD", "CHARM_EX", "CHARM_KYOKU", "CHARM_HP", "CHARM_KY_HP", "BCHAL_HARD", "BCHAL_EX", "BCHAL_KYOKU", "BCHAL_WEEK"],
+  sample: ["SAMPLE_CPU", "SAMPLE_ONLINE_DAY", "SAMPLE_SET3"],
+  kyoku: ["KYOKU_ON"],
+  boss: ["BOSS_RATE", "BOSS_PITY", "BOSS_HP"],
+  bossEx: ["BOSS_EX_ON", "BOSS_EX_RATE", "BOSS_EX_PITY", "BOSS_EX_HP"],
+  bossKy: ["BOSS_KY_RATE", "BOSS_KY_PITY", "BOSS_KY_HP", "BOSS_KY_HP2"],
+  para: ["PARA_RATE"],
+  rules: ["PUSH_OUT"]
+};
 
 const Admin = {
   packId: null,
@@ -86,32 +100,26 @@ const Admin = {
 
   /* ---------- 報酬・CPU・シーズン ---------- */
   renderEco() {
-    const el = $("#tab-eco"); if (!el) return;
+    if (!$("#eco-money")) return;   // 12-04：ページごとの置き場所（editor.html の eco-○○）に分けて描く
     const cfg = DATA.config;
     const decks = DATA.decks || [];
     const cards = Object.fromEntries(DATA.cards.map(c => [c.id, c]));
-    const SUBS = [["money", "G・ログインボーナス"], ["cpu", "CPU・デッキ"], ["mail", "メール・お知らせ・配布"], ["ops", "メンテナンス・運営"], ["keeper", "ショップの店員"], ["info", "情報屋"], ["titles", "称号"], ["stamps", "スタンプ"], ["skins", "スキン"], ["sen", "選定戦"], ["season", "シーズン（リセット）"]];
-    const sub = this.ecoSub || "money";
-    const nav = `<div class="seg ecosub" role="tablist">${SUBS.map(([k, l]) => `<button type="button" role="tab" data-act="ecoSub" data-v="${k}" aria-pressed="${sub === k}">${l}</button>`).join("")}</div>`;
     const S = {};
+    // 設定の数字の欄を、見出しごとにまとめて出す（12-04：前は「G」の見出しの下に、ボスやデッキ枠の設定まで64個まとめて並んでいた）
+    const cfgItems = keys => keys.filter(k => CONFIG_INFO[k]).map(k => `<div class="item"><label for="f-cfg-${k}">${CONFIG_INFO[k].label}<small>初期値 ${DEFAULT_CONFIG[k]}</small></label>${stepper("cfg-" + k, cfg[k], CONFIG_INFO[k].label)}</div>`).join("");
+    const cfgGroup = (title, keys, hint = "") => `<div class="fgroup"><span class="gl">${title}</span>${hint ? `<p class="hint">${hint}</p>` : ""}<div class="cfg">${cfgItems(keys)}</div></div>`;
+    const K = ECO_PLACE;
     S.money = `
-      <div class="fgroup">
-        <span class="gl">G（ゴールド）</span>
-        <div class="cfg">
-          ${Object.entries(CONFIG_INFO).filter(([k, v]) => v.group === "eco" && !k.startsWith("MAKO_") && !k.startsWith("SEN_")).map(([k, v]) => `<div class="item">
-            <label for="f-cfg-${k}">${v.label}<small>初期値 ${DEFAULT_CONFIG[k]}</small></label>
-            ${stepper("cfg-" + k, cfg[k], v.label)}
-          </div>`).join("")}
-        </div>
-        <p class="hint">負けたときは0Gです。「始めたときに配るG」は、新しく始めた人にだけ配られます。</p>
-      </div>
+      ${cfgGroup("G：始めたとき・勝ったとき", K.money, "負けたときは0Gです。「始めたときに配るG」は、新しく始めた人にだけ配られます。")}
       <div class="fgroup">
         <span class="gl">ログインボーナス</span>
         <p class="hint">1日1回、ホームを開いたときにもらえます。上から順に1日ずつ進み、最後まで行ったら最初に戻ります。休んでも進んだ分は消えません。</p>
         <table class="lbtbl"><tr><th>日</th><th>G</th><th>魔石</th><th>パック券</th></tr>
           ${(DATA.login || []).map((x, i) => `<tr><td>${i + 1}日目</td>${["gold", "stones", "tickets"].map(k => `<td><input class="txt" type="number" min="0" step="${k === "tickets" ? 1 : 10}" value="${x[k] || 0}" data-login="${i}" data-k="${k}" style="width:90px" aria-label="${i + 1}日目の${k}"></td>`).join("")}</tr>`).join("")}
         </table>
-      </div>`;
+      </div>
+      ${cfgGroup("魔石：分解・交換・両替", K.stones, "分解でもらえる魔石・交換に必要な魔石・パック券・両替です。")}
+      ${cfgGroup("ショップ・デッキ枠", K.shop)}`;
     S.cpu = `
       <div class="fgroup">
         <span class="gl">サンプルデッキ（ベータ用）</span>
@@ -122,49 +130,9 @@ const Admin = {
         <select class="txt" data-admin="starter" aria-label="スターターデッキ">
           ${decks.map(d => `<option value="${esc(d.id)}" ${cfg.STARTER_DECK === d.id ? "selected" : ""}>${esc(d.name)}（${deckCount(d)}枚）</option>`).join("")}
         </select>
-        <p class="hint">下の「CPU・サンプルデッキ」の中から選びます。中身は「デッキ」タブで組めます。</p>
+        <p class="hint">このページの上の一覧のデッキから選びます（どの使い道のデッキでも選べます）。</p>
       </div>
-      <div class="fgroup">
-        <span class="gl">CPU・サンプルデッキ</span>
-        <p class="hint">CPUは、選ばれた強さのデッキの中からランダムに1つ使います。<b>中身の編集・新しいデッキは「デッキ」タブ</b>でできます。 <button type="button" class="btn sm" data-tab="decks">デッキタブを開く</button></p>
-        <div class="cpudecks">${decks.map(d => {
-          const pr = deckProblems(d, cards, cfg);
-          const isStarter = cfg.STARTER_DECK === d.id;
-          return `<div class="cpudeck">
-            <div class="frow">
-              <input class="txt" data-admin="deck-name" data-id="${esc(d.id)}" value="${esc(d.name)}" maxlength="16" aria-label="デッキ名" style="flex:1;min-width:140px">
-              <select class="txt" data-admin="deck-level" data-id="${esc(d.id)}" aria-label="CPUの強さ" style="width:auto">
-                ${["easy", "normal", "hard", "ex", "kyoku", "gift"].map(l => `<option value="${l}" ${d.level === l ? "selected" : ""}>${{ easy: "初級", normal: "中級", hard: "上級", ex: "超級", kyoku: "極級", gift: "初心者の贈り物" }[l]}</option>`).join("")}
-              </select>
-              ${isStarter ? `<span class="tagS">スターター</span>` : ""}
-            </div>
-            <div class="frow"><label class="small" for="dk-key-${esc(d.id)}">代表カード</label>
-              <select class="txt" id="dk-key-${esc(d.id)}" data-admin="deck-key" data-id="${esc(d.id)}" style="flex:1;min-width:160px">
-                <option value="">おまかせ（いちばんコストの高いキャラ）</option>
-                ${Object.keys(d.cards).map(id => cards[id]).filter(c => c && c.type === "char").sort((a, b) => b.cost - a.cost).map(c => `<option value="${esc(c.id)}" ${d.key === c.id ? "selected" : ""}>${esc(c.name)}（${RARITY[c.rarity] || ""}・${c.cost}）</option>`).join("")}
-              </select></div>
-            <span class="${pr.length ? "bad" : "ok"} small">${deckCount(d)}枚${pr.length ? " ・ " + esc(pr[0]) : ""}</span>
-            <details><summary>中身を見る</summary><p class="hint">${Object.entries(d.cards).map(([id, n]) => `${esc(cards[id] ? cards[id].name : "（不明）")}×${n}`).join("、")}</p></details>
-            <div class="frow">
-              <button type="button" class="btn sm" data-act="cpuCopyCode" data-id="${esc(d.id)}">デッキコードをコピー</button>
-              ${this.confirm && this.confirm.kind === "deck" && this.confirm.id === d.id
-                ? `<button type="button" class="btn sm danger" data-act="cpuDelYes" data-id="${esc(d.id)}">削除する</button><button type="button" class="btn sm" data-act="cancelConfirm">やめる</button>`
-                : `<button type="button" class="btn sm danger" data-act="cpuDel" data-id="${esc(d.id)}" ${isStarter ? "disabled title=\"スターターに選ばれているデッキは削除できません\"" : ""}>削除</button>`}
-            </div>
-          </div>`;
-        }).join("")}</div>
-        <div class="field">
-          <label for="cpu-code">デッキコードから追加</label>
-          <textarea class="txt" id="cpu-code" rows="3" placeholder="KYK1:..."></textarea>
-          <div class="frow">
-            <select class="txt" id="cpu-level" style="width:auto">
-              <option value="easy">初級</option><option value="normal" selected>中級</option><option value="hard">上級</option><option value="ex">超級</option><option value="kyoku">極級</option>
-            </select>
-            <button type="button" class="btn sm primary" data-act="cpuAdd">追加</button>
-            <span class="warn">${esc(this.importMsg)}</span>
-          </div>
-        </div>
-      </div>`;
+      ${cfgGroup("サンプルデッキの決まり", K.sample)}`;
     S.mail = `
       <div class="fgroup ecoguide">
         <span class="gl">どれを使う？</span>
@@ -215,7 +183,23 @@ const Admin = {
         </div>
         <p class="hint">今のシーズン：<b>${esc(cfg.SEASON)}</b>（半角英数字と - _ のみ）</p>
       </div>`;
-    el.innerHTML = `<h2>報酬・CPU・シーズン</h2>${nav}${S[sub]}`;
+    // そのほか：まだ置き場所を決めていない設定（新しく足した設定が、どこにも出なくならないように）
+    const placed = new Set([].concat(...Object.values(K), ["MAINT", "MAKO_U", "MAKO_L", "SEN_ON", "SEN_BETA", "SEN_FEE"]));
+    const rest = Object.entries(CONFIG_INFO).filter(([k, v]) => v.group === "eco" && !placed.has(k)).map(([k]) => k);
+    S.play = `
+      ${cfgGroup("CPU 極級", K.kyoku)}
+      ${cfgGroup("隠しボス：上級（CPU上級のあと）", K.boss)}
+      ${cfgGroup("隠しボス：超級（黄泉丸）", K.bossEx)}
+      ${cfgGroup("隠しボス：極級（アルビオン）", K.bossKy)}`;
+    const put = (id, html) => { const x = document.getElementById(id); if (x) x.innerHTML = html; };
+    put("eco-cpu", S.cpu);
+    put("eco-pack", cfgGroup("パラレル（別イラスト）", K.para));
+    put("eco-money", `<h2>報酬・お店</h2>${S.money}${cfgGroup("情報屋：値段・読める時間", K.info)}${S.info}${S.keeper}${rest.length ? cfgGroup("そのほかの設定（置き場所がまだ決まっていない）", rest) : ""}`);
+    put("eco-mail", `<h2>配布・お知らせ</h2>${S.mail}`);
+    put("eco-play", `<h2>遊びの設定</h2>${S.play}${S.sen}`);
+    put("eco-looks", `<h2>見た目の品</h2>${S.titles}${S.stamps}${S.skins}`);
+    put("eco-rules", cfgGroup("押し出し", K.rules));
+    put("eco-ops", `<h2>運営</h2>${S.ops}<div class="danger-zone">${S.season}</div>`);
   },
 
   /* ---------- シリアルコード ---------- */
@@ -568,9 +552,9 @@ const Admin = {
     return `<b class="small">選択券（${DATA.picks.length}種類）</b>
       <p class="hint">メールに付けると、受け取った人が決められたレア度・弾から好きなカード1枚と交換できます。作るたびに名前を変えてください（例：リリース記念レジェンド選択券）。一度メールで配ったものは消さないでください。</p>
       ${DATA.picks.length ? `<div class="cpudecks">${DATA.picks.map(p => `<div class="cpudeck"><div class="frow"><b style="flex:1">${esc(p.name)}</b><span class="small">${p.rarity.map(r => RARITY[r]).join("・")} ／ ${p.sets.length ? p.sets.map(setName).join("・") : "全部の弾"} ／ ${pickPool(p, DATA.cards).length}種類から選ぶ</span></div></div>`).join("")}</div>` : ""}
-      <div class="cpudeck"><div class="frow"><label class="small" for="pk-name" style="min-width:70px">名前</label><input class="txt" id="pk-name" maxlength="30" value="${esc(k.name)}" placeholder="例：リリース記念レジェンド選択券" style="flex:1;min-width:200px"></div>
-        <div class="frow"><label class="small" for="pk-rar" style="min-width:70px">レア度</label><select class="txt" id="pk-rar" style="max-width:160px">${Object.keys(RARITY).map(r => `<option value="${r}" ${k.rarity === r ? "selected" : ""}>${RARITY[r]}</option>`).join("")}</select>
-          <span class="small">弾</span>${SET_KEYS.map(s => `<label class="small"><input type="checkbox" class="pk-set" value="${s}" ${k.sets.includes(s) ? "checked" : ""}> ${esc(setName(s))}</label>`).join("")}</div>
+      <div class="cpudeck"><div class="frow"><label class="small" for="pick-name" style="min-width:70px">名前</label><input class="txt" id="pick-name" maxlength="30" value="${esc(k.name)}" placeholder="例：リリース記念レジェンド選択券" style="flex:1;min-width:200px"></div>
+        <div class="frow"><label class="small" for="pick-rar" style="min-width:70px">レア度</label><select class="txt" id="pick-rar" style="max-width:160px">${Object.keys(RARITY).map(r => `<option value="${r}" ${k.rarity === r ? "selected" : ""}>${RARITY[r]}</option>`).join("")}</select>
+          <span class="small">弾</span>${SET_KEYS.map(s => `<label class="small"><input type="checkbox" class="pick-set" value="${s}" ${k.sets.includes(s) ? "checked" : ""}> ${esc(setName(s))}</label>`).join("")}</div>
         <div class="frow"><button type="button" class="btn sm primary" data-act="pkCreate">選択券を作る</button><span class="hint">今の設定で選べるのは ${n()} 種類</span><span class="warn">${esc(this.pkMsg || "")}</span></div></div>`;
   },
 
@@ -625,7 +609,8 @@ const Admin = {
       case "ibDelPick": this.readIb(); delete this.ib.picks[id]; this.renderInbox(); return true;
       case "pkCreate": {
         this.readIb();
-        const k = this.pk; k.name = ($("#pk-name").value || "").trim().slice(0, 30); k.rarity = $("#pk-rar").value; k.sets = [...document.querySelectorAll(".pk-set:checked")].map(x => x.value);
+        // id は pick-○○（12-04：前は pk-name で、パックの名前の欄と同じ id だったため、パックの名前を読んでいた）
+        const k = this.pk; k.name = ($("#pick-name").value || "").trim().slice(0, 30); k.rarity = $("#pick-rar").value; k.sets = [...document.querySelectorAll(".pick-set:checked")].map(x => x.value);
         if (!k.name) { this.pkMsg = "名前を入れてください"; this.renderInbox(); return true; }
         if (DATA.picks.some(p => p.name === k.name)) { this.pkMsg = "同じ名前の選択券があります。名前を変えてください"; this.renderInbox(); return true; }
         if (!pickPool({ rarity: [k.rarity], sets: k.sets }, DATA.cards).length) { this.pkMsg = "選べるカードがありません"; this.renderInbox(); return true; }
@@ -651,7 +636,6 @@ const Admin = {
         copyText(deckToCode(d)).then(ok => { this.importMsg = ok ? "コピーしました" : "コピーできませんでした"; this.renderEco(); });
         return true;
       }
-      case "ecoSub": this.ecoSub = el.dataset.v; this.renderEco(); return true;
       case "sknAdd": DATA.skins = DATA.skins || []; DATA.skins.push({ id: "k" + Date.now().toString(36), kind: el.dataset.v, name: "新しいスキン", price: 5000 }); this.touch(this.renderEco); return true;
       case "senF": { const F0 = this.senF || (this.senF = {}); F0[el.dataset.k] = el.dataset.v; this.renderEco(); return true; }
       case "senOnly": { (this.senF || (this.senF = {})).only = el.checked; this.renderEco(); return true; }

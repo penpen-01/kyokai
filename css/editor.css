@@ -360,3 +360,46 @@ select.txt{appearance:auto;-webkit-appearance:auto}
 .sen-bt.ban::after{content:"✕ 出さない";position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800;white-space:nowrap;background:#b8343a;color:#fff}
 .sen-bt:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .sen-bt[hidden]{display:none}
+
+/* ---- 12-04 作り直し：11ページ・設定を探す・見出しの折りたたみ ---- */
+.wsbar{max-width:1180px;margin:0 auto;padding:12px max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.wsfind{position:relative;flex:1;min-width:240px;max-width:520px}
+.wsfind input{width:100%}
+.wsfind-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;max-height:min(60vh,460px);overflow-y:auto;overscroll-behavior:contain;
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.55);padding:4px}
+.wsfind-list button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:2px;width:100%;padding:9px 12px;border-radius:7px}
+.wsfind-list button:hover,.wsfind-list button:focus-visible{background:var(--panel2)}
+.wsfind-list b{font-size:14px;font-weight:700}
+.wsfind-list small{font-size:11px;color:var(--muted)}
+.wsfind-list .hint{margin:8px 12px}
+.wsfold{display:flex;gap:6px}
+/* ページの中の置き場所（eco-○○ など）も、見出しの箱の間をあける */
+.rules-tab > div{display:flex;flex-direction:column;gap:16px}
+.rules-tab > div:empty{display:none}
+/* 見出しを押して開く・閉じる */
+.fgroup > .gl[data-fk]{cursor:pointer;display:flex;align-items:center;gap:8px;user-select:none;-webkit-user-select:none;font-size:13px;letter-spacing:.08em;min-height:26px}
+.fgroup > .gl[data-fk]::before{content:"";flex:none;width:0;height:0;border-style:solid;border-width:5px 0 5px 7px;border-color:transparent transparent transparent currentColor;transition:transform .15s}
+.fgroup > .gl[data-fk][aria-expanded="true"]::before{transform:rotate(90deg)}
+.fgroup > .gl[data-fk]:focus-visible{outline:2px solid var(--fg);outline-offset:3px;border-radius:4px}
+.fgroup.fold{padding-block:12px}
+.fgroup.fold > :not(.gl){display:none !important}
+/* 探して飛んだ先を光らせる */
+.ws-hit{animation:wsHit 1.6s ease-out}
+@keyframes wsHit{0%,30%{box-shadow:0 0 0 3px var(--gold);background:color-mix(in srgb,var(--gold) 18%,transparent)}100%{box-shadow:0 0 0 3px transparent}}
+/* 運営：全員のデータが消える設定は、赤い枠で分ける */
+.danger-zone{border:1px solid color-mix(in srgb,var(--danger) 60%,transparent);border-radius:12px;padding:4px}
+.danger-zone > .fgroup{border:0}
+.danger-zone > .fgroup > .gl{color:var(--danger)}
+/* 上へ戻る */
+.ws-up{all:unset;position:fixed;right:max(14px, env(safe-area-inset-right, 0px));bottom:max(14px, env(safe-area-inset-bottom, 0px));z-index:25;cursor:pointer;
+  padding:10px 14px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:13px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.ws-up[hidden]{display:none}
+@media (max-width:820px){
+  .tabs{display:flex;flex-wrap:wrap;overflow:visible;gap:6px;padding-block:4px 10px}
+  .tab{flex:none;padding:7px 11px;font-size:13px;border:1px solid var(--line);border-radius:999px}
+  .tab[aria-selected="true"]{background:var(--panel2);border-color:var(--gold)}
+  .wsbar{padding-top:10px}
+  .wsfind{max-width:none;min-width:0;flex-basis:100%}
+  body.m-edit .wsbar{display:none}
+}
+.fgroup.fold-hide{display:none !important}

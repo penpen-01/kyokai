@@ -58,6 +58,7 @@ async function boot() {
   }
   curId = DATA.cards[0] ? DATA.cards[0].id : null;
   renderAll();
+  if (typeof WsNav !== "undefined") WsNav.start();
 }
 
 function saveDraft() {
@@ -723,13 +724,16 @@ document.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.matches("input[data-num],input[data-limit-in]")) e.target.blur();
 });
 
-/* タブを切り替える（ほかのタブから呼ぶこともある） */
+/* ページを切り替える（ほかのページから呼ぶこともある）。12-04：11ページに分け直した（ページの一覧は wsnav.js の WS_PAGES） */
 function showTab(name) {
-  $$("[data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === name));
-  ["cards", "decks", "packs", "eco", "quests", "rules", "sim"].forEach(k => { $("#tab-" + k).hidden = name !== k; });
+  name = WS_ALIAS[name] || name;
+  if (!WS_PAGES.some(p => p[0] === name)) name = "cards";
+  $$(".tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === name));
+  WS_PAGES.forEach(([k, , sel]) => { const el = $(sel); if (el) el.hidden = k !== name; });
   if (name === "quests") Admin.renderQuests();
   if (name === "sim") Lab.render();
   if (name === "decks") WDecks.render();
+  if (typeof WsNav !== "undefined") WsNav.shown(name);
   window.scrollTo(0, 0);
 }
 
@@ -740,6 +744,7 @@ function toggleMore(open) {
 
 function act(name, el) {
   if (["pubSettings", "pubHistory", "export", "import", "revert", "restoreBackup"].includes(name)) toggleMore(false);
+  if (typeof WsNav !== "undefined" && WsNav.act(name, el)) return;
   if (Admin.act(name, el)) return;
   if (Notice.act(name, el)) return;
   if (WDecks.handleAct(name, el)) return;

@@ -7,7 +7,7 @@
    editor.js の DATA / saveDraft / renderStatus、lab.js の Lab を使う
    ========================================================= */
 
-const WD_LEVELS = { easy: "CPU初級", normal: "CPU中級", hard: "CPU上級", ex: "CPU超級（第2弾）", kyoku: "CPU極級（第3弾）", boss: "隠しボス", test: "検証用", gate: "開放戦用" };
+const WD_LEVELS = { easy: "CPU初級", normal: "CPU中級", hard: "CPU上級", ex: "CPU超級（第2弾）", kyoku: "CPU極級（第3弾）", boss: "隠しボス", gift: "初心者の贈り物", test: "検証用", gate: "開放戦用" };   // gift：12-04 足した（前はここになく、贈り物のデッキが一覧に出ていなかった）
 
 const WDecks = {
   id: null,          // 開いているデッキ
@@ -92,6 +92,11 @@ const WDecks = {
           <select class="txt" id="wd-level" data-wd="level" style="width:auto">${Object.entries(WD_LEVELS).map(([k, v]) => `<option value="${k}" ${(d.level || "normal") === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
         <span class="wd-count ${n === size ? "ok" : "bad"}"><b>${n}</b>/${size}</span>
       </div>
+      <div class="frow"><label class="small" for="wd-key">代表カード</label>
+        <select class="txt" id="wd-key" data-wd="key" style="flex:1;min-width:160px">
+          <option value="">おまかせ（いちばんコストの高いキャラ）</option>
+          ${Object.keys(d.cards).map(id => DATA.cards.find(c => c.id === id)).filter(c => c && c.type === "char").sort((a, b) => b.cost - a.cost).map(c => `<option value="${esc(c.id)}" ${d.key === c.id ? "selected" : ""}>${esc(c.name)}（${RARITY[c.rarity] || ""}・${c.cost}）</option>`).join("")}
+        </select></div>
       ${d.level === "test" ? `<label class="check"><input type="checkbox" data-wd="pub" ${d.pub ? "checked" : ""}><span><b>プレイヤーにも公開する</b><span>デッキの「用意されたデッキから作る」に出て、誰でもサンプルデッキとしてコピーできます（まだ手に入らないカードも、このデッキからなら試せます）。CPU戦では使いません。</span></span></label>` : ""}
       <p class="${pr.length ? "bad" : "ok"} small">${pr.length ? pr.map(esc).join("<br>") : (d.level === "test" ? "検証で使えます" : "CPUが使えるデッキです")}</p>
       <div class="wd-stats">
@@ -208,6 +213,7 @@ const WDecks = {
     if (k === "name") { d.name = t.value.slice(0, 16) || "デッキ"; saveDraft(); renderStatus(); return true; }
     if (k === "level") { d.level = t.value; if (d.level !== "test") delete d.pub; this.touch(); return true; }
     if (k === "pub") { if (t.checked) d.pub = true; else delete d.pub; this.touch(); return true; }
+    if (k === "key") { if (t.value) d.key = t.value; else delete d.key; saveDraft(); renderStatus(); return true; }
     return false;
   }
 };
