@@ -101,6 +101,8 @@ function newGame(names, decks) {
   if (!SIM) { if (MODE === "online") Preview.revert(); else if (Preview.apply()) setTimeout(() => toast(`運営の試し：${(Preview.data && Preview.data.label) || "調整後のカード"}を当てています（運営用アカウントのCPU戦・練習だけ）`), 600); }
   if (!SIM && typeof Motion !== "undefined") Motion.reset();
   if (!SIM && typeof Finale !== "undefined") Finale.reset();   // 前の対戦の「負けで灰色」を残さない
+  // 前の対戦の「指の操作中」「前回のじゃんけんの画面」「カードを投げている途中」を残さない（12-04：残ると新しい対戦のじゃんけんが描かれないことがあった）
+  if (!SIM) { drag = null; press = null; renderDeferred = false; lastPreHTML = ""; lastPreKey = ""; lastDraftHTML = ""; if (typeof RK !== "undefined") { RK.busy = false; RK.pend = false; } }
   if (!SIM) preloadArts(decks.flatMap(d => Object.keys(d.cards || {})).concat(["tk-gear", "tk-foxfire", "tk-leaf", "tk-frog", "coin"]),
     decks.flatMap(d => Object.values(d.look || {}).map(v => v && v.a)));   // デッキに付いてくるパラレル・別イラストの絵（自分と相手）
   S = {
@@ -2557,6 +2559,9 @@ function render() {
   if (MODE === "online" && Online.role === "host") Online.publish();
   // ドラッグ中に盤面を作り直すと、指の下のカードが消えて指を離した合図が届かなくなる（iPhoneなど）。
   // そのためドラッグが終わるまで描き直しを待つ
+  // 指の操作の印だけが残っていたら外す（ドラッグの札が画面から消えた・長押しの表示が閉じている）
+  if (drag && drag.started && drag.el && !document.body.contains(drag.el)) { try { endDrag(); } catch (e) {} drag = null; }
+  if (press && press.shown && (!$("#preview") || $("#preview").hidden)) press = null;
   if ((drag && drag.started) || (press && press.shown)) { renderDeferred = true; return; }
   // 攻撃の演出中は、ぶつかる瞬間まで盤面を描き直さない
   if (Motion.holding()) { Motion.renderPending = true; return; }
@@ -2576,7 +2581,7 @@ function render() {
     if (RK.busy) { RK.pend = true; return; }   // じゃんけんのカードを投げている途中は描き直さない（動きが消えるので）
     const k = `${S.gid}|${S.phase}|${S.rps.round}|${S.rps.picks[ME] || ""}`, h = pregameHTML(k === lastPreKey);
     lastPreKey = k;
-    if (h !== lastPreHTML) { lastPreHTML = h; morphInto(app, h); }
+    if (h !== lastPreHTML || !app.querySelector(":scope > .pg")) { lastPreHTML = h; morphInto(app, h); }   // 中身が同じでも、画面にじゃんけんがなければ描く
     return;
   }
   lastPreHTML = "";

@@ -525,7 +525,7 @@ const Online = {
     MODE = "online"; if (typeof Preview !== "undefined") Preview.revert(); setPerspective(1);
     this.pending = false;
     clearTimeout(this.pendingTimer);
-    if (isNewGame || (S && S.gid !== this.lastGid)) { this.oppDeckChanged = false; Motion.reset(); Finale.reset(); Mull.close(); ui = { sel: null, mode: null }; resultShown = false; $("#overlay").hidden = true; lastBoardHTML = ""; }   // 前の対戦の「負けで灰色」を残さない
+    if (isNewGame || (S && S.gid !== this.lastGid)) { this.oppDeckChanged = false; Motion.reset(); Finale.reset(); Mull.close(); ui = { sel: null, mode: null }; resultShown = false; $("#overlay").hidden = true; lastBoardHTML = ""; drag = null; press = null; renderDeferred = false; lastPreHTML = ""; lastPreKey = ""; RK.busy = false; RK.pend = false; }   // 前の対戦の「負けで灰色」を残さない
     this.lastGid = S.gid;
     this.noticeTimeout();
     render();
