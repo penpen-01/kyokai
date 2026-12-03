@@ -25,6 +25,44 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch {} }
 };
 
+/* 自分が作った部屋の片付け（2026-12-04）
+   前は部屋（rooms/<合言葉>）を作るだけで消しておらず、サーバーに残り続けていた（1試合 約6KB）。
+   部屋を消せるのは作った人だけ（database.rules.json）なので、作った人の端末が覚えておき、
+   次にアプリを開いたとき、作ってから3時間たった部屋を消す（対戦中のままなら24時間待つ）。
+   まだ誰も入っていない部屋をやめたときは、その場で消す（Online.leave） */
+const MYROOMS_KEY = "kyokai-myrooms";
+const RoomGC = {
+  AGE: 3 * 3600e3, AGE_PLAYING: 24 * 3600e3,
+  add(code) {
+    const l = (store.get(MYROOMS_KEY) || []).filter(r => r && r.c !== code);
+    l.push({ c: code, at: Date.now() });
+    store.set(MYROOMS_KEY, l.slice(-60));
+  },
+  drop(code) { store.set(MYROOMS_KEY, (store.get(MYROOMS_KEY) || []).filter(r => r && r.c !== code)); },
+  async sweep() {
+    const l = store.get(MYROOMS_KEY) || [];
+    if (!l.length) return 0;
+    let uid; try { uid = await Net.init(); } catch (e) { return 0; }
+    const now = Date.now(), keep = [], saved = store.get(ROOM_KEY);
+    let n = 0;
+    for (const r of l) {
+      if (!r || !r.c) continue;
+      const age = now - (+r.at || 0);
+      if (age < this.AGE || r.c === Online.code || (saved && saved.code === r.c && age < this.AGE_PLAYING)) { keep.push(r); continue; }
+      try {
+        const host = await Net.get(`rooms/${r.c}/host`);
+        if (host == null) continue;                  // もうない
+        if (host !== uid) continue;                  // 別の人の部屋（同じ合言葉が使われた）・前の端末の部屋は消せない
+        const st = await Net.get(`rooms/${r.c}/status`);
+        if (st === "playing" && age < this.AGE_PLAYING) { keep.push(r); continue; }
+        await Net.remove(`rooms/${r.c}`); n++;
+      } catch (e) { if (age < 7 * 86400e3) keep.push(r); }   // 通信の失敗：次の機会にもう一度（1週間であきらめる）
+    }
+    store.set(MYROOMS_KEY, keep);
+    return n;
+  }
+};
+
 const Online = {
   role: null,          // "host" | "guest"
   code: null,
@@ -214,6 +252,7 @@ const Online = {
       console.error(e);
       return this.lobbyMsg("部屋を作れませんでした（サーバーの設定を確認してください）。");
     }
+    RoomGC.add(code);
     this.role = "host"; this.code = code; this.myDeck = deck; this.guestDeck = null; this.mySample = !!deck.sample; this.senRule = senRule;
     if (this.mySample && !A) Decks.useSample();
     store.set(ROOM_KEY, { code, role: "host", sample: this.mySample });
@@ -543,7 +582,11 @@ const Online = {
     if (!this.code) { this.reset(); return; }
     const base = `rooms/${this.code}`;
     try {
-      if (this.role === "host") {
+      if (this.role === "host" && (!this.room || this.room.status === "waiting") && !(this.room && this.room.guest)) {
+        // まだ誰も入っていない部屋をやめた：その場で消す
+        const code = this.code;
+        Net.remove(base).then(() => RoomGC.drop(code)).catch(() => {});
+      } else if (this.role === "host") {
         // 最後の盤面を書き込んでから閉じる
         // 番号（seq）を進めて書く。前は同じ番号のままだったので、参加者の画面が「もう受け取った盤面」と見なして、降参が伝わらなかった（2026-11-19）
         if (S) S.seq = (S.seq || 0) + 1;
@@ -807,6 +850,7 @@ async function boot() {
   if (Account.status === "ready") Account.watchNet();
   // いま開いている人に数える。起動したときに通信が不安定で、あとからつながった人・新しくアカウントを作った人も数えるように、10秒ごとに確かめる
   const pres = () => { if (Account.status === "ready") Presence.start(); };
+  setTimeout(() => { if (!DATA_INFO.draft) RoomGC.sweep().catch(() => {}); }, 20000);   // 自分が作った古い部屋の片付け（起動の邪魔をしないよう少しあとで）
   pres(); setInterval(pres, 10000);
   NetBanner.update();
   if (Account.recovered) setTimeout(() => toast("前回、通信が切れて保存できていなかった分を保存しました"), 2500);
