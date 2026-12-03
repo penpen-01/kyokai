@@ -207,10 +207,17 @@ const Account = {
      ・端末の控え（cache）の rev がサーバーと同じなのに中身が違う → 届かなかった変更が端末に残っている → それを保存する
      ・サーバーの rev の方が大きい → 別の端末で遊んだ → サーバーを使う（端末の変更は捨てる） */
   stable(v) { return JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x); },
+  prune(v) {
+    if (Array.isArray(v)) { const a = v.map(x => this.prune(x)).filter(x => x !== undefined); return a.length ? a : undefined; }
+    if (v && typeof v === "object") { const o = {}; Object.entries(v).forEach(([k, x]) => { const y = this.prune(x); if (y !== undefined) o[k] = y; }); return Object.keys(o).length ? o : undefined; }
+    return v === null ? undefined : v;
+  },
   unsaved(cache, server) {
     if (!cache || !server) return false;
     try {
-      const c = this.fix(JSON.parse(JSON.stringify(cache))), s = this.fix(JSON.parse(JSON.stringify(server)));
+      // サーバーは空の {} や [] を保存しない（クエストの入れ物など）。両方から落としてから比べる。
+      // 前は控えにだけ空の入れ物が残って、保存が届いていても毎回「保存できていなかった分を保存しました」が出ていた（12-03）
+      const c = this.prune(this.fix(JSON.parse(JSON.stringify(cache)))), s = this.prune(this.fix(JSON.parse(JSON.stringify(server))));
       return (+c.rev || 0) === (+s.rev || 0) && this.stable(c) !== this.stable(s);
     } catch (e) { return false; }
   },
