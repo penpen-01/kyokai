@@ -76,10 +76,11 @@ const Titles = {
     this.showing = true;
     const el = document.createElement("div");
     el.className = "ttl-banner"; el.setAttribute("role", "status");
-    el.innerHTML = `<small>称号を手に入れた！</small><b>${esc(t.name)}</b>${t.desc ? `<span>${esc(t.desc)}</span>` : ""}`;
+    if (t.kind) el.classList.add(`kind-${t.kind}`);
+    el.innerHTML = `<small>${esc(t.label || "称号を手に入れた！")}</small><b>${esc(t.name)}</b>${t.desc ? `<span>${esc(t.desc)}</span>` : ""}`;
     el.addEventListener("click", () => { el.classList.add("out"); });
     document.body.appendChild(el);
-    if (typeof Sound !== "undefined") Sound.play("rare", 2);
+    if (typeof Sound !== "undefined") Sound.play(t.sound || "rare", 2);
     setTimeout(() => el.classList.add("out"), 3200);
     setTimeout(() => { el.remove(); this.nextBanner(); }, 3700);
   },

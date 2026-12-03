@@ -2995,6 +2995,8 @@ function handDropSide(d) {
   const roles = neededRoles(ME, d);
   // 対象が1つだけの魔法は、対象のキャラに直接落とす。それ以外は自分の場に落として、必要なら対象を選ぶ
   if (d.type === "spell" && roles.length === 1 && ["enemy", "own"].includes(roles[0])) return { units: roleSide(ME, roles[0]), role: roles[0] };
+  // 相手のキャラか相手プレイヤーに当てる魔法（直接ダメージなど）：相手のキャラにも、相手の顔にも直接落とせる（12-04 オーナー）
+  if (d.type === "spell" && roles.length === 1 && roles[0] === "enemyF") return { units: OP, role: "enemyF", face: true };
   return { field: true };
 }
 
@@ -3011,6 +3013,7 @@ function startDrag() {
     const z = handDropSide(d);
     if (z.field) zones.push(app.querySelector(`.field[data-zone="${ME}"]`));
     else app.querySelectorAll(`[data-owner="${z.units}"]`).forEach(el => zones.push(el));
+    if (z.face) zones.push(app.querySelector(`[data-player="${OP}"]`));
     const r = drag.el.getBoundingClientRect();
     const g = drag.el.cloneNode(true);
     g.classList.remove("dim", "sel");
@@ -3083,11 +3086,15 @@ function dropAction(x, y) {
   if (drag.kind === "hand") {
     const idx = drag.idx, d = DEF[S.players[ME].hand[idx]], chk = canPlay(ME, idx);
     const z = handDropSide(d);
+    if (z.face && plEl && +plEl.dataset.player === OP && !unitEl) {   // 相手の顔に落とした → 相手プレイヤーを対象に使う
+      if (!chk.ok) return () => toast(chk.reason);
+      return () => gearChoice(ME, idx) || pushRoles(ME, d).length ? beginPlay(idx) : doPlay(idx, { enemyF: "face" });
+    }
     if (z.units != null) {
       if (!unitEl || +unitEl.dataset.owner !== z.units) return null;
       if (!chk.ok) return () => toast(chk.reason);
       const uid = +unitEl.dataset.uid, tu = S.players[z.units].field.find(x => x.uid === uid);
-      if (z.role === "enemy" && tu && !canTarget(tu)) return () => toast(hidden(tu) ? "隠密のキャラは対象に選べません" : "呪文耐性のキャラは対象に選べません");
+      if (isEnemyRole(z.role) && tu && !canTarget(tu)) return () => toast(hidden(tu) ? "隠密のキャラは対象に選べません" : "呪文耐性のキャラは対象に選べません");
       if (tu && !roleOK(tu, d, z.role)) return () => toast(roleNg(d, z.role));
       return () => gearChoice(ME, idx) || pushRoles(ME, d).length ? beginPlay(idx) : doPlay(idx, { [z.role]: uid });   // 押し出しが要るときは選ぶ画面へ
     }
@@ -4279,7 +4286,7 @@ function handleAct(act, el) {
       break;
     }
     case "surrender": Online.surrender(); break;
-    case "closeOverlay": $("#overlay").hidden = true; break;
+    case "closeOverlay": $("#overlay").hidden = true; if (S && S.over && typeof Finale !== "undefined") Finale.reset(); break;   // 結果から「盤面」で戻ったら、負けの灰色を外す（12-04）
     case "showResult": if (S && S.over) showResult(myResult()); break;
     case "cancel": ui = { sel: null, mode: null }; render(); break;
     case "pushSkip": if (ui.mode === "target" && curRole() === "pushFx") pickTarget("skip"); break;

@@ -57,15 +57,21 @@ const Quest = {
   },
   addIn(type, n, info) {
     if (!this.ok() || !Account.data || !(n > 0)) return;
-    let changed = false;
+    let changed = false; const done = [];
     this.lists().forEach(([k, L]) => L.forEach(x => {
       if (x.type !== type || (x.lv && x.lv !== info.lv) || this.got(k, x)) return;
       const box = this.box(k), before = box.p[x.id] || 0;
       if (before >= x.n) return;
       box.p[x.id] = Math.min(x.n, before + n); changed = true;
-      if (box.p[x.id] >= x.n && typeof toast === "function") toast(`クエスト達成！「${questText(x)}」— 掲示板で受け取れます`);
+      if (box.p[x.id] >= x.n) done.push(x);
     }));
     if (changed) Account.save();
+    // 達成したら、称号と同じ帯で上から知らせる（12-04 オーナー：真ん中に一瞬出る文は警告に似ていて分からない）
+    if (done.length && typeof Titles !== "undefined") {
+      const b = { label: "クエスト達成！", kind: "quest", desc: "ホームの掲示板で報酬を受け取れます" };
+      if (done.length > 2) Titles.banner({ ...b, name: `${done.length}個のクエスト` });
+      else done.forEach(x => Titles.banner({ ...b, name: questText(x) }));
+    }
   },
   /* 決着したとき（結果の画面を出すときに1回）。サンプルデッキの試合は数えない */
   onGame(res, sample) {

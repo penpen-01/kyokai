@@ -2494,6 +2494,8 @@ button.admin-badge{cursor:pointer;border:0;font-family:inherit;line-height:1.4}
 .ttl-banner b{font-family:var(--f-display);font-size:20px;letter-spacing:.06em}
 .ttl-banner span{font-size:11.5px;opacity:.8}
 .ttl-banner.out{animation:ttlout .45s ease-in forwards}
+.ttl-banner.kind-quest small{color:#8fe0b8}   /* クエスト達成（12-04）：称号と見分けられるように色だけ変える */
+.ttl-banner.kind-quest b{font-size:16px;line-height:1.35}
 @keyframes ttlin{to{transform:translate(-50%,0)}}
 @keyframes ttlout{from{transform:translate(-50%,0)}to{transform:translate(-50%,-140%);opacity:0}}
 
