@@ -127,6 +127,8 @@ const Sound = {
           this.tone(70, 0, 1.6, "triangle", 0.18, 52); this.noise(0.05, 1.4, 0.07, 500);
           break;
         }
+        case "cardIn": this.sweep(0, 0.085, 0.5, 1400, 5200, 1.1); this.noise(0.03, 0.04, 0.12, 6500); break;   // デッキに入れる「シュッ」（12-03）
+        case "cardOut": this.sweep(0, 0.085, 0.42, 4600, 1300, 1.1); break;   // デッキから抜く「シュッ」（低い方へ）
         case "flip": this.noise(0, 0.08, 0.3, 3000); this.tone(660, 0, 0.08, "triangle", 0.15); break;
         case "go": {   // 「BATTLE START」：低い衝撃＋風が吹き抜ける＋金管の和音
           this.noise(0, 0.22, 0.55, 260); this.tone(98, 0, 0.55, "sawtooth", 0.22, 46);

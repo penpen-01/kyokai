@@ -1970,7 +1970,10 @@ html.nofx .card .shine{display:none}
   background:#1a1f3a center 25%/cover no-repeat;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.18)}
 .dmini.r-rare{box-shadow:inset 0 0 0 1.5px #8fc0ff} .dmini.r-sr{box-shadow:inset 0 0 0 1.5px #d39bff} .dmini.r-ur{box-shadow:inset 0 0 0 1.5px #ffd36a} .dmini.r-legend{box-shadow:inset 0 0 0 2px #ff9bd0}
 .dmini.short{opacity:.55}
-#deck-in .dmini{touch-action:pan-x;transition:transform .12s ease-out}   /* 上下にはじいて枚数を変える（12-03） */
+#deck-in .dmini{touch-action:pan-x;transition:transform .12s ease-out;transform:translateY(var(--gy,0px))}   /* 上下にはじいて枚数を変える（12-03） */
+#deck-in .dmini,#deck-pool .dtile{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#deck-pool .dtile{transition:transform .12s ease-out}
+#deck-in .dmini.grab,#deck-pool .dtile.grab{transform:translateY(var(--gy,0px)) scale(1.08);z-index:2;filter:brightness(1.12);box-shadow:0 0 0 2px #ffe7a3,0 6px 16px rgba(0,0,0,.5)}
 /* 12-03：グラフをたたんだ分、上の列のカードを大きく */
 .dedit2 .dmini-row{min-height:84px}
 #deck-in .dmini{width:58px;height:80px;border-radius:7px}
@@ -2029,7 +2032,7 @@ html.nofx .card .shine{display:none}
 .dfp-foot .primary{flex:1}
 @media (prefers-reduced-motion:reduce){.dfpop{animation:none}}
 /* 下のバーを細く（カードを広く見せる） */
-.dedit2 .dedit-bar{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px));gap:6px}
+.dedit2 .dedit-bar{padding-top:6px;padding-bottom:max(8px, calc(env(safe-area-inset-bottom,0px) - 12px));gap:6px}   /* 12-03 オーナー：保存ボタンが高い → iPhone の下の余白を少し詰める */
 .dedit2 .dedit-bar .btn{min-height:0;padding:8px 12px;font-size:13px;border-radius:9px}
 .dedit2 .dedit-bar .btn.primary{flex:1;max-width:260px}
 .dpool-hint{margin:2px 0 0;font-size:12px}

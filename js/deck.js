@@ -463,7 +463,7 @@ const Decks = {
       const k = ed.cards[c.id] || 0, own = this.owned(c.id), max = this.maxFor(c, ed);
       const none = !unb && own <= 0;
       return this.tileHTML(c, `<span class="dbadge ${k ? "in" : ""}">${k ? `デッキ${k}` : "＋"}<small>/${max}</small></span>${unb ? "" : `<span class="obadge">所持${own}</span>`}`,
-        `${none ? "unowned" : k ? "has" : ""} ${k >= max ? "maxed" : ""} ${!unb && k > own ? "short" : ""}`, "deckTapAdd", this.hideArt(c, ed));
+        `${none ? "unowned" : k ? "has" : ""} ${k >= max ? "maxed" : ""} ${!unb && k > own ? "short" : ""}`, "deckDetail", this.hideArt(c, ed));
     }).join("") : `<p class="hint">条件に合うカードがありません。</p>`;
   },
 
@@ -504,14 +504,14 @@ const Decks = {
       if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML;
     });
   },
-  /* 上に固定する「デッキの中身」：小さなカードを横に並べる（タップ・長押しで詳しく・上へはじくと1枚増やす・下へはじくと1枚減らす。12-03 オーナー：タップで抜けるのをやめる） */
+  /* 上に固定する「デッキの中身」：小さなカードを横に並べる（タップで詳しく・上へはじく／長押しして上へで1枚増やす・下へで1枚減らす。12-03 オーナー） */
   miniHTML(ed) {
     const list = this.sorted(ed.cards), unb = this.unbound(ed);
-    if (!list.length) return `<p class="dmini-empty">下のカードをタップすると、ここに入ります</p>`;
+    if (!list.length) return `<p class="dmini-empty">下のカードを長押しして上へ動かすと、ここに入ります</p>`;
     return list.map(({ c, n, id }) => {
       if (!c) return `<button type="button" class="dmini missing" data-act="deckDec" data-id="${esc(id)}" aria-label="今は使えないカード"><span class="dm-c">？</span><span class="dm-n">×${n}</span></button>`;
       const hid = this.hideArt(c, ed), short = !unb && n > this.owned(id);
-      return `<button type="button" class="dmini r-${esc(c.rarity)} ${short ? "short" : ""}" data-act="deckDetail" data-id="${esc(id)}" aria-label="${esc(c.name)} ${n}枚（タップで詳しく・上へはじくと1枚増やす・下へはじくと1枚減らす）"
+      return `<button type="button" class="dmini r-${esc(c.rarity)} ${short ? "short" : ""}" data-act="deckDetail" data-id="${esc(id)}" aria-label="${esc(c.name)} ${n}枚（タップで詳しく・上へはじくか長押しして上へで1枚増やす・下へで1枚減らす）"
         ${c.art && !hid ? `style="background-image:url('${esc(artOf(c))}')"` : ""}><span class="dm-c">${c.cost}</span><span class="dm-nm">${esc(c.name)}</span><span class="dm-n">×${n}</span></button>`;
     }).join("");
   },
@@ -595,7 +595,7 @@ const Decks = {
       ${ed.free ? `<p class="hint">サンプルデッキ：持っていないカードも入れられます。</p>` : ""}
       ${this.isWorld(ed) ? `<p class="hint">限定構築（${WORLDS[ed.world]}）：${WORLDS[ed.world]}のカードだけを出しています。</p>` : ""}
       <div class="dwant">${this.wantHTML(ed, true)}</div>
-      <p class="hint dpool-hint">タップで1枚入れる・長押しで詳しく見る</p>
+      <p class="hint dpool-hint">タップで詳しく・長押しして上下で増減</p>
       <div class="dgrid pool" id="deck-pool">${this.poolHTML()}</div>
 
       ${this.detailHTML(true)}
@@ -651,7 +651,7 @@ const Decks = {
             <span class="dm-k">デッキに <b>${k}</b> 枚</span>
             <button type="button" class="btn primary" data-act="deckInc" data-id="${esc(c.id)}" ${k >= max ? "disabled" : ""}>＋</button>
           </div>
-          ${this.detailMini ? `<span class="hint dm-swhint">上の列のカードは、上へはじくと1枚増え、下へはじくと1枚減ります</span>` : ""}
+          ${this.detailMini ? `<span class="hint dm-swhint">上の列のカードは、上へはじくと1枚増え、下へはじくと1枚減ります（長押ししたまま上下でも）</span>` : ""}
           ${!unb && k > this.owned(c.id) ? `<span class="hint">持っていない分（${k - this.owned(c.id)}枚）が入っています。そろうまで、このデッキは対戦に使えません。</span>` : ""}` : ""}
           ${this.unbound(ed || this.find(this.viewing)) ? "" : Shop.tradeHTML(c)}
           ${this.unbound(ed || this.find(this.viewing)) || typeof Skins === "undefined" ? "" : Skins.detailHTML(c)}
@@ -679,13 +679,13 @@ const Decks = {
     if (quick && !this.unbound(ed) && this.owned(id) <= k) toast(`${c.name}はまだ${this.owned(id) ? `${this.owned(id)}枚しか` : ""}持っていません。保存はできますが、そろうまで対戦には使えません`);
     ed.cards[id] = k + 1;
     if (ed.want && ed.want[id] > 0 && --ed.want[id] <= 0) delete ed.want[id];   // 欲しかったカードを入れたら、その分を減らす
-    Sound.play("click");
+    Sound.play("cardIn");
     if (quick) { this.refreshEdit(); this.pulse(id); } else this.renderEdit();
   },
   dec(id) {
     const ed = this.editing; if (!ed || !ed.cards[id]) return;
     ed.cards[id]--; if (ed.cards[id] <= 0) delete ed.cards[id];
-    Sound.play("click");
+    Sound.play("cardOut");
     if (this.detail) this.renderEdit(); else this.refreshEdit();
   },
   /* 入れたカードがデッキのどこに入ったか分かるように光らせる */
@@ -862,7 +862,7 @@ document.addEventListener("change", e => {
   document.addEventListener("pointerup", () => { if (fired) { fired = false; blockClick(); } }, true);
   document.addEventListener("pointerdown", e => {
     const tile = e.target.closest("#overlay .dtile[data-id], #overlay .dstrip[data-id], #overlay .dmini[data-id], #overlay .oslot.up[data-id]");
-    if (!tile) return;
+    if (!tile || (Decks.editing && tile.closest("#deck-in, #deck-pool"))) return;   // 編集中は長押し＝つかんで増減（下の処理）
     sx = e.clientX; sy = e.clientY;
     clear();
     t = setTimeout(() => {
@@ -876,38 +876,77 @@ document.addEventListener("change", e => {
   });
   document.addEventListener("pointermove", e => { if (t && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) clear(); });
   ["pointerup", "pointercancel", "scroll"].forEach(ev => document.addEventListener(ev, clear, true));
-  document.addEventListener("contextmenu", e => { if (e.target.closest("#overlay .dtile, #overlay .oslot")) e.preventDefault(); });
+  document.addEventListener("contextmenu", e => { if (e.target.closest("#overlay .dtile, #overlay .dmini, #overlay .oslot")) e.preventDefault(); });
 })();
 
-/* デッキの中身（上の列の小さなカード）：上へはじくと1枚増やす・下へはじくと1枚減らす（12-03）
-   列の横スクロールはブラウザに任せる（.dmini は touch-action:pan-x）。1回はじくと1枚だけ */
+/* 編集中のカードの増減（12-03 オーナー）
+   ・タップ：詳しく見る（上の列も下の一覧も）
+   ・長押し（0.3秒）でつかむ → そのまま上へ動かすと1枚ずつ入れる・下へで1枚ずつ抜く（28pxごと）。つかんでいる間は画面がスクロールしない
+   ・上の列だけ：長押ししなくても、上下にはじくと1枚（20px）。横に動かすと列のスクロール（.dmini は touch-action:pan-x）
+   ・下の一覧は、長押しする前に動かしたら一覧のスクロール */
 (() => {
+  const HOLD = 300, STEP = 28, FLICK = 20;
   let g = null;
-  const pop = (el, txt, up) => {
-    const r = el.getBoundingClientRect(), b = document.createElement("i");
+  const find = () => g && document.querySelector(`${g.where === "mini" ? "#deck-in .dmini" : "#deck-pool .dtile"}[data-id="${CSS.escape(g.id)}"]`);
+  const pop = (txt, up) => {
+    const el = find(), r = el ? el.getBoundingClientRect() : g.rect, b = document.createElement("i");
     b.className = `dmini-pop ${up ? "up" : "dn"}`; b.textContent = txt;
-    b.style.left = `${r.left + r.width / 2}px`; b.style.top = `${up ? r.top : r.bottom}px`;
+    b.style.left = `${r.left + r.width / 2}px`; b.style.top = `${up ? r.top + 10 : r.bottom - 10}px`;
     document.body.appendChild(b); setTimeout(() => b.remove(), 600);
   };
-  const reset = () => { if (g && g.el) g.el.style.transform = ""; g = null; };
+  const look = (dy) => { const el = find(); if (!el) return; if (g.mode === "hold") el.classList.add("grab"); el.style.setProperty("--gy", `${Math.max(-10, Math.min(10, dy / 2))}px`); };
+  const step = up => {
+    const ed = Decks.editing; if (!ed) return;
+    const k = ed.cards[g.id] || 0;
+    if (up) {
+      if (g.full) return;   // 上限：案内は1回だけ
+      Decks.inc(g.id, true);
+      if ((Decks.editing.cards[g.id] || 0) > k) pop("+1", true); else g.full = true;
+    } else {
+      if (!k) return;
+      pop("−1", false); Decks.dec(g.id); g.full = false;
+    }
+    if (navigator.vibrate) navigator.vibrate(8);
+  };
+  const end = () => {
+    if (!g) return;
+    clearTimeout(g.t);
+    if (g.mode !== "wait") blockClick();
+    const el = find(); if (el) { el.classList.remove("grab"); el.style.removeProperty("--gy"); }
+    g = null;
+  };
   document.addEventListener("pointerdown", e => {
-    const el = e.target.closest("#overlay #deck-in .dmini[data-id]");
-    g = el && Decks.editing && !Decks.detail ? { el, id: el.dataset.id, x: e.clientX, y: e.clientY, done: false } : null;
+    end();
+    const el = e.target.closest("#overlay #deck-in .dmini[data-id], #overlay #deck-pool .dtile[data-id]");
+    if (!el || !Decks.editing || Decks.detail || e.button > 0) return;
+    g = { id: el.dataset.id, where: el.classList.contains("dmini") ? "mini" : "pool", x: e.clientX, y: e.clientY, ly: e.clientY, mode: "wait", rect: el.getBoundingClientRect() };
+    g.t = setTimeout(() => {
+      if (!g || g.mode !== "wait") return;
+      g.mode = "hold"; g.anchor = g.y; look(g.ly - g.y);   // 指を置いた位置から測る（ゆっくり動かしていた分も数える）
+      blockClick(); if (navigator.vibrate) navigator.vibrate(12);
+    }, HOLD);
   });
   document.addEventListener("pointermove", e => {
-    if (!g || g.done) return;
+    if (!g) return;
+    g.ly = e.clientY;
     const dx = e.clientX - g.x, dy = e.clientY - g.y;
-    if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy)) { reset(); return; }   // 横に動かした＝列のスクロール
-    g.el.style.transform = `translateY(${Math.max(-12, Math.min(12, dy / 2))}px)`;
-    if (Math.abs(dy) < 26 || Math.abs(dy) < Math.abs(dx) * 1.3) return;
-    g.done = true; blockClick();
-    const { el, id } = g, up = dy < 0, ed = Decks.editing, k = (ed && ed.cards[id]) || 0;
-    el.style.transform = "";
-    if (up) { Decks.inc(id, true); if (((Decks.editing || {}).cards || {})[id] > k) pop(el, "+1", true); }
-    else { pop(el, "−1", false); Decks.dec(id); }
-    if (navigator.vibrate) navigator.vibrate(8);
+    if (g.mode === "wait") {
+      if (g.where === "pool") { if (Math.hypot(dx, dy) > 10) end(); return; }   // 一覧のスクロール
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) { end(); return; }   // 列の横スクロール
+      if (Math.hypot(dx, dy) > 8) clearTimeout(g.t);
+      look(dy);
+      if (Math.abs(dy) >= FLICK && Math.abs(dy) >= Math.abs(dx) * 1.3) { g.mode = "done"; blockClick(); look(0); step(dy < 0); }
+      return;
+    }
+    if (g.mode !== "hold") return;
+    let d = g.anchor - e.clientY;
+    while (d >= STEP) { step(true); g.anchor -= STEP; d -= STEP; }
+    while (d <= -STEP) { step(false); g.anchor += STEP; d += STEP; }
+    look(-d);
   });
-  ["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, () => { if (g && g.done) blockClick(); reset(); }, true));
+  document.addEventListener("pointerup", end, true);
+  document.addEventListener("pointercancel", end, true);
+  document.addEventListener("touchmove", e => { if (g && g.mode === "hold") e.preventDefault(); }, { passive: false });   // つかんでいる間はスクロールしない（iPhone）
 })();
 
 /* デッキ一覧：長押しで持ち上げて、指でずらして並び替える（離すと保存） */
