@@ -1970,6 +1970,11 @@ html.nofx .card .shine{display:none}
   background:#1a1f3a center 25%/cover no-repeat;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.18)}
 .dmini.r-rare{box-shadow:inset 0 0 0 1.5px #8fc0ff} .dmini.r-sr{box-shadow:inset 0 0 0 1.5px #d39bff} .dmini.r-ur{box-shadow:inset 0 0 0 1.5px #ffd36a} .dmini.r-legend{box-shadow:inset 0 0 0 2px #ff9bd0}
 .dmini.short{opacity:.55}
+#deck-in .dmini{touch-action:pan-x;transition:transform .12s ease-out}   /* 上下にはじいて枚数を変える（12-03） */
+.dmini-pop{position:fixed;z-index:60;transform:translate(-50%,-50%);pointer-events:none;font-style:normal;font-size:15px;font-weight:900;text-shadow:0 1px 3px #000;animation:dmpop .6s ease-out forwards}
+.dmini-pop.up{color:#ffe7a3}.dmini-pop.dn{color:#ff9b9b;--dy:14px}
+@keyframes dmpop{0%{opacity:0;margin-top:0}20%{opacity:1}100%{opacity:0;margin-top:calc(var(--dy,-14px) * 1.6)}}
+.dm-swhint{display:block;margin-top:4px;font-size:11px}
 .dmini .dm-c{position:absolute;left:2px;top:2px;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:rgba(10,14,40,.9);font-size:11px;font-weight:800;line-height:16px;text-align:center;color:#cfe0ff}
 .dmini .dm-n{position:absolute;right:2px;bottom:2px;padding:0 4px;border-radius:6px;background:rgba(0,0,0,.78);font-size:11px;font-weight:800;color:#ffe7a3}
 .dmini .dm-nm{position:absolute;left:0;right:0;bottom:15px;padding:0 2px;font-size:8px;line-height:1.15;text-align:center;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}

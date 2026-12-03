@@ -504,14 +504,14 @@ const Decks = {
       if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML;
     });
   },
-  /* 上に固定する「デッキの中身」：小さなカードを横に並べる（タップで1枚抜く・長押しで詳しく） */
+  /* 上に固定する「デッキの中身」：小さなカードを横に並べる（タップ・長押しで詳しく・上へはじくと1枚増やす・下へはじくと1枚減らす。12-03 オーナー：タップで抜けるのをやめる） */
   miniHTML(ed) {
     const list = this.sorted(ed.cards), unb = this.unbound(ed);
     if (!list.length) return `<p class="dmini-empty">下のカードをタップすると、ここに入ります</p>`;
     return list.map(({ c, n, id }) => {
       if (!c) return `<button type="button" class="dmini missing" data-act="deckDec" data-id="${esc(id)}" aria-label="今は使えないカード"><span class="dm-c">？</span><span class="dm-n">×${n}</span></button>`;
       const hid = this.hideArt(c, ed), short = !unb && n > this.owned(id);
-      return `<button type="button" class="dmini r-${esc(c.rarity)} ${short ? "short" : ""}" data-act="deckTapDec" data-id="${esc(id)}" aria-label="${esc(c.name)} ${n}枚（タップで1枚抜く）"
+      return `<button type="button" class="dmini r-${esc(c.rarity)} ${short ? "short" : ""}" data-act="deckDetail" data-id="${esc(id)}" aria-label="${esc(c.name)} ${n}枚（タップで詳しく・上へはじくと1枚増やす・下へはじくと1枚減らす）"
         ${c.art && !hid ? `style="background-image:url('${esc(artOf(c))}')"` : ""}><span class="dm-c">${c.cost}</span><span class="dm-nm">${esc(c.name)}</span><span class="dm-n">×${n}</span></button>`;
     }).join("");
   },
@@ -640,6 +640,7 @@ const Decks = {
             <span class="dm-k">デッキに <b>${k}</b> 枚</span>
             <button type="button" class="btn primary" data-act="deckInc" data-id="${esc(c.id)}" ${k >= max ? "disabled" : ""}>＋</button>
           </div>
+          ${this.detailMini ? `<span class="hint dm-swhint">上の列のカードは、上へはじくと1枚増え、下へはじくと1枚減ります</span>` : ""}
           ${!unb && k > this.owned(c.id) ? `<span class="hint">持っていない分（${k - this.owned(c.id)}枚）が入っています。そろうまで、このデッキは対戦に使えません。</span>` : ""}` : ""}
           ${this.unbound(ed || this.find(this.viewing)) ? "" : Shop.tradeHTML(c)}
           ${this.unbound(ed || this.find(this.viewing)) || typeof Skins === "undefined" ? "" : Skins.detailHTML(c)}
@@ -655,6 +656,7 @@ const Decks = {
     const sel = from && from.closest(".dgrid") ? "#overlay #deck-pool [data-id]"
       : from && from.closest(".dmini-row") ? "#overlay .dmini-row [data-id]"
       : from && from.closest(".dstrips") ? "#overlay .dstrips [data-id]" : "#overlay .dstrips [data-id], #overlay #deck-pool [data-id]";
+    this.detailMini = !!(from && from.closest(".dmini-row"));   // 上の列から開いた（はじく操作の説明を出す）
     this.detailIds = [...document.querySelectorAll(sel)].map(x => x.dataset.id).filter((v, k, a) => v && DEF[v] && a.indexOf(v) === k);
   },
   rerender() { if (this.editing) this.renderEdit(); else if (this.viewing) this.showView(this.viewing); },
@@ -863,6 +865,37 @@ document.addEventListener("change", e => {
   document.addEventListener("pointermove", e => { if (t && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) clear(); });
   ["pointerup", "pointercancel", "scroll"].forEach(ev => document.addEventListener(ev, clear, true));
   document.addEventListener("contextmenu", e => { if (e.target.closest("#overlay .dtile, #overlay .oslot")) e.preventDefault(); });
+})();
+
+/* デッキの中身（上の列の小さなカード）：上へはじくと1枚増やす・下へはじくと1枚減らす（12-03）
+   列の横スクロールはブラウザに任せる（.dmini は touch-action:pan-x）。1回はじくと1枚だけ */
+(() => {
+  let g = null;
+  const pop = (el, txt, up) => {
+    const r = el.getBoundingClientRect(), b = document.createElement("i");
+    b.className = `dmini-pop ${up ? "up" : "dn"}`; b.textContent = txt;
+    b.style.left = `${r.left + r.width / 2}px`; b.style.top = `${up ? r.top : r.bottom}px`;
+    document.body.appendChild(b); setTimeout(() => b.remove(), 600);
+  };
+  const reset = () => { if (g && g.el) g.el.style.transform = ""; g = null; };
+  document.addEventListener("pointerdown", e => {
+    const el = e.target.closest("#overlay #deck-in .dmini[data-id]");
+    g = el && Decks.editing && !Decks.detail ? { el, id: el.dataset.id, x: e.clientX, y: e.clientY, done: false } : null;
+  });
+  document.addEventListener("pointermove", e => {
+    if (!g || g.done) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy)) { reset(); return; }   // 横に動かした＝列のスクロール
+    g.el.style.transform = `translateY(${Math.max(-12, Math.min(12, dy / 2))}px)`;
+    if (Math.abs(dy) < 26 || Math.abs(dy) < Math.abs(dx) * 1.3) return;
+    g.done = true; blockClick();
+    const { el, id } = g, up = dy < 0, ed = Decks.editing, k = (ed && ed.cards[id]) || 0;
+    el.style.transform = "";
+    if (up) { Decks.inc(id, true); if (((Decks.editing || {}).cards || {})[id] > k) pop(el, "+1", true); }
+    else { pop(el, "−1", false); Decks.dec(id); }
+    if (navigator.vibrate) navigator.vibrate(8);
+  });
+  ["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, () => { if (g && g.done) blockClick(); reset(); }, true));
 })();
 
 /* デッキ一覧：長押しで持ち上げて、指でずらして並び替える（離すと保存） */
