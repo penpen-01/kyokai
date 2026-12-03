@@ -1220,9 +1220,9 @@ const DeckMenu = {
         <p><b>「${esc(d.name)}」を削除しますか？</b><br>元に戻せません。</p>
         <div class="dkm-row">${b("delNo", "やめる")}${b("delYes", "削除する", "danger")}</div>
       </div>` : `<div class="dkm-acts">
-        ${Decks.isLtd(d) ? "" : on ? `<span class="usingtag big">使用中</span>` : b("use", "このデッキを使う", "primary", pr.length)}
+        ${Decks.isLtd(d) ? "" : on ? `<span class="dkm-using"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>使用中のデッキ</span>` : b("use", "このデッキを使う", "primary", pr.length)}
         ${isPreset ? b("copy", "コピーして編集") : b("edit", "編集")}
-        ${isPreset ? b("peek", "中身を見る") : `<div class="dkm-row">${b("peek", "中身を見る")}${b("keyPick", "代表カードを変える")}</div>`}
+        ${b("peek", "中身を見る")}   <!-- 代表カードは中身の窓の上で選ぶ（12-04 オーナー：メニューの2つ並びは釣り合いが悪い） -->
         ${isPreset ? "" : b("copy", "複製")}
         ${isPreset ? "" : b("del", "デッキを削除", "danger")}
       </div>

@@ -338,7 +338,19 @@ const Bgm = (() => {
     try { localStorage.setItem("kyokai-bgm", String(vol)); } catch {}
     if (ctx && cur) master.gain.setTargetAtTime(vol * .9, ctx.currentTime, .05);
   }
-  return { TRACKS, start, stop, setVolume, get volume() { return vol; }, get current() { return cur && cur.id; }, get loops() { return cur ? cur.loops : 0; }, get section() { return cur ? cur.tr.sections[cur.sec].name : ""; } };
+  /* アプリが裏に回った瞬間に、全体の音量を0.03秒で0にして止める（12-04 オーナー：閉じたときに「プン」と鳴る。
+     前は0.4秒ごとの見回りで気づいてから0.4秒かけて小さくしていて、その途中で iPhone が音を止めていた）。戻ったら start が音量を戻す */
+  function hush() {
+    if (!ctx || !master) return;
+    const now = ctx.currentTime;
+    master.gain.cancelScheduledValues(now); master.gain.setValueAtTime(master.gain.value, now); master.gain.linearRampToValueAtTime(0, now + .03);
+    stop(.03);
+  }
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", () => { if (document.hidden) hush(); });
+    window.addEventListener("pagehide", hush);
+  }
+  return { TRACKS, start, stop, hush, setVolume, get volume() { return vol; }, get current() { return cur && cur.id; }, get loops() { return cur ? cur.loops : 0; }, get section() { return cur ? cur.tr.sections[cur.sec].name : ""; } };
 })();
 
 /* =========================================================
