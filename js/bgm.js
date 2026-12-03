@@ -198,6 +198,8 @@ const Bgm = (() => {
   let ctx = null, master = null, bus = null, cur = null, timer = null;
   let vol = (() => { try { const v = localStorage.getItem("kyokai-bgm"); return v == null ? .6 : +v; } catch { return .6; } })();
   let noiseBuf = null;
+  // 今の曲の出口（曲ごとに音量のつまみを分けて、切り替えるときに前の曲だけを小さくして消す。12-04）
+  let oDry = null, oBus = null;
 
   function init() {
     if (ctx) return true;
@@ -249,13 +251,13 @@ const Bgm = (() => {
   function pad(chord, t, dur, p) {
     if (!p || !p.vol) return;
     const g = ctx.createGain(), lp = ctx.createBiquadFilter();
-    lp.type = "lowpass"; lp.frequency.value = p.cut || 1400; lp.connect(g); g.connect(bus);
+    lp.type = "lowpass"; lp.frequency.value = p.cut || 1400; lp.connect(g); g.connect(oBus);
     const a = Math.min(p.att || .3, dur * .5);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(p.vol, t + a); g.gain.setValueAtTime(p.vol, t + dur - .15); g.gain.linearRampToValueAtTime(0, t + dur + .3);
     chord.forEach(n => { osc(p.type || "triangle", hz(n), t, t + dur + .35, lp, -7); osc(p.type || "triangle", hz(n), t, t + dur + .35, lp, 7); });
   }
   function bassNote(f, t, dur, b) {
-    const g = ctx.createGain(); g.connect(master);
+    const g = ctx.createGain(); g.connect(oDry);
     const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = b.type === "saw" ? 650 : 1200; lp.connect(g);
     env(g, t, .005, b.vol, b.long ? 1.4 : .15, b.short ? 0 : .5, .05, t + dur);
     osc(b.type === "saw" ? "sawtooth" : "sine", f, t, t + dur, lp);
@@ -265,8 +267,8 @@ const Bgm = (() => {
     if (k === "k" || k === "T" || k === "t") {
       const [f0, f1, d, a] = k === "k" ? [130, 42, .3, 1] : k === "T" ? [95, 48, .55, 1.25] : [210, 110, .22, .55];
       const g = ctx.createGain(), o = ctx.createOscillator(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d * .5);
-      g.gain.setValueAtTime(v * a, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(master); o.start(t); o.stop(t + d + .02);
-      if (k === "T") { const s = ctx.createBufferSource(); s.buffer = noiseBuf; const f = ctx.createBiquadFilter(), g2 = ctx.createGain(); f.type = "lowpass"; f.frequency.value = 900; g2.gain.setValueAtTime(v * .3, t); g2.gain.exponentialRampToValueAtTime(.001, t + .12); s.connect(f).connect(g2).connect(master); s.start(t); s.stop(t + .15); }
+      g.gain.setValueAtTime(v * a, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(oDry); o.start(t); o.stop(t + d + .02);
+      if (k === "T") { const s = ctx.createBufferSource(); s.buffer = noiseBuf; const f = ctx.createBiquadFilter(), g2 = ctx.createGain(); f.type = "lowpass"; f.frequency.value = 900; g2.gain.setValueAtTime(v * .3, t); g2.gain.exponentialRampToValueAtTime(.001, t + .12); s.connect(f).connect(g2).connect(oDry); s.start(t); s.stop(t + .15); }
       return;
     }
     const s = ctx.createBufferSource(); s.buffer = noiseBuf;
@@ -274,13 +276,21 @@ const Bgm = (() => {
     if (k === "h") { f.type = "highpass"; f.frequency.value = 7000; g.gain.setValueAtTime(v * .22, t); g.gain.exponentialRampToValueAtTime(.001, t + .05); }
     else if (k === "c") { f.type = "highpass"; f.frequency.value = 5000; g.gain.setValueAtTime(v * .25, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.4); }
     else { f.type = "bandpass"; f.frequency.value = 1800; f.Q.value = .8; g.gain.setValueAtTime(v * .42, t); g.gain.exponentialRampToValueAtTime(.001, t + .16); }
-    s.connect(f).connect(g).connect(master); s.start(t); s.stop(t + 1.5);
+    s.connect(f).connect(g).connect(oDry); s.start(t); s.stop(t + 1.5);
   }
 
   /* ---------- 進行 ---------- */
   function schedule() {
     if (!cur) return;
     const T = cur.tr, N = T.steps || 16, sp = 60 / T.bpm / 4;
+    oDry = cur.g; oBus = cur.gb;
+    // 画面を作るのが重くて予約が遅れたら、遅れた分は鳴らさずに飛ばす（12-04 オーナー：前は遅れた分の音が一度に鳴って「キーン」となっていた）
+    if (cur.next < ctx.currentTime - .03) {
+      while (cur.next < ctx.currentTime + .03) {
+        const S = T.sections[cur.sec]; cur.next += sp;
+        if (++cur.step >= N) { cur.step = 0; if (++cur.bar >= S.chords.length) { cur.bar = 0; cur.sec++; if (cur.sec >= T.sections.length) { cur.sec = T.loopFrom || 0; cur.loops++; } } }
+      }
+    }
     while (cur.next < ctx.currentTime + .2) {
       const S = T.sections[cur.sec], s = cur.step, bar = cur.bar;
       const t = cur.next + (s % 2 ? sp * (T.swing || 0) : 0);
@@ -289,28 +299,39 @@ const Bgm = (() => {
       const bc = S.bass && S.bass.pat[s];
       if (bc && bc !== ".") { const f = bc === "o" ? root : bc === "5" ? hz(ch[2] || ch[0]) / 2 : root / 2; bassNote(f, t, S.bass.long ? sp * N : sp * 1.8, S.bass); }
       const A = S.arp;
-      if (A && A.vol && s % A.step === 0) { const i = A.pat[(s / A.step) % A.pat.length], n = ch[i % ch.length]; voice(A.inst, hz(n) * Math.pow(2, A.oct + Math.floor(i / ch.length)), t, sp * A.step * .9, A.vol, bus); }
-      if (S.lead && cur.mel[cur.sec]) { const m = cur.mel[cur.sec][bar % cur.mel[cur.sec].length] || []; m.forEach(x => { if (x.at === s && x.f) voice(S.lead.inst, x.f, t, sp * x.len * .95, S.lead.vol, bus); }); }
+      if (A && A.vol && s % A.step === 0) { const i = A.pat[(s / A.step) % A.pat.length], n = ch[i % ch.length]; voice(A.inst, hz(n) * Math.pow(2, A.oct + Math.floor(i / ch.length)), t, sp * A.step * .9, A.vol, oBus); }
+      if (S.lead && cur.mel[cur.sec]) { const m = cur.mel[cur.sec][bar % cur.mel[cur.sec].length] || []; m.forEach(x => { if (x.at === s && x.f) voice(S.lead.inst, x.f, t, sp * x.len * .95, S.lead.vol, oBus); }); }
       if (S.drums) { const pat = S.drums.bars[bar % S.drums.bars.length], k = pat[s]; if (k && k !== ".") drum(k, t, S.drums.vol); }
       cur.next += sp;
       if (++cur.step >= N) { cur.step = 0; if (++cur.bar >= S.chords.length) { cur.bar = 0; cur.sec++; if (cur.sec >= T.sections.length) { cur.sec = T.loopFrom || 0; cur.loops++; } } }
     }
   }
 
+  /* 曲の切り替え（12-04 作り直し）：曲ごとに出口のつまみ（g＝そのまま、gb＝響きつき）を作る。
+     前の曲は今の音量からなめらかに0にして、消えたら切り離す（伸ばしている和音も残らない）。全体の音量（master）はいじらない
+     （前は master をいきなり0にしてから上げ直していて「プツッ」と鳴り、前の曲の和音が新しい曲に混ざっていた） */
+  function fadeOut(c, fade) {
+    const now = ctx.currentTime;
+    [c.g, c.gb].forEach(n => { n.gain.cancelScheduledValues(now); n.gain.setValueAtTime(n.gain.value, now); n.gain.linearRampToValueAtTime(0, now + fade); });
+    setTimeout(() => { try { c.g.disconnect(); c.gb.disconnect(); } catch (e) {} }, (fade + .15) * 1000);
+  }
   function start(id) {
     const tr = TRACKS[id]; if (!tr || !init()) return;
     if (ctx.state === "suspended") ctx.resume();
     if (cur && cur.id === id) return;
     stop(.6);
-    cur = { id, tr, sec: 0, bar: 0, step: 0, loops: 0, next: ctx.currentTime + .05, mel: tr.sections.map(S => (S.lead && S.lead.bars || []).map(mel)) };
-    master.gain.cancelScheduledValues(ctx.currentTime);
-    master.gain.setValueAtTime(0, ctx.currentTime); master.gain.linearRampToValueAtTime(vol * .9, ctx.currentTime + .8);
+    const now = ctx.currentTime, g = ctx.createGain(), gb = ctx.createGain();
+    g.connect(master); gb.connect(bus);
+    [g, gb].forEach(n => { n.gain.setValueAtTime(0, now); n.gain.linearRampToValueAtTime(1, now + .8); });
+    master.gain.cancelScheduledValues(now); master.gain.setValueAtTime(master.gain.value, now); master.gain.linearRampToValueAtTime(vol * .9, now + .05);
+    cur = { id, tr, g, gb, sec: 0, bar: 0, step: 0, loops: 0, next: now + .05, mel: tr.sections.map(S => (S.lead && S.lead.bars || []).map(mel)) };
     timer = setInterval(schedule, 40); schedule();
   }
   function stop(fade = .5) {
     if (!cur) return;
-    clearInterval(timer); timer = null; cur = null;
-    if (ctx) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(master.gain.value, ctx.currentTime); master.gain.linearRampToValueAtTime(0, ctx.currentTime + fade); }
+    clearInterval(timer); timer = null;
+    const c = cur; cur = null;
+    if (ctx) fadeOut(c, fade);
   }
   function setVolume(v) {
     vol = Math.max(0, Math.min(1, v));

@@ -1095,7 +1095,8 @@ const DL_IC = {
   new: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.2"/><path d="M12 8.5v7M8.5 12h7"/></svg>`,
   code: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7 3.5 12l5 5M15.5 7l5 5-5 5M13.5 5l-3 14"/></svg>`,
   cpu: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="7.5" width="15" height="11" rx="2.5"/><path d="M12 7.5V4M10.5 3.5h3M9 12.5v.5M15 12.5v.5M9.5 15.8h5M4.5 12H3M21 12h-1.5"/></svg>`,
-  sort: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V4M4.5 7.5 8 4l3.5 3.5M16 4v16M12.5 16.5 16 20l3.5-3.5"/></svg>`
+  sort: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V4M4.5 7.5 8 4l3.5 3.5M16 4v16M12.5 16.5 16 20l3.5-3.5"/></svg>`,
+  key: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l4 4 4-6 4 6 4-4-1.6 10H5.6z"/><path d="M6 20.5h12"/></svg>`
 };
 const DkWin = {
   /* 窓を開く（id の層を作る）。中身は html、閉じるときは close(id) */
@@ -1164,22 +1165,44 @@ const DeckPick = {
   }
 };
 const DeckPeek = {
-  id: null,
-  open(id) {
+  id: null, keyMode: false,
+  /* 自分のデッキなら、ここで代表カード（一覧に出る絵）を選べる（12-04 オーナー：編集からしか選べなかった） */
+  open(id, keyMode) {
     const d = Decks.find(id) || PRESETS.find(x => x.id === id); if (!d) return;
-    this.id = id;
-    const n = deckCount(d), pr = Decks.problems(d);
-    DkWin.open("dkpeek", `<div class="dkw-in dkpk" role="dialog" aria-label="${esc(d.name)}の中身">
+    this.id = id; this.keyMode = !!keyMode;
+    const n = deckCount(d), pr = Decks.problems(d), own = Decks.mine().some(x => x.id === id);
+    const key = own ? Decks.keyCard(d) : null;
+    const el = DkWin.open("dkpeek", `<div class="dkw-in dkpk ${this.keyMode ? "keymode" : ""}" role="dialog" aria-label="${esc(d.name)}の中身">
       <div class="dkw-head"><b>${esc(d.name)}${d.free ? `<small class="ptag">サンプル</small>` : ""}</b><span class="dcount ${n === CONFIG.DECK_SIZE ? "ok" : "bad"}">${n}<small>/${CONFIG.DECK_SIZE}</small></span><button type="button" class="dkw-x" data-dkw="close" data-for="dkpeek" aria-label="閉じる">×</button></div>
       <div class="dkw-body">
-        ${pr.length ? `<p class="dprob bad">${esc(Decks.probText(d, true))}</p>` : ""}
-        ${Decks.curveBig(d.cards)}
-        <p class="hint">カードを押すと効果を見られます。</p>
+        ${own ? `<div class="dkpk-key"><button type="button" class="deb-btn ${this.keyMode ? "main" : ""}" data-dkw="keyMode" data-id="${esc(id)}">${DL_IC.key}<span>${this.keyMode ? "選ぶのをやめる" : "代表カードを選ぶ"}</span></button>
+          <p class="hint">${this.keyMode ? "代表カード（一覧に出る絵）にするカードを押してください。" : `代表カード：${key ? esc(key.name) : "（おまかせ）"}`}</p></div>` : ""}
+        ${this.keyMode ? "" : pr.length ? `<p class="dprob bad">${esc(Decks.probText(d, true))}</p>` : ""}
+        ${this.keyMode ? "" : Decks.curveBig(d.cards)}
+        ${this.keyMode ? "" : `<p class="hint">カードを押すと効果を見られます。</p>`}
         ${Decks.stripsHTML(d.cards, "noop", d)}
       </div>
     </div>`, "peek");
+    if (key) { const k = el.querySelector(`.dstrip[data-id="${CSS.escape(key.id)}"]`); if (k) k.classList.add("iskey"); }
+    if (this.keyMode) el.querySelectorAll(".dstrip[data-id]").forEach(x => { const c = DEF[x.dataset.id]; if (!c || !c.art || Decks.hideArt(c, d)) x.classList.add("nokey"); });
   },
-  close() { if (DkWin.isOpen("dkpeek")) DkWin.close("dkpeek"); this.id = null; }
+  setKey(cid) {
+    const list = Decks.mine(), d = list.find(x => x.id === this.id), c = DEF[cid];
+    if (!d || !c) return;
+    if (!c.art || Decks.hideArt(c, d)) { toast("絵のないカードは代表カードにできません"); return; }
+    d.key = cid;
+    if (!Decks.saveMine(list)) { toast("保存できませんでした（サーバーに接続できていません）"); return; }
+    Sound.play("deckPick"); toast(`「${c.name}」を代表カードにしました`, "info");
+    const id = this.id;
+    this.open(id, false);
+    // 下の画面の絵も変える
+    if (DkWin.isOpen("dkmenu") && DeckMenu.id === id) DeckMenu.open(id);
+    if (DkWin.isOpen("dkpick")) DeckPick.render();
+    if (document.querySelector("#overlay:not([hidden]) #dbgrid")) { const o = document.getElementById("overlay"), sc = o.scrollTop; Decks.showList(); o.scrollTop = sc; }
+    const hd = document.querySelector(".hdeck"); if (hd && typeof homeDeckHTML === "function") hd.outerHTML = homeDeckHTML();
+    if (typeof GNav !== "undefined" && GNav.refreshFab) GNav.refreshFab();
+  },
+  close() { if (DkWin.isOpen("dkpeek")) DkWin.close("dkpeek"); this.id = null; this.keyMode = false; }
 };
 const DeckMenu = {
   id: null,
@@ -1199,7 +1222,7 @@ const DeckMenu = {
       </div>` : `<div class="dkm-acts">
         ${Decks.isLtd(d) ? "" : on ? `<span class="usingtag big">使用中</span>` : b("use", "このデッキを使う", "primary", pr.length)}
         ${isPreset ? b("copy", "コピーして編集") : b("edit", "編集")}
-        ${b("peek", "中身を見る")}
+        ${isPreset ? b("peek", "中身を見る") : `<div class="dkm-row">${b("peek", "中身を見る")}${b("keyPick", "代表カードを変える")}</div>`}
         ${isPreset ? "" : b("copy", "複製")}
         ${isPreset ? "" : b("del", "デッキを削除", "danger")}
       </div>
@@ -1213,7 +1236,11 @@ const DeckMenu = {
 /* 窓の中のボタン（data-act ではなく data-dkw で受ける。下の画面のボタンには届かない） */
 document.addEventListener("click", e => {
   const pk = e.target.closest && e.target.closest("#dkpeek .dstrip[data-id]");
-  if (pk) { e.stopPropagation(); e.preventDefault(); if (cardRef(pk.dataset.id)) TokenPop.show(pk.dataset.id); return; }
+  if (pk) {
+    e.stopPropagation(); e.preventDefault();
+    if (DeckPeek.keyMode) { DeckPeek.setKey(pk.dataset.id); return; }
+    if (cardRef(pk.dataset.id)) TokenPop.show(pk.dataset.id); return;
+  }
   const b = e.target.closest && e.target.closest("[data-dkw]"); if (!b) return;
   e.stopPropagation(); e.preventDefault();
   if (Date.now() < suppressClickUntil) return;
@@ -1226,6 +1253,8 @@ document.addEventListener("click", e => {
     }
     case "pick": DeckPick.pick(id); return;
     case "peek": Sound.play("click"); DeckPeek.open(id); return;
+    case "keyPick": Sound.play("click"); DeckPeek.open(id, true); return;
+    case "keyMode": Sound.play("click"); DeckPeek.open(id, !DeckPeek.keyMode); return;
     case "toDecks": { const r = DeckPick.opts && DeckPick.opts.ret; DkWin.close("dkpick", () => { Decks.ret = r || null; Decks.showList(); }); return; }
     // デッキ編成のメニュー
     case "use": {

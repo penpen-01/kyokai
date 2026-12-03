@@ -4673,3 +4673,18 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .dfbtn.on svg,.dfbtn.open svg{color:#2a1c06}
 .dfbtn.on b,.dfbtn.open b{background:#1a1408;color:#ffe7a3}
 .dfstate .cf-clear{margin-left:8px;flex:none}
+/* ホームの左上：使用デッキの札は、G・魔石の札と同じ幅に（自分の中身で列を広げない。12-04 オーナー：右にはみ出してアイコンや称号に被っていた） */
+.hb-left{display:grid;grid-template-columns:max-content;justify-content:start;align-content:start;justify-items:stretch}
+.hb-left .hdeck{width:0;min-width:calc(100% - 6px);max-width:none;box-sizing:border-box}
+.hb-left .hdeck{padding:4px 6px 4px 4px;gap:5px}
+.hb-left .hdeck-art{width:24px;height:32px}
+.hb-left .hdeck-txt small{font-size:9px;letter-spacing:0;white-space:nowrap}
+/* 中身の窓：代表カードを選ぶ（12-04） */
+.dkpk-key{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.dkpk-key .deb-btn{height:42px;flex:none}
+.dkpk-key .hint{margin:0;font-size:11.5px}
+.dkpk .dstrip.iskey{box-shadow:inset 0 0 0 2px #e3b64f}
+.dkpk .dstrip.iskey::after{content:"代表";position:absolute;right:46px;top:50%;transform:translateY(-50%);font-size:10px;font-weight:900;padding:2px 6px;border-radius:999px;background:#e3b64f;color:#1a1408}
+.dkpk.keymode .dstrip{outline:1px dashed rgba(227,182,79,.45);outline-offset:-3px}
+.dkpk.keymode .dstrip.nokey{opacity:.4;outline:none}
+.dkm-row .btn{min-height:44px}
