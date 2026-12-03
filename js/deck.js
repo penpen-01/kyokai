@@ -504,14 +504,14 @@ const Decks = {
       if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML;
     });
   },
-  /* 上に固定する「デッキの中身」：小さなカードを横に並べる（タップで詳しく・長押しして上へで1枚増やす・下へで1枚減らす。12-03 オーナー） */
+  /* 上に固定する「デッキの中身」：小さなカードを横に並べる（タップで詳しく・上へはじくと1枚増やす・下へはじくと1枚減らす。12-03 オーナー） */
   miniHTML(ed) {
     const list = this.sorted(ed.cards), unb = this.unbound(ed);
     if (!list.length) return `<p class="dmini-empty">下のカードをタップすると、ここに入ります</p>`;
     return list.map(({ c, n, id }) => {
       if (!c) return `<button type="button" class="dmini missing" data-act="deckDec" data-id="${esc(id)}" aria-label="今は使えないカード"><span class="dm-c">？</span><span class="dm-n">×${n}</span></button>`;
       const hid = this.hideArt(c, ed), short = !unb && n > this.owned(id);
-      return `<button type="button" class="dmini r-${esc(c.rarity)} ${short ? "short" : ""}" data-act="deckDetail" data-id="${esc(id)}" aria-label="${esc(c.name)} ${n}枚（タップで詳しく・長押しして上へで1枚増やす・下へで1枚減らす）"
+      return `<button type="button" class="dmini r-${esc(c.rarity)} ${short ? "short" : ""}" data-act="deckDetail" data-id="${esc(id)}" aria-label="${esc(c.name)} ${n}枚（タップで詳しく・上へはじくと1枚増やす・下へはじくと1枚減らす）"
         ${c.art && !hid ? `style="background-image:url('${esc(artOf(c))}')"` : ""}><span class="dm-c">${c.cost}</span><span class="dm-nm">${esc(c.name)}</span><span class="dm-n">×${n}</span></button>`;
     }).join("");
   },
@@ -595,7 +595,7 @@ const Decks = {
       ${ed.free ? `<p class="hint">サンプルデッキ：持っていないカードも入れられます。</p>` : ""}
       ${this.isWorld(ed) ? `<p class="hint">限定構築（${WORLDS[ed.world]}）：${WORLDS[ed.world]}のカードだけを出しています。</p>` : ""}
       <div class="dwant">${this.wantHTML(ed, true)}</div>
-      <p class="hint dpool-hint">タップで1枚入れる・「−」で抜く・長押しで詳しく（そのまま上下で1枚増減）</p>
+      <p class="hint dpool-hint">タップで1枚入れる・「−」で1枚抜く・長押しで詳しく</p>
       <div class="dgrid pool" id="deck-pool">${this.poolHTML()}</div>
 
       ${this.detailHTML(true)}
@@ -651,7 +651,7 @@ const Decks = {
             <span class="dm-k">デッキに <b>${k}</b> 枚</span>
             <button type="button" class="btn primary" data-act="deckInc" data-id="${esc(c.id)}" ${k >= max ? "disabled" : ""}>＋</button>
           </div>
-          ${this.detailMini ? `<span class="hint dm-swhint">上の列のカードは、長押ししたまま上へ動かすと1枚増え、下へで1枚減ります</span>` : ""}
+          ${this.detailMini ? `<span class="hint dm-swhint">上の列のカードは、上へはじくと1枚増え、下へはじくと1枚減ります</span>` : ""}
           ${!unb && k > this.owned(c.id) ? `<span class="hint">持っていない分（${k - this.owned(c.id)}枚）が入っています。そろうまで、このデッキは対戦に使えません。</span>` : ""}` : ""}
           ${this.unbound(ed || this.find(this.viewing)) ? "" : Shop.tradeHTML(c)}
           ${this.unbound(ed || this.find(this.viewing)) || typeof Skins === "undefined" ? "" : Skins.detailHTML(c)}
@@ -860,9 +860,12 @@ document.addEventListener("change", e => {
   const clear = () => { if (t) { clearTimeout(t); t = null; } };
   // 長押しで詳細を開いたあと、指を離したときの「タップ」で閉じたり1枚追加されたりしないようにする
   document.addEventListener("pointerup", () => { if (fired) { fired = false; blockClick(); } }, true);
+  // 長押しのあと指が動いてスクロールに変わると pointerup ではなく pointercancel で終わる。印が残ると、次のタップが1回消えていた（12-03）
+  document.addEventListener("pointercancel", () => { fired = false; }, true);
   document.addEventListener("pointerdown", e => {
+    fired = false;
     const tile = e.target.closest("#overlay .dtile[data-id], #overlay .dstrip[data-id], #overlay .dmini[data-id], #overlay .oslot.up[data-id]");
-    if (!tile || (Decks.editing && tile.closest("#deck-in, #deck-pool"))) return;   // 編集中は長押し＝つかんで増減（下の処理）
+    if (!tile || tile.closest(".dminus") || (Decks.editing && tile.closest("#deck-in"))) return;   // 編集中の上の列は、長押し＝つかんで増減（下の処理）
     sx = e.clientX; sy = e.clientY;
     clear();
     t = setTimeout(() => {
@@ -879,70 +882,61 @@ document.addEventListener("change", e => {
   document.addEventListener("contextmenu", e => { if (e.target.closest("#overlay .dtile, #overlay .dmini, #overlay .oslot")) e.preventDefault(); });
 })();
 
-/* 編集中のカードの増減（12-03 オーナー）
-   ・タップ：詳しく見る（上の列も下の一覧も）
-   ・長押し（0.3秒）でつかむ → そのまま上へ動かすと1枚入れる・下へで1枚抜く。**1回の長押しで1枚だけ**（12-03 夕方 オーナー：一度に何枚も動いて分かりにくかった）
-   ・下の一覧だけ：長押しして動かさずに離すと詳しく見る（タップは1枚入れる・札の「−」で1枚抜く）
-   ・長押しする前に動かしたら、ただのスクロール（上の列は横・下の一覧は縦）。上の列の「長押しなしではじく」はやめた（横スクロールのぶれで増減した） */
+/* 編集中の上の列（デッキの中身）のカードの増減（12-03 オーナー）
+   ・タップ：詳しく見る
+   ・上下にはじく：1回で1枚（18px）。続けて「シュッシュッシュッ」と減らせるように、長押しはいらない
+   ・横スクロールのぶれで増減しないように、指が動き始めた最初の10pxで向きを決める：縦が横の2倍以上なら縦、ほかは横スクロール。
+     一度横に決まったら、その操作の間は上下にぶれても増減しない（.dmini は touch-action:pan-x なので、横はブラウザがスクロールする）
+   ・長押し（0.3秒）してから上下でも1枚（24px）。つかんでいる間は画面がスクロールしない
+   ・下の一覧は、タップで1枚入れる・札の「−」で1枚抜く・長押しで詳しく（上の長押しの処理） */
 (() => {
-  const HOLD = 300, STEP = 24;
+  const HOLD = 300, STEP = 24, FLICK = 18, LOCK = 10;
   let g = null;
-  const find = () => g && document.querySelector(`${g.where === "mini" ? "#deck-in .dmini" : "#deck-pool .dtile"}[data-id="${CSS.escape(g.id)}"]`);
+  const find = () => g && document.querySelector(`#deck-in .dmini[data-id="${CSS.escape(g.id)}"]`);
   const pop = (txt, up) => {
     const el = find(), r = el ? el.getBoundingClientRect() : g.rect, b = document.createElement("i");
     b.className = `dmini-pop ${up ? "up" : "dn"}`; b.textContent = txt;
     b.style.left = `${r.left + r.width / 2}px`; b.style.top = `${up ? r.top + 10 : r.bottom - 10}px`;
     document.body.appendChild(b); setTimeout(() => b.remove(), 600);
   };
-  const look = (dy) => { const el = find(); if (!el) return; if (g.mode === "hold") el.classList.add("grab"); const m = g.where === "mini" ? 6 : 10; el.style.setProperty("--gy", `${Math.max(-m, Math.min(m, dy / 2))}px`); };   // 上の列は6pxまで（枠で切れないように）
+  const look = (dy) => { const el = find(); if (!el) return; el.classList.toggle("grab", g.mode === "hold"); el.style.setProperty("--gy", `${Math.max(-6, Math.min(6, dy / 2))}px`); };
   const step = up => {
     const ed = Decks.editing; if (!ed) return;
     const k = ed.cards[g.id] || 0;
-    if (up) {
-      if (g.full) return;   // 上限：案内は1回だけ
-      Decks.inc(g.id, true);
-      if ((Decks.editing.cards[g.id] || 0) > k) pop("+1", true); else g.full = true;
-    } else {
-      if (!k) return;
-      pop("−1", false); Decks.dec(g.id); g.full = false;
-    }
+    if (up) { Decks.inc(g.id, true); if ((Decks.editing.cards[g.id] || 0) > k) pop("+1", true); }
+    else { if (!k) return; pop("−1", false); Decks.dec(g.id); }
     if (navigator.vibrate) navigator.vibrate(8);
   };
-  const end = (e) => {
+  const end = () => {
     if (!g) return;
     clearTimeout(g.t);
     if (g.mode !== "wait") blockClick();
-    if (g.mode === "hold" && g.where === "pool" && e && e.type === "pointerup") {   // 下の一覧：長押しして動かさずに離した → 詳しく見る
-      const id = g.id, el = find(); if (el) { el.classList.remove("grab"); el.style.removeProperty("--gy"); }
-      g = null; Decks.snapIds(el || document.querySelector("#deck-pool")); Decks.detail = id; Decks.rerender(); return;
-    }
     const el = find(); if (el) { el.classList.remove("grab"); el.style.removeProperty("--gy"); }
     g = null;
   };
   document.addEventListener("pointerdown", e => {
     end();
-    if (e.target.closest(".dminus")) return;   // 札の「−」はふつうのボタン
-    const el = e.target.closest("#overlay #deck-in .dmini[data-id], #overlay #deck-pool .dtile[data-id]");
+    const el = e.target.closest("#overlay #deck-in .dmini[data-id]");
     if (!el || !Decks.editing || Decks.detail || e.button > 0) return;
-    g = { id: el.dataset.id, where: el.classList.contains("dmini") ? "mini" : "pool", x: e.clientX, y: e.clientY, ly: e.clientY, mode: "wait", rect: el.getBoundingClientRect() };
+    g = { id: el.dataset.id, x: e.clientX, y: e.clientY, mode: "wait", lock: "", rect: el.getBoundingClientRect() };
     g.t = setTimeout(() => {
-      if (!g || g.mode !== "wait") return;
-      g.mode = "hold"; g.anchor = g.y; look(g.ly - g.y);   // 指を置いた位置から測る（ゆっくり動かしていた分も数える）
+      if (!g || g.mode !== "wait" || g.lock) return;
+      g.mode = "hold"; look(0);
       blockClick(); if (navigator.vibrate) navigator.vibrate(12);
     }, HOLD);
   });
   document.addEventListener("pointermove", e => {
-    if (!g) return;
-    g.ly = e.clientY;
+    if (!g || g.mode === "done") return;
     const dx = e.clientX - g.x, dy = e.clientY - g.y;
-    if (g.mode === "wait") {
-      if (Math.hypot(dx, dy) > 10) end();   // 長押しする前に動かした＝スクロール
-      return;
+    if (g.mode === "hold") {
+      if (Math.abs(dy) >= STEP) { g.mode = "done"; look(0); step(dy < 0); return; }   // 1回で1枚
+      look(dy); return;
     }
-    if (g.mode !== "hold") return;
-    const d = g.anchor - e.clientY;
-    if (Math.abs(d) >= STEP) { g.mode = "done"; step(d > 0); look(0); return; }   // 1回で1枚
-    look(-d);
+    if (!g.lock && Math.hypot(dx, dy) >= LOCK) { g.lock = Math.abs(dy) >= Math.abs(dx) * 2 ? "v" : "h"; clearTimeout(g.t); }
+    if (g.lock === "h") { end(); return; }   // 横スクロール
+    if (g.lock !== "v") return;
+    look(dy);
+    if (Math.abs(dy) >= FLICK) { g.mode = "done"; look(0); step(dy < 0); }
   });
   document.addEventListener("pointerup", end, true);
   document.addEventListener("pointercancel", end, true);
