@@ -3112,8 +3112,8 @@ function dropAction(x, y) {
 
 function toast(msg) {
   const t = document.createElement("div");
-  t.className = "toast"; t.textContent = msg;
-  $("#fx").appendChild(t);
+  t.className = "toast"; t.textContent = msg; t.setAttribute("role", "status");
+  document.body.appendChild(t);   // 12-03：#fx（重なり順30）の中だと、デッキ編成などの全画面（#overlay 40）の裏に隠れて見えなかった
   setTimeout(() => t.remove(), 1800);
 }
 

@@ -515,6 +515,16 @@ const Decks = {
         ${c.art && !hid ? `style="background-image:url('${esc(artOf(c))}')"` : ""}><span class="dm-c">${c.cost}</span><span class="dm-nm">${esc(c.name)}</span><span class="dm-n">×${n}</span></button>`;
     }).join("");
   },
+  /* コストのグラフ（編集中。右上の枚数をタップで開く・閉じる。12-03 オーナー：普段はたたんで、上の列のカードを大きく） */
+  curveBig(cards) {
+    const curve = Array(9).fill(0); let chars = 0, total = 0, sum = 0;
+    this.sorted(cards).forEach(({ c, n }) => { if (c) { curve[Math.min(8, c.cost)] += n; sum += c.cost * n; if (c.type === "char") chars += n; } total += n; });
+    const max = Math.max(1, ...curve);
+    return `<div class="dcb" aria-label="コストの分布">
+      <div class="dcb-bars">${curve.map((k, i) => `<span><em>${k || ""}</em><i style="height:${Math.round(k / max * 100)}%"></i><b>${i === 8 ? "8+" : i}</b></span>`).join("")}</div>
+      <p class="dcb-sum"><span>キャラ <b>${chars}</b></span><span>魔法 <b>${total - chars}</b></span><span>平均コスト <b>${total ? (sum / total).toFixed(1) : "−"}</b></span></p>
+    </div>`;
+  },
   /* コストの棒グラフ（小さく1行） */
   curveMini(cards) {
     const curve = Array(9).fill(0); let chars = 0, total = 0;
@@ -573,10 +583,11 @@ const Decks = {
         <div class="dtop-row">
           <button type="button" class="dname-btn" data-act="deckRename" aria-label="デッキの名前を変える">${esc(ed.name)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
           ${this.filterBtnHTML()}
-          <span class="dcount ${n === CONFIG.DECK_SIZE ? "ok" : "bad"}">${n}<small>/${CONFIG.DECK_SIZE}</small></span>
+          <button type="button" class="dcount dcbtn ${n === CONFIG.DECK_SIZE ? "ok" : "bad"} ${this.showCurve ? "open" : ""}" data-act="deckCurve" aria-expanded="${!!this.showCurve}" aria-label="${n}枚。タップでコストのグラフを${this.showCurve ? "閉じる" : "開く"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V13M10 20V7M16 20V10M22 20H2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>${n}<small>/${CONFIG.DECK_SIZE}</small></button>
         </div>
         <div class="dmini-row" id="deck-in">${this.miniHTML(ed)}</div>
-        <div class="dtop-foot">${this.curveMini(ed.cards)}<p class="dprob ${pr.length ? "bad" : "ok"}">${pr.length ? this.probText(ed) : "このデッキで対戦できます"}</p></div>
+        ${this.showCurve ? this.curveBig(ed.cards) : ""}
+        <div class="dtop-foot"><p class="dprob ${pr.length ? "bad" : "ok"}">${pr.length ? this.probText(ed) : "このデッキで対戦できます"}</p></div>
         ${this.filterStateHTML()}
         ${this.showFilters ? `<div class="dfpop" role="dialog" aria-label="絞り込み">${this.filterPopHTML()}</div>` : ""}
       </div>
@@ -782,6 +793,7 @@ const Decks = {
       case "deckDetailClose": this.detail = null; Shop.tradeAsk = null; this.rerender(); return true;
       case "deckFilter": CardFilter.toggle(this.filter, el.dataset.k, el.dataset.v); this.applyFilter(); return true;
       case "deckTab": this.editTab = el.dataset.v; this.renderEdit(); return true;
+      case "deckCurve": this.showCurve = !this.showCurve; this.refreshEdit(); return true;
       case "deckFilters": this.showFilters = !this.showFilters; this.renderEdit(); return true;
       case "deckFilterReset": Object.assign(this.filter, { q: "", type: [], cost: [], rarity: [], pack: [], owned: false, ...(this.isWorld(ed) ? {} : { world: [] }) }); this.applyFilter(); return true;
       case "deckRename": this.renaming = true; this.renderEdit(); setTimeout(() => { const i = $("#deck-name"); if (i) { i.focus(); i.select(); } }, 30); return true;
