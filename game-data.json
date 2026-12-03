@@ -1,5 +1,5 @@
 {
- "version": 328,
+ "version": 329,
  "updated": "2026-12-02",
  "config": {
   "PLAYER_HP": 20,
@@ -81,7 +81,7 @@
   "CHARM_KYOKU": 5500,
   "BCHAL_KYOKU": 11000,
   "CHARM_KY_HP": 10,
-  "BOSS_KY_HP": 20,
+  "BOSS_KY_HP": 15,
   "KYOKU_ON": 1
  },
  "packs": [
