@@ -284,7 +284,8 @@ const Decks = {
       : miss && pr.length === 1 ? `<span class="dbt-st miss">未所持 ${miss}枚</span>`
       : pr.length ? `<span class="dbt-st bad" title="${esc(pr[0])}">⚠ 使えない</span>` : `<span class="dbt-st ok">${n}/${size}</span>`;
     return `<div class="dbt ${using ? "using" : ""}" ${movable ? `data-deck="${esc(d.id)}"` : ""}>
-      <button type="button" class="dbt-open" data-act="deckView" data-id="${esc(d.id)}" aria-label="${esc(d.name)}${using ? "（使用中）" : ""}">
+      <button type="button" class="dbt-open" data-act="${this.sortMode ? "noop" : "deckMenu"}" data-id="${esc(d.id)}" aria-label="${esc(d.name)}${using ? "（使用中）" : ""}">
+        ${this.sortMode && movable ? `<span class="dbt-grip" aria-hidden="true">⠿</span>` : ""}
         <span class="dbt-art" ${key ? `style="background-image:url('${esc(key.art)}')"` : ""}></span>
         ${using ? `<span class="dbt-using">使用中</span>` : ""}
         ${st}
@@ -302,23 +303,32 @@ const Decks = {
     const tab = this.listTab;
     const list = tab === "cpu" ? PRESETS : all.filter(d => this.kindOf(d) === tab);
     const tabBtn = (v, label, n) => `<button type="button" role="tab" data-act="deckListTab" data-v="${v}" aria-pressed="${tab === v}">${label}${n != null ? ` <small>${n}</small>` : ""}</button>`;
-    const newTile = tab === "cpu" ? "" : `<button type="button" class="dbt new" data-act="${{ sample: "deckNewSample", world: "deckNewWorld" }[tab] || "deckNew"}"><span class="dbt-plus" aria-hidden="true">＋</span><b>新しく作る</b></button>`;
+    if (tab === "cpu" || list.length < 2) this.sortMode = false;
+    // 上の帯（スクロールしても残す）：作る・コードから作る・並び替え（12-04 オーナー）
+    const acts = tab === "cpu" ? "" : this.sortMode
+      ? `<div class="dl-acts sorting"><span class="dl-sorthint">少し押さえてから動かすと並び替えられます（離すと保存）</span><button type="button" class="btn sm primary" data-act="deckSortDone">完了</button></div>`
+      : `<div class="dl-acts">
+          <button type="button" class="dl-act main" data-act="${{ sample: "deckNewSample", world: "deckNewWorld" }[tab] || "deckNew"}"><i aria-hidden="true">＋</i>新しく作る</button>
+          <button type="button" class="dl-act" data-act="deckImport"><i aria-hidden="true">＃</i>コードから作る</button>
+          ${tab === "sample" ? `<button type="button" class="dl-act" data-act="deckPresets"><i aria-hidden="true">❖</i>用意された</button>` : ""}
+          <button type="button" class="dl-act" data-act="deckSort" ${list.length < 2 ? "disabled" : ""}><i aria-hidden="true">⇅</i>並び替え</button>
+        </div>`;
     openOverlay(`<div class="panel wide nv-on nv-t-decks">
+      <div class="dl-head">
       ${this.topbar("デッキ編成", "deckBack", helpBtn("デッキ編成", `${tab === "world" ? "限定構築は、開放戦などの縛りがあるルール用のデッキです。作るときに縛りを選びます（あとから変えられません）。"
         : tab === "sample" ? `サンプルデッキは、持っていないカードも含めて、すべてのカードで組めます。勝ってもGはもらえません。<br>使える場所：練習対戦と、友達との対戦（1日${CONFIG.SAMPLE_ONLINE_DAY ?? 3}回まで）${CONFIG.SAMPLE_CPU ? "、CPU戦" : ""}。`
-        : `デッキは${CONFIG.DECK_SIZE}枚、同じカードは${CONFIG.COPY_MAX}枚まで。持っていないカードも入れて保存できます（そろうまで対戦には使えません）。`}<br>デッキを長押しすると、順番を並び替えられます。<br>マイデッキ・限定構築・サンプルは、下のボタンか、一覧を横に払って切り替えます。`))}
+        : `デッキは${CONFIG.DECK_SIZE}枚、同じカードは${CONFIG.COPY_MAX}枚まで。持っていないカードも入れて保存できます（そろうまで対戦には使えません）。`}<br>デッキを押すと、使う・編集・中身を見る・複製・デッキコードのメニューが出ます。<br>デッキを長押しすると、そのデッキを使います。<br>順番は、上の「並び替え」から入れ替えられます。<br>マイデッキ・サンプルは、下のボタンか、一覧を横に払って切り替えます。`))}
+      ${acts}
+      </div>
       ${msg ? `<p class="onl-msg">${esc(msg)}</p>` : ""}
       ${true ? `<div class="seg wide dl-tabs" role="tablist">
         ${tabBtn("mine", this.free() ? "自分のデッキ" : "マイデッキ", `${all.filter(d => this.kindOf(d) === "mine").length}/${this.max("mine")}`)}
         ${samp ? tabBtn("sample", "サンプル", `${all.filter(d => d.free).length}/${CONFIG.DECK_MAX}`) : ""}
         ${this.free() ? tabBtn("cpu", "CPU用") : ""}
       </div>` : ""}
-      ${tab === "mine" ? ruleChips([`${CONFIG.DECK_SIZE}枚`, `同じカード${CONFIG.COPY_MAX}枚まで`, this.free() ? "全カード使える" : ""]) : tab === "world" ? ruleChips(["1つの世界だけ", "開放戦などで使う"]) : tab === "sample" ? ruleChips(["全カードで組める", "Gなし", `友達対戦 今日あと${this.sampleLeft()}回`]) : ""}
-      <div class="dbgrid" id="dbgrid" data-tab="${tab}">${list.map(d => this.deckTileHTML(d, sel, tab !== "cpu")).join("")}${newTile}</div>
-      ${tab === "cpu" ? "" : `<div class="pre-btns">
-        <button type="button" class="btn" data-act="deckImport">デッキコードから作る</button>
-        ${tab === "sample" ? `<button type="button" class="btn" data-act="deckPresets">用意されたデッキから作る</button>` : ""}
-      </div>`}
+      ${tab === "sample" ? ruleChips(["全カードで組める", "Gなし", `友達対戦 今日あと${this.sampleLeft()}回`]) : ""}
+      <div class="dbgrid ${this.sortMode ? "sortmode" : ""}" id="dbgrid" data-tab="${tab}">${list.map(d => this.deckTileHTML(d, sel, tab !== "cpu")).join("")}</div>
+      ${list.length ? "" : `<p class="hint dl-empty">まだデッキがありません。上の「＋ 新しく作る」から作れます。</p>`}
     </div>`, "start", true);
     this.bindTabSwipe();
   },
@@ -330,7 +340,7 @@ const Decks = {
     pn.addEventListener("pointerdown", e => { if (e.target.closest("input,textarea,select")) return; st = { x: e.clientX, y: e.clientY, t: Date.now() }; });
     pn.addEventListener("pointerup", e => {
       if (!st) return; const dx = e.clientX - st.x, dy = e.clientY - st.y, dt = Date.now() - st.t; st = null;
-      if (dt > 600 || Math.abs(dx) < 70 || Math.abs(dy) > 50 || document.querySelector(".dbt.lift")) return;
+      if (dt > 600 || Math.abs(dx) < 70 || Math.abs(dy) > 50 || document.querySelector(".dbt.lift") || this.sortMode) return;
       const i = tabs.indexOf(this.listTab || "mine"), j = i + (dx < 0 ? 1 : -1);
       if (j < 0 || j >= tabs.length) return;
       suppressClickUntil = Date.now() + 350;
@@ -702,9 +712,12 @@ const Decks = {
     const id = el && el.dataset.id;
     const ed = this.editing;
     switch (act) {
-      case "decks": if (!(el && el.closest && el.closest("#gfab"))) this.ret = null; this.showList(); return true;
-      case "deckListTab": this.listTab = el.dataset.v; this.showList(); return true;
-      case "deckBack": { this.editing = null; this.viewing = null; const r = this.ret; this.ret = null; if (r) handleAct(r); else showStart(); return true; }   // 左下のデッキボタンから来たら、元の画面へ
+      case "decks": if (!(el && el.closest && el.closest("#gfab"))) this.ret = null; this.sortMode = false; this.showList(); return true;
+      case "deckListTab": this.listTab = el.dataset.v; this.sortMode = false; this.showList(); return true;
+      case "deckMenu": DeckMenu.open(id); return true;
+      case "deckSort": this.sortMode = true; Sound.play("click"); this.showList(); return true;
+      case "deckSortDone": this.sortMode = false; Sound.play("click"); this.showList(); return true;
+      case "deckBack": { this.editing = null; this.viewing = null; this.sortMode = false; const r = this.ret; this.ret = null; if (r) handleAct(r); else showStart(); return true; }   // 左下のデッキボタンから来たら、元の画面へ
       case "deckUse": this.select(id); if (this.viewing) this.showView(this.viewing); else this.showList(); return true;
       case "deckView": this.detail = null; this.codeFor = null; this.showView(id); return true;
       case "deckNew": if (this.full(false)) return true; this.startEdit({ id: this.newId("d"), name: "新しいデッキ", cards: {} }, true); return true;
@@ -820,13 +833,13 @@ const Decks = {
         const saved = ed;
         if (deckCount(ed) === CONFIG.DECK_SIZE && typeof Quest !== "undefined") Quest.add("deck", 1);
         this.editing = null; this.detail = null;
-        this.showView(saved.id);
+        this.showList();   // 12-04：デッキの画面はやめた（一覧に戻る。押すとメニュー）
         const ms = this.missing(saved);
         toast(deckCount(saved) < CONFIG.DECK_SIZE ? `未完成のまま保存しました（あと${CONFIG.DECK_SIZE - deckCount(saved)}枚）`
           : ms ? `保存しました。持っていないカード${ms}枚がそろうと対戦に使えます` : "保存しました");
         return true;
       }
-      case "deckCancel": { const back = ed && !ed.isNew ? ed.id : null; this.editing = null; this.detail = null; back ? this.showView(back) : this.showList(); return true; }
+      case "deckCancel": { this.editing = null; this.detail = null; this.showList(); return true; }
       case "deckDel": ed.confirmDel = true; this.renderEdit(); return true;
       case "deckDelNo": ed.confirmDel = false; this.renderEdit(); return true;
       case "deckDelYes": {
@@ -943,7 +956,9 @@ document.addEventListener("change", e => {
   document.addEventListener("touchmove", e => { if (g && g.mode === "hold") e.preventDefault(); }, { passive: false });   // つかんでいる間はスクロールしない（iPhone）
 })();
 
-/* デッキ一覧：長押しで持ち上げて、指でずらして並び替える（離すと保存） */
+/* デッキ一覧の札（12-04 オーナー）
+   ・ふつう：長押し（0.45秒）でそのデッキを使う（使えないデッキは理由を出す）
+   ・並び替えモード（上の「並び替え」）：少し押さえて（0.18秒）持ち上げ、指でずらして並び替える（離すと保存）。すばやくなぞればスクロール */
 (() => {
   let t = null, drag = null, sx = 0, sy = 0;
   const clear = () => { if (t) { clearTimeout(t); t = null; } };
@@ -952,18 +967,33 @@ document.addEventListener("change", e => {
     drag.tx += x - drag.ox - r.left; drag.ty += y - drag.oy - r.top;
     el.style.transform = `translate(${drag.tx}px,${drag.ty}px) scale(1.04)`;
   };
+  const useDeck = el => {
+    const id = el.dataset.deck, d = Decks.find(id);
+    blockClick(); if (navigator.vibrate) navigator.vibrate(15);
+    if (!d || Decks.isLtd(d)) return;
+    const pr = Decks.problems(d);
+    if (pr.length) { toast(`「${d.name}」はまだ使えません：${pr[0]}`); return; }
+    if (Decks.selectedId() === id) { toast(`「${d.name}」を使っています`); return; }
+    Decks.select(id); Sound.play("cardIn"); toast(`「${d.name}」を使うデッキにしました`);
+    const sc = document.getElementById("overlay").scrollTop;
+    Decks.showList();
+    document.getElementById("overlay").scrollTop = sc;
+    const n = document.querySelector(`#dbgrid .dbt[data-deck="${CSS.escape(id)}"]`); if (n) n.classList.add("justused");
+  };
   document.addEventListener("pointerdown", e => {
     const el = e.target.closest("#dbgrid .dbt[data-deck]");
     if (!el || drag) return;
     sx = e.clientX; sy = e.clientY; clear();
+    const sorting = !!Decks.sortMode;
     t = setTimeout(() => {
       t = null;
+      if (!sorting) { useDeck(el); return; }
       const r = el.getBoundingClientRect();
       drag = { el, ox: sx - r.left, oy: sy - r.top, tx: 0, ty: 0, x: sx, y: sy, moved: false };
       el.classList.add("lift"); document.getElementById("dbgrid").classList.add("sorting");
       if (navigator.vibrate) navigator.vibrate(15);
       blockClick();
-    }, 450);
+    }, sorting ? 180 : 450);
   });
   document.addEventListener("pointermove", e => {
     if (t && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) clear();
@@ -984,7 +1014,7 @@ document.addEventListener("change", e => {
     place(e.clientX, e.clientY);
     // 画面の上下の端に近づいたら、少しずつスクロールする
     const o = document.getElementById("overlay");
-    if (e.clientY < 90) o.scrollTop -= 12; else if (e.clientY > innerHeight - 70) o.scrollTop += 12;
+    if (e.clientY < 150) o.scrollTop -= 12; else if (e.clientY > innerHeight - 170) o.scrollTop += 12;
   });
   const end = () => {
     clear(); if (!drag) return;
@@ -1001,3 +1031,151 @@ document.addEventListener("change", e => {
   document.addEventListener("contextmenu", e => { if (e.target.closest("#dbgrid .dbt")) e.preventDefault(); });
 })();
 window.addEventListener("resize", () => { if (typeof Decks !== "undefined" && Decks.showFilters) Decks.fitPop(); });
+
+/* =========================================================
+   小さなウィンドウ（12-04 オーナー）
+   ・DeckPick：使うデッキを選ぶ窓。代表カードの絵とデッキ名を小さく並べ、押すと選んで自動で閉じる。
+     1人で遊ぶなどの左下のデッキボタン・ホームの左上・対戦の結果の「デッキ変更」から開く
+   ・DeckMenu：デッキ編成の一覧でデッキをタップしたときの窓（使う・編集・中身を見る・複製・コードをコピー）
+   ・DeckPeek：デッキの中身を見る窓（カードを押すと効果）
+   どれも body に直接置く（下の画面はそのまま）。デッキのデータは読むだけで、書くのは「使うデッキ」の印（Decks.select）だけ。
+   複製・編集は今までどおり編集画面へ進み、保存するまで一覧は変わらない
+   ========================================================= */
+const DkWin = {
+  /* 窓を開く（id の層を作る）。中身は html、閉じるときは close(id) */
+  open(id, html, cls = "") {
+    let el = document.getElementById(id);
+    const first = !el;
+    if (!el) { el = document.createElement("div"); el.id = id; document.body.appendChild(el); }
+    el.className = `dkwin ${cls} ${first ? "" : "show"}`;
+    el.innerHTML = `<div class="dkw-back" data-dkw="close" data-for="${id}"></div>${html}`;
+    if (first) { void el.offsetWidth; requestAnimationFrame(() => el.classList.add("show")); }
+    return el;
+  },
+  close(id, after) {
+    const el = document.getElementById(id); if (!el) { if (after) after(); return; }
+    el.classList.remove("show"); el.classList.add("hide");
+    setTimeout(() => { el.remove(); if (after) after(); }, (typeof Motion !== "undefined" && Motion.reduced) ? 0 : 170);
+  },
+  isOpen(id) { return !!document.getElementById(id); }
+};
+/* デッキの状態を短く（窓の札に出す） */
+function deckShortWhy(d, why) {
+  if (!why) return "";
+  const n = deckCount(d), size = CONFIG.DECK_SIZE, ms = Decks.missing(d);
+  return n < size ? `未完成 ${n}/${size}` : ms ? `未所持 ${ms}枚` : "使えません";
+}
+const DeckPick = {
+  opts: null,
+  /* opts：title（見出し）・why(d)（使えない理由。空なら使える）・onPick(d)（選んだとき。なければ Decks.select）・after(d)（閉じたあと）・ret（「デッキ編成へ」から戻る画面）・noEdit（「デッキ編成へ」を出さない。対戦の結果から開いたとき） */
+  open(opts = {}) { this.opts = opts; this.render(); Sound.play("click"); },
+  why(d) { return this.opts && this.opts.why ? this.opts.why(d) || "" : (Decks.problems(d)[0] || ""); },
+  render() {
+    const cur = Decks.selectedId(), L = Decks.mine().filter(d => !Decks.isLtd(d));
+    const tile = d => {
+      const why = this.why(d), on = d.id === cur, k = Decks.keyCard(d);
+      return `<div class="dkp-t ${on ? "on" : ""} ${why ? "ng" : ""}" data-id="${esc(d.id)}">
+        <button type="button" class="dkp-pick" data-dkw="pick" data-id="${esc(d.id)}" aria-label="${esc(d.name)}${on ? "（使用中）" : why ? `（${esc(why)}）` : ""}">
+          <span class="dkp-art" ${k && k.art ? `style="background-image:url('${esc(k.art)}')"` : ""}></span>
+          ${on ? `<span class="dkp-on">使用中</span>` : why ? `<span class="dkp-ng">${esc(deckShortWhy(d, why))}</span>` : ""}
+          <b class="dkp-name">${esc(d.name)}</b>
+        </button>
+        <button type="button" class="dkp-peek" data-dkw="peek" data-id="${esc(d.id)}" aria-label="${esc(d.name)}の中身を見る">中身</button>
+      </div>`;
+    };
+    const mine = L.filter(d => !d.free), samp = L.filter(d => d.free);
+    DkWin.open("dkpick", `<div class="dkw-in dkp" role="dialog" aria-label="${esc((this.opts && this.opts.title) || "使うデッキを選ぶ")}">
+      <div class="dkw-head"><b>${esc((this.opts && this.opts.title) || "使うデッキを選ぶ")}</b><button type="button" class="dkw-x" data-dkw="close" data-for="dkpick" aria-label="閉じる">×</button></div>
+      <div class="dkw-body">
+        ${mine.length ? `<div class="dkp-grid">${mine.map(tile).join("")}</div>` : `<p class="hint">デッキがありません。デッキ編成で作ってください。</p>`}
+        ${samp.length ? `<p class="dkp-sec">サンプル</p><div class="dkp-grid">${samp.map(tile).join("")}</div>` : ""}
+      </div>
+      ${this.opts && this.opts.noEdit ? "" : `<div class="dkw-foot"><button type="button" class="btn sm" data-dkw="toDecks">デッキ編成へ</button></div>`}
+    </div>`);
+  },
+  pick(id) {
+    const d = Decks.find(id); if (!d) return;
+    const why = this.why(d);
+    if (why) { toast(why); return; }
+    const o = this.opts || {};
+    if (o.onPick) o.onPick(d);   // 友達対戦：Online.setDeck が知らせる
+    else if (d.id !== Decks.selectedId()) { Decks.select(d.id); toast(`「${d.name}」を使います`); }
+    Sound.play("cardIn"); if (navigator.vibrate) navigator.vibrate(10);
+    const t = document.querySelector(`#dkpick .dkp-t[data-id="${CSS.escape(d.id)}"]`);
+    document.querySelectorAll("#dkpick .dkp-t.on").forEach(x => x.classList.remove("on"));
+    if (t) t.classList.add("on", "picked");
+    setTimeout(() => DkWin.close("dkpick", () => { DeckPeek.close(); if (o.after) o.after(d); }), 230);   // 選んだ札が光るのを見せてから閉じる
+  }
+};
+const DeckPeek = {
+  id: null,
+  open(id) {
+    const d = Decks.find(id) || PRESETS.find(x => x.id === id); if (!d) return;
+    this.id = id;
+    const n = deckCount(d), pr = Decks.problems(d);
+    DkWin.open("dkpeek", `<div class="dkw-in dkpk" role="dialog" aria-label="${esc(d.name)}の中身">
+      <div class="dkw-head"><b>${esc(d.name)}${d.free ? `<small class="ptag">サンプル</small>` : ""}</b><span class="dcount ${n === CONFIG.DECK_SIZE ? "ok" : "bad"}">${n}<small>/${CONFIG.DECK_SIZE}</small></span><button type="button" class="dkw-x" data-dkw="close" data-for="dkpeek" aria-label="閉じる">×</button></div>
+      <div class="dkw-body">
+        ${pr.length ? `<p class="dprob bad">${esc(Decks.probText(d, true))}</p>` : ""}
+        ${Decks.curveHTML(d.cards)}
+        <p class="hint">カードを押すと効果を見られます。</p>
+        ${Decks.stripsHTML(d.cards, "noop", d)}
+      </div>
+    </div>`, "peek");
+  },
+  close() { if (DkWin.isOpen("dkpeek")) DkWin.close("dkpeek"); this.id = null; }
+};
+const DeckMenu = {
+  id: null,
+  open(id) {
+    const d = Decks.find(id); if (!d) return;
+    this.id = id;
+    const isPreset = !Decks.mine().some(x => x.id === id), pr = Decks.problems(d), on = Decks.selectedId() === id, k = Decks.keyCard(d);
+    const st = deckShortWhy(d, pr[0]);
+    const b = (act, label, cls = "", dis = "") => `<button type="button" class="btn ${cls}" data-dkw="${act}" data-id="${esc(id)}" ${dis ? "disabled" : ""}>${label}</button>`;
+    DkWin.open("dkmenu", `<div class="dkw-in dkm" role="dialog" aria-label="${esc(d.name)}">
+      <div class="dkm-head"><span class="dkm-art" ${k && k.art ? `style="background-image:url('${esc(k.art)}')"` : ""}></span>
+        <span class="dkm-tt"><b>${esc(d.name)}</b><small>${on ? "使用中" : pr.length ? esc(st || pr[0]) : `${deckCount(d)}枚 ・ 対戦に使えます`}${d.free ? " ・ サンプル" : ""}</small></span>
+        <button type="button" class="dkw-x" data-dkw="close" data-for="dkmenu" aria-label="閉じる">×</button></div>
+      <div class="dkm-acts">
+        ${Decks.isLtd(d) ? "" : on ? `<span class="usingtag big">使用中</span>` : b("use", "このデッキを使う", "primary", pr.length)}
+        ${isPreset ? b("copy", "コピーして編集") : b("edit", "編集")}
+        ${b("peek", "中身を見る")}
+        ${isPreset ? "" : b("copy", "複製")}
+        ${b("code", "デッキコードをコピー")}
+        ${navigator.share ? b("share", "LINE などで送る") : ""}
+      </div>
+      ${pr.length && !on ? `<p class="hint dkm-why">${esc(Decks.probText(d, true))}</p>` : ""}
+    </div>`, "menu");
+  },
+  close(after) { this.id = null; DkWin.close("dkmenu", after); }
+};
+/* 窓の中のボタン（data-act ではなく data-dkw で受ける。下の画面のボタンには届かない） */
+document.addEventListener("click", e => {
+  const pk = e.target.closest && e.target.closest("#dkpeek .dstrip[data-id]");
+  if (pk) { e.stopPropagation(); e.preventDefault(); if (cardRef(pk.dataset.id)) TokenPop.show(pk.dataset.id); return; }
+  const b = e.target.closest && e.target.closest("[data-dkw]"); if (!b) return;
+  e.stopPropagation(); e.preventDefault();
+  if (Date.now() < suppressClickUntil) return;
+  const a = b.dataset.dkw, id = b.dataset.id;
+  switch (a) {
+    case "close": {
+      const f = b.dataset.for || "";
+      if (f === "dkpeek") DeckPeek.close(); else if (f === "dkmenu") DeckMenu.close(); else DkWin.close(f || "dkpick");
+      Sound.play("click"); return;
+    }
+    case "pick": DeckPick.pick(id); return;
+    case "peek": Sound.play("click"); DeckPeek.open(id); return;
+    case "toDecks": { const r = DeckPick.opts && DeckPick.opts.ret; DkWin.close("dkpick", () => { Decks.ret = r || null; Decks.showList(); }); return; }
+    // デッキ編成のメニュー
+    case "use": {
+      const d = Decks.find(id); if (!d || Decks.problems(d).length) return;
+      Decks.select(id); Sound.play("cardIn"); toast(`「${d.name}」を使うデッキにしました`);
+      DeckMenu.close(() => Decks.showList()); return;
+    }
+    case "edit": DeckMenu.close(() => handleAct("deckEdit", { dataset: { id } })); return;
+    case "copy": DeckMenu.close(() => handleAct("deckCopy", { dataset: { id } })); return;
+    case "code": { const d = Decks.find(id); if (!d) return; copyText(deckToCode(d)).then(ok => toast(ok ? "デッキコードをコピーしました" : "コピーできませんでした")); return; }
+    case "share": { const d = Decks.find(id); if (!d || !navigator.share) return; navigator.share({ text: `境界の召喚士のデッキ「${d.name}」\n${deckToCode(d)}` }).catch(() => {}); return; }
+  }
+}, true);

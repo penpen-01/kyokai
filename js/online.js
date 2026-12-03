@@ -133,7 +133,7 @@ const Online = {
   /* ---------- 操作 ---------- */
   handleAct(act, el) {
     switch (act) {
-      case "onlDeck": this.showDeckPick(); break;
+      case "onlDeck": DeckPick.open({ title: "次の対戦のデッキ", noEdit: true, why: d => this.deckOK(d), onPick: d => this.setDeck(d.id) }); break;   // 12-04：小さな窓で選ぶ（選ぶと結果の画面に戻る）
       case "onlDeckSet": this.setDeck(el && el.dataset.id); break;
       case "onlDeckBack": if (S && S.over) showResult(myResult()); else $("#overlay").hidden = true; break;
       case "onlCreateOpen": this.showCreate(); break;

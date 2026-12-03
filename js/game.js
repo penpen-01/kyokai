@@ -3335,11 +3335,15 @@ const GNav = {
     fab.hidden = !f; o.classList.toggle("gfab-on", f);
     if (f) this.place(fab);
     if (f) {
-      const d = Decks.selected(), k = d ? Decks.keyCard(d) : null;
       fab.dataset.ret = ((/(?:^|\s)nv-ret-(\w+)/.exec(head)) || [])[1] || "";
-      fab.innerHTML = `<span class="gfab-art" ${k && k.art ? `style="background-image:url('${esc(k.art)}')"` : ""}></span><span class="gfab-txt"><small>デッキ</small><b>${esc(d ? d.name : "未選択")}</b></span>`;
-      fab.setAttribute("aria-label", `使うデッキ：${d ? d.name : "未選択"}（変更する）`);
+      this.refreshFab();
     }
+  },
+  refreshFab() {
+    const fab = document.getElementById("gfab"); if (!fab) return;
+    const d = Decks.selected(), k = d ? Decks.keyCard(d) : null;
+    fab.innerHTML = `<span class="gfab-art" ${k && k.art ? `style="background-image:url('${esc(k.art)}')"` : ""}></span><span class="gfab-txt"><small>デッキ</small><b>${esc(d ? d.name : "未選択")}</b></span>`;
+    fab.setAttribute("aria-label", `使うデッキ：${d ? d.name : "未選択"}（変更する）`);
   }
 };
 function goBack() {
@@ -3369,6 +3373,12 @@ const HOME_ICON = {
 };
 
 /* ホーム：上の段（所持・アイコン・設定）→ 背景の絵を見せる空き → 対戦の2つのボタン → 下のメニュー（片手で届くように下へ寄せる） */
+/* ホームの左上（魔石の下）：今使っているデッキ。押すとデッキを選ぶ小さな窓（12-04 オーナー。ほかの物を置くまで） */
+function homeDeckHTML() {
+  const d = Decks.selected(), k = d ? Decks.keyCard(d) : null;
+  return `<button type="button" class="hdeck" data-act="homeDeck" aria-label="使うデッキ：${esc(d ? d.name : "未選択")}（変更する）">
+    <span class="hdeck-art" ${k && k.art ? `style="background-image:url('${esc(k.art)}')"` : ""}></span><span class="hdeck-txt"><small>デッキ</small><b>${esc(d ? d.name : "未選択")}</b></span></button>`;
+}
 function showStart() {
   if (!BattleSave.asked && BattleSave.has()) { BattleSave.asked = true; if (BattleSave.ask()) return; }   // 落ちた対戦の続き
   if (typeof Skins !== "undefined") try { Skins.apply(); } catch (e) { console.error(e); }
@@ -3384,7 +3394,7 @@ function showStart() {
   openOverlay(`<div class="homebg" aria-hidden="true"></div>
   <div class="panel home">
     <div class="homebar">
-      <div class="hb-left">${goldOK ? `${goldTag(Account.gold)}${stoneTag(Account.stones)}` : ""}${adminOn() ? `<button type="button" class="admin-badge" data-ops="open" title="運営用アカウント：押すと、G・魔石などを好きに変えられる">運営</button>` : ""}</div>
+      <div class="hb-left">${goldOK ? `${goldTag(Account.gold)}${stoneTag(Account.stones)}` : ""}${homeDeckHTML()}${adminOn() ? `<button type="button" class="admin-badge" data-ops="open" title="運営用アカウント：押すと、G・魔石などを好きに変えられる">運営</button>` : ""}</div>
       <div class="hb-me">
         ${goldOK ? `<button type="button" class="homeicon" data-act="profile" data-from="start" aria-label="プロフィール（名前・称号・アイコン・スタンプ）">
           ${typeof Skins !== "undefined" && Skins.frameArt() ? `<img class="frame-skin" src="${esc(Skins.frameArt())}" alt="" aria-hidden="true">` : `<span class="halo" aria-hidden="true"></span>`}<span class="hface">${icon ? iconImgHTML(icon) : DEFAULT_AVATAR_HTML}</span></button>` : ""}
@@ -3756,7 +3766,7 @@ function showResult(res) {
     ${r.gate ? `<div class="gate-open"><b>「${esc(r.gate.name)}」が開放されました！</b><small>ショップに並びました。このパックのカードもカード一覧に出ます</small></div>` : ""}
     ${r.bossSign ? `<p class="boss-sign">${BOSSES[r.bossSign].sign}</p>` : ""}
     ${notes.map(t => `<p class="streak lost">${t}</p>`).join("")}
-    <div class="res-acts">${again}<div class="res-subs">${sub}</div></div>
+    <div class="res-acts">${cpuDeck ? `<p class="res-deck" id="res-cpudeck">次のデッキ：<b>${esc((Decks.selected() || {}).name || "—")}</b></p>` : ""}${again}<div class="res-subs">${sub}</div></div>
   </div>`, "result");
   // G を 0 から数え上げる
   const el = document.querySelector(".res-g");
@@ -4086,18 +4096,6 @@ function bossRewardHTML(b) {
       : `<p>ボス限定レジェンドはすべて3枚そろっているので、代わりに魔石 ${b.stones} 個</p>`}
   </div>`;
 }
-/* CPU 戦の結果から、次のデッキを選ぶ（12-04 オーナー。友達対戦の「デッキ変更」と同じ形） */
-function showCpuDeckPick() {
-  const list = Decks.mine().filter(d => !Decks.isLtd(d)), cur = Decks.selected();
-  openOverlay(`<div class="panel">
-    <h2 class="title sm">次の対戦のデッキ</h2>
-    <p class="lead small">いま使うデッキ：<b>${esc((cur && cur.name) || "—")}</b>。選ぶと結果の画面に戻り、「同じ強さでもう一度」から使います。</p>
-    <ul class="dlist">${list.map(d => { const pr = Decks.problems(d), on = cur && cur.id === d.id;
-      return `<li class="drow"><span class="drow-main"><b>${esc(d.name)}</b><span class="hint">${pr.length ? esc(pr[0]) : `${deckCount(d)}枚${d.free ? " ・ サンプル（Gはもらえません）" : ""}`}</span></span>
-        <div class="drow-acts"><button type="button" class="btn sm ${pr.length || on ? "" : "primary"}" data-act="cpuDeckSet" data-id="${esc(d.id)}" ${pr.length || on ? "disabled" : ""}>${on ? "使用中" : "これにする"}</button></div></li>`; }).join("") || `<li class="drow"><span class="hint">使えるデッキがありません。</span></li>`}</ul>
-    <button type="button" class="btn" data-act="cpuDeckBack">戻る</button>
-  </div>`, "result", true);
-}
 function battleReselect() {
   const k = S && S.battle ? S.battle.kind : "cpu";
   overlayFrom = "start";
@@ -4304,9 +4302,9 @@ function handleAct(act, el) {
     case "cpuLevel": startCpuGame(el && el.dataset.v); break;
     case "cpuAgain": battleAgain(); break;
     case "cpuReselect": battleReselect(); break;
-    case "cpuDeck": showCpuDeckPick(); break;
-    case "cpuDeckSet": { const d = Decks.find(el.dataset.id); if (!d || Decks.problems(d).length) { showCpuDeckPick(); break; } Decks.select(d.id); toast(`次の対戦は「${d.name}」で戦います`); if (S && S.over) showResult(myResult()); break; }
-    case "cpuDeckBack": if (S && S.over) showResult(myResult()); else $("#overlay").hidden = true; break;
+    case "cpuDeck": DeckPick.open({ title: "次の対戦のデッキ", noEdit: true,
+      why: d => Decks.problems(d)[0] || (d.free && Decks.sampleOK() && !CONFIG.SAMPLE_CPU ? "サンプルデッキは CPU戦では使えません（練習対戦と友達との対戦だけ）" : ""),
+      after: d => { const b = document.querySelector("#res-cpudeck b"); if (b) b.textContent = d.name; } }); break;
     case "solo": showSolo(); return;
     case "help": {
       const o = $("#overlay"); if (!o || !el) return;
@@ -4316,7 +4314,12 @@ function handleAct(act, el) {
     }
     case "helpClose": { const m = document.querySelector(".helpbox"); if (m) m.remove(); return; }
     case "goHome": if (typeof Decks !== "undefined") Decks.ret = null; showStart(); return;
-    case "fabDeck": Decks.ret = el && el.dataset.ret || null; Decks.showList(); return;
+    case "fabDeck": {   // 12-04 オーナー：デッキ編成へ飛ばずに、その場の小さな窓でデッキを選ぶ
+      const ret = (el && el.dataset.ret) || "";
+      DeckPick.open({ ret, after: () => { GNav.refreshFab(); if (["cpu", "practice", "solo"].includes(ret) && !$("#overlay").hidden) handleAct(ret); } });
+      return;
+    }
+    case "homeDeck": DeckPick.open({ after: () => { const el2 = document.querySelector(".hdeck"); if (el2) el2.outerHTML = homeDeckHTML(); } }); return;
     case "worldMode": showWorldSelect(); return;
     case "gate": showGate(); return;
     case "gatePack": GATE.pack = el.dataset.id; showGatePack(); return;
