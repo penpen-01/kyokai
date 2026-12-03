@@ -740,10 +740,18 @@ function targetables(pi, role, d) {
   return isEnemyRole(role) ? f.filter(canTarget) : f;
 }
 /* その役割で選べるもの（uid の並び。「相手（キャラかプレイヤー）」は "face" も選べる） */
-function targetOpts(pi, role, d) {
+function targetOpts(pi, role, d, gear) {
   if (role === "push" || role === "pushFx") { const u = S.players[pi].field.filter(x => x.hp > 0).map(x => x.uid); return role === "pushFx" ? [...u, "skip"] : u; }
   const u = targetables(pi, role, d).map(x => x.uid);
-  return role === "enemyF" ? [...u, "face"] : u;
+  return role === "enemyF" && faceOK(d, gear) ? [...u, "face"] : u;
+}
+/* 「相手のキャラか相手プレイヤー」の対象で、相手プレイヤー（顔）を選べるか。gear：歯車を使う true／使わない false／まだ決めていない undefined。
+   歯車を使ったときだけ相手プレイヤーにも当たるカード（歯車式カタパルト）は、歯車を使わないなら顔を選べない。
+   前は選べてしまい、カードを使っただけで何も起きなかった（12-04） */
+function faceOK(d, gear) {
+  const L = ((d && d.effects) || []).filter(e => e.to === "enemyF");
+  if (!L.length) return true;
+  return L.some(e => (e.cond !== "gearPaid" || gear !== false) && (e.cond !== "gearNone" || gear !== true));
 }
 /* 役割ごとに、そのキャラ（またはプレイヤー）を選べるか */
 function roleAllows(pi, role, owner, u, d) {
@@ -889,14 +897,15 @@ function playCard(pi, idx, targetsIn, useGear) {
   const dud = jellyDud(pi, d);
   const targets = normTargets(pi, d, targetsIn);
   const roles = neededRoles(pi, d);
+  const spend = d.gear === "all" ? gearsOf(p) : useGear && gearChoice(pi, idx) ? d.gear : 0;
+  const gearKnown = typeof d.gear === "number" || d.gear === "all" ? spend > 0 : undefined;
   for (const r of roles) {
-    if (!targetOpts(pi, r, d).includes(targets[r])) return false;
+    if (!targetOpts(pi, r, d, gearKnown).includes(targets[r])) return false;
   }
   if (targets.enemy2 != null && targets.enemy2 === targets.enemy) return false;   // 2体目は1体目とちがうキャラ
   if (targets.push != null && targets.push === targets.pushFx) return false;   // 押し出すのは別々のキャラ
   const cost = effCost(pi, d, idx);
   const grow = handGrowAt(p, idx);
-  const spend = d.gear === "all" ? gearsOf(p) : useGear && gearChoice(pi, idx) ? d.gear : 0;
   handTake(p, idx);
   p.e -= cost;
   p.played = (p.played || 0) + 1;   // このターンに使ったカードの数（コンボの条件）
@@ -2203,14 +2212,17 @@ function legalActions(pi) {
     // 写し取る（イドラ）キャラは、対象に選べる相手キャラがいないときは出さない（12-01 オーナー：呪文耐性の時計しかいないのに出していた）
     if ((DEF[id].effects || []).some(e => e.kind === "unit" && e.act === "mimic" && whenOf(e) === "play") && !targetOpts(pi, "enemy", DEF[id]).length) return;
     const roles = neededRoles(pi, DEF[id]);
-    let combos = [{}];
-    roles.forEach(r => {
-      const opts = targetOpts(pi, r, DEF[id]);
-      combos = combos.flatMap(c => opts.map(o => ({ ...c, [r]: o })));
-    });
     const gearOpts = gearChoice(pi, idx) ? [true, false] : [false];
-    combos = combos.filter(c => c.enemy2 == null || c.enemy2 !== c.enemy);
-    combos.slice(0, 24).forEach(t => gearOpts.forEach(g => acts.push({ t: "play", idx, id, targets: t, ...(g ? { gear: true } : {}) })));
+    const gk = DEF[id].gear === "all" ? gearsOf(me) > 0 : null;
+    gearOpts.forEach(g => {   // 歯車を使うかどうかで、選べる対象が変わることがある（歯車式カタパルトの顔）
+      let combos = [{}];
+      roles.forEach(r => {
+        const opts = targetOpts(pi, r, DEF[id], typeof DEF[id].gear === "number" ? g : gk == null ? undefined : gk);
+        combos = combos.flatMap(c => opts.map(o => ({ ...c, [r]: o })));
+      });
+      combos = combos.filter(c => c.enemy2 == null || c.enemy2 !== c.enemy);
+      combos.slice(0, 24).forEach(t => acts.push({ t: "play", idx, id, targets: t, ...(g ? { gear: true } : {}) }));
+    });
   });
   me.field.forEach(u => {
     if (!u.ready) return;
@@ -2367,7 +2379,7 @@ function nameMarquee(name) {
 const MENU_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>';
 function pbarHTML(pi) {
   const p = S.players[pi];
-  const tgt = (ui.mode === "attack" && pi === OP && canAttackPlayer(ME, selectedUnit())) || (ui.mode === "target" && pi === OP && curRole() === "enemyF");
+  const tgt = (ui.mode === "attack" && pi === OP && canAttackPlayer(ME, selectedUnit())) || (ui.mode === "target" && pi === OP && curRole() === "enemyF" && faceOK(DEF[S.players[ME].hand[ui.sel.idx]], ui.gear));
   let pips = "";
   for (let i = 0; i < CONFIG.ENERGY_MAX; i++) {
     // 最大値までの分（紫）と、過充電・境界の欠片などで一時的に増えた分（水色）を分けて見せる（2026-11-27 オーナー）
@@ -2424,8 +2436,18 @@ function isTargetable(pi, u) {
   return !!r && roleAllows(ME, r, pi, u, DEF[S.players[ME].hand[ui.sel.idx]]);
 }
 /* 手札のカードを使う操作を始める（対象が要るなら選択モードへ） */
+/* ドラッグで対象に落としたあと、歯車を使うか選んでもらう（詳細の「歯車を使って出す／使わずに出す」。落とした対象はそのまま。12-04） */
+function askGear(idx, targets) {
+  ui = { sel: { kind: "hand", idx }, mode: null, preT: targets }; render();
+  toast("歯車を使うかどうか選んでください");
+}
 function beginPlay(idx, gear) {
   const d = DEF[S.players[ME].hand[idx]];
+  const preT = ui && ui.preT && ui.sel && ui.sel.idx === idx ? ui.preT : null;
+  if (preT && gear != null) {
+    if (preT.enemyF === "face" && !faceOK(d, !!gear)) { ui = { sel: null, mode: null }; render(); toast("歯車を使わないと、相手プレイヤーには当たりません"); return; }
+    ui = { sel: null, mode: null }; doPlay(idx, preT, !!gear); return;
+  }
   if (typeof Tut !== "undefined" && !Tut.allow("begin", { id: S.players[ME].hand[idx] })) return;
   // 歯車を使うか選べるカードは、先に選んでもらう（詳細の「歯車を使って出す／使わずに出す」）
   if (gear == null && gearChoice(ME, idx)) { ui = { sel: { kind: "hand", idx }, mode: null }; render(); toast("歯車を使うかどうか選んでください"); return; }
@@ -2823,7 +2845,7 @@ function renderSheet() {
       if (!d) { ui = { sel: null, mode: null }; el.hidden = true; return; }
       const r = curRole();
       msg = r === "sacrifice" ? `${esc(d.name)}：代償として破壊する自分のキャラをタップしてください`
-        : r === "enemyF" ? `${esc(d.name)}の対象にする相手キャラか、上の相手の顔をタップしてください`
+        : r === "enemyF" ? (faceOK(d, ui.gear) ? `${esc(d.name)}の対象にする相手キャラか、上の相手の顔をタップしてください` : `${esc(d.name)}の対象にする相手キャラをタップしてください`)
         : r === "any" ? `${esc(d.name)}の対象にするキャラ（自分か相手）をタップしてください`
         : r === "enemy2" ? `${esc(d.name)}：2体目の相手キャラをタップしてください`
         : `${esc(d.name)}の対象にする${r === "enemy" ? "相手" : "自分"}のキャラをタップしてください`;
@@ -2996,7 +3018,10 @@ function handDropSide(d) {
   // 対象が1つだけの魔法は、対象のキャラに直接落とす。それ以外は自分の場に落として、必要なら対象を選ぶ
   if (d.type === "spell" && roles.length === 1 && ["enemy", "own"].includes(roles[0])) return { units: roleSide(ME, roles[0]), role: roles[0] };
   // 相手のキャラか相手プレイヤーに当てる魔法（直接ダメージなど）：相手のキャラにも、相手の顔にも直接落とせる（12-04 オーナー）
-  if (d.type === "spell" && roles.length === 1 && roles[0] === "enemyF") return { units: OP, role: "enemyF", face: true };
+  if (d.type === "spell" && roles.length === 1 && roles[0] === "enemyF") {
+    const idx = drag && drag.kind === "hand" ? drag.idx : -1, canGear = idx >= 0 && gearChoice(ME, idx);
+    return { units: OP, role: "enemyF", face: faceOK(d, canGear || d.gear === "all" ? undefined : typeof d.gear === "number" ? false : undefined) };
+  }
   return { field: true };
 }
 
@@ -3088,7 +3113,15 @@ function dropAction(x, y) {
     const z = handDropSide(d);
     if (z.face && plEl && +plEl.dataset.player === OP && !unitEl) {   // 相手の顔に落とした → 相手プレイヤーを対象に使う
       if (!chk.ok) return () => toast(chk.reason);
-      return () => gearChoice(ME, idx) || pushRoles(ME, d).length ? beginPlay(idx) : doPlay(idx, { enemyF: "face" });
+      const t = { enemyF: "face" };
+      if (pushRoles(ME, d).length) return () => beginPlay(idx);
+      if (gearChoice(ME, idx)) {
+        // 顔に当たるのが歯車を使ったときだけなら、聞かずに歯車を使う。どちらでも当たるなら、使うか選んでもらう
+        if (!faceOK(d, false)) return () => doPlay(idx, t, true);
+        if (faceOK(d, true)) return () => askGear(idx, t);
+        return () => doPlay(idx, t, false);
+      }
+      return () => doPlay(idx, t);
     }
     if (z.units != null) {
       if (!unitEl || +unitEl.dataset.owner !== z.units) return null;
@@ -3096,7 +3129,9 @@ function dropAction(x, y) {
       const uid = +unitEl.dataset.uid, tu = S.players[z.units].field.find(x => x.uid === uid);
       if (isEnemyRole(z.role) && tu && !canTarget(tu)) return () => toast(hidden(tu) ? "隠密のキャラは対象に選べません" : "呪文耐性のキャラは対象に選べません");
       if (tu && !roleOK(tu, d, z.role)) return () => toast(roleNg(d, z.role));
-      return () => gearChoice(ME, idx) || pushRoles(ME, d).length ? beginPlay(idx) : doPlay(idx, { [z.role]: uid });   // 押し出しが要るときは選ぶ画面へ
+      if (pushRoles(ME, d).length) return () => beginPlay(idx);   // 押し出しが要るときは選ぶ画面へ
+      if (gearChoice(ME, idx)) return () => askGear(idx, { [z.role]: uid });   // 歯車を使うか選んでもらう（落としたキャラはそのまま対象）
+      return () => doPlay(idx, { [z.role]: uid });
     }
     if (!fieldEl || +fieldEl.dataset.zone !== ME) return null;
     if (!chk.ok) return () => toast(chk.reason);
@@ -3700,11 +3735,14 @@ function showResult(res) {
     : B && B.kind === "ghost" ? `<button type="button" class="btn primary res-main" data-act="cpuAgain">分身戦へ戻る</button>`
     : B && B.kind === "boss" && B.ticket ? `<button type="button" class="btn primary res-main" data-act="cpuAgain">情報屋へ（挑戦状 残り${(Account.data && Account.data.btk && Account.data.btk[B.boss]) || 0}枚）</button>`
     : `<button type="button" class="btn primary res-main" data-act="cpuAgain">同じ強さでもう一度</button>`;
+  // CPU 戦は、結果からデッキを変えられる（変えたら結果に戻り「同じ強さでもう一度」でそのデッキを使う。12-04 オーナー）
+  const cpuDeck = !online && (!B || B.kind === "cpu" || (B.kind === "boss" && !B.ticket && !B.test)) && !(S && S.practice);
   const sub = [
+    cpuDeck ? `<button type="button" class="res-sub" data-act="cpuDeck">${RES_IC.deck}<span>デッキ変更</span></button>` : "",
     !online && !(B && B.kind === "gate" && r.gate) && !(B && ["tutorial", "sen", "tower", "ghost"].includes(B.kind)) ? `<button type="button" class="res-sub" data-act="cpuReselect">${RES_IC.again}<span>${B && ["world", "gate"].includes(B.kind) ? "選び直す" : "強さを選ぶ"}</span></button>` : "",
     online && !Online.oppLeft && !Online.closed && !(Online.room && Online.room.rule === "sen") ? `<button type="button" class="res-sub" data-act="onlDeck">${RES_IC.deck}<span>デッキ変更</span></button>` : "",
-    `<button type="button" class="res-sub" data-act="log">${RES_IC.log}<span>ログ</span></button>`,
-    `<button type="button" class="res-sub" data-act="closeOverlay">${RES_IC.board}<span>盤面</span></button>`,
+    // ログは盤面にまとめた（盤面の左上のメニューから見られる。12-04 オーナー）
+    `<button type="button" class="res-sub" data-act="closeOverlay">${RES_IC.board}<span>盤面・ログ</span></button>`,
     `<button type="button" class="res-sub" data-act="toTitle">${RES_IC.home}<span>${online ? "部屋を出る" : "タイトル"}</span></button>`
   ].join("");
   openOverlay(`<div class="panel res-panel res-${res}">
@@ -4048,6 +4086,18 @@ function bossRewardHTML(b) {
       : `<p>ボス限定レジェンドはすべて3枚そろっているので、代わりに魔石 ${b.stones} 個</p>`}
   </div>`;
 }
+/* CPU 戦の結果から、次のデッキを選ぶ（12-04 オーナー。友達対戦の「デッキ変更」と同じ形） */
+function showCpuDeckPick() {
+  const list = Decks.mine().filter(d => !Decks.isLtd(d)), cur = Decks.selected();
+  openOverlay(`<div class="panel">
+    <h2 class="title sm">次の対戦のデッキ</h2>
+    <p class="lead small">いま使うデッキ：<b>${esc((cur && cur.name) || "—")}</b>。選ぶと結果の画面に戻り、「同じ強さでもう一度」から使います。</p>
+    <ul class="dlist">${list.map(d => { const pr = Decks.problems(d), on = cur && cur.id === d.id;
+      return `<li class="drow"><span class="drow-main"><b>${esc(d.name)}</b><span class="hint">${pr.length ? esc(pr[0]) : `${deckCount(d)}枚${d.free ? " ・ サンプル（Gはもらえません）" : ""}`}</span></span>
+        <div class="drow-acts"><button type="button" class="btn sm ${pr.length || on ? "" : "primary"}" data-act="cpuDeckSet" data-id="${esc(d.id)}" ${pr.length || on ? "disabled" : ""}>${on ? "使用中" : "これにする"}</button></div></li>`; }).join("") || `<li class="drow"><span class="hint">使えるデッキがありません。</span></li>`}</ul>
+    <button type="button" class="btn" data-act="cpuDeckBack">戻る</button>
+  </div>`, "result", true);
+}
 function battleReselect() {
   const k = S && S.battle ? S.battle.kind : "cpu";
   overlayFrom = "start";
@@ -4254,6 +4304,9 @@ function handleAct(act, el) {
     case "cpuLevel": startCpuGame(el && el.dataset.v); break;
     case "cpuAgain": battleAgain(); break;
     case "cpuReselect": battleReselect(); break;
+    case "cpuDeck": showCpuDeckPick(); break;
+    case "cpuDeckSet": { const d = Decks.find(el.dataset.id); if (!d || Decks.problems(d).length) { showCpuDeckPick(); break; } Decks.select(d.id); toast(`次の対戦は「${d.name}」で戦います`); if (S && S.over) showResult(myResult()); break; }
+    case "cpuDeckBack": if (S && S.over) showResult(myResult()); else $("#overlay").hidden = true; break;
     case "solo": showSolo(); return;
     case "help": {
       const o = $("#overlay"); if (!o || !el) return;
@@ -4440,7 +4493,7 @@ document.addEventListener("click", e => {
   }
 
   const pl = e.target.closest("[data-player]");
-  if (pl && myTurn && ui.mode === "target" && curRole() === "enemyF" && +pl.dataset.player === OP) { pickTarget("face"); return; }
+  if (pl && myTurn && ui.mode === "target" && curRole() === "enemyF" && +pl.dataset.player === OP) { if (faceOK(DEF[S.players[ME].hand[ui.sel.idx]], ui.gear)) pickTarget("face"); else toast("歯車を使わないと、相手プレイヤーには当たりません"); return; }
   if (pl && myTurn && ui.mode === "attack" && +pl.dataset.player === OP && canAttackPlayer(ME, selectedUnit())) {
     const a = ui.sel.uid; ui = { sel: null, mode: null }; doAttack(a, "player");
   }
