@@ -4495,16 +4495,16 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 /* ボタンの板：タブと同じ Gemini の枠（紺・金）。アイコンと文字を横に並べて低く */
 .dl-act{all:unset;box-sizing:border-box;cursor:pointer;flex:1 1 0;min-width:0;height:36px;display:flex;align-items:center;justify-content:center;gap:4px;
   padding:0;border:solid transparent;border-width:7px 9px;border-image:url("../ui/tab-off.webp") 56 64 fill / 7px 9px stretch;
-  font-size:11.5px;font-weight:800;line-height:1;white-space:nowrap;color:#ead9ab}
+  font-size:11.5px;font-weight:800;line-height:1.35;white-space:nowrap;color:#ead9ab}
 .dl-act svg{width:17px;height:17px;flex:none;fill:none;stroke:#e3b64f;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.dl-act span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dl-act span{min-width:0;overflow:hidden;text-overflow:ellipsis;line-height:1.35;padding:1px 0}   /* iPhone の字は上下が少し大きい。行の高さを文字ぴったりにすると濁点などが隠れる */
 .dl-act.main{border-image-source:url("../ui/tab-on.webp");color:#1a1408}
 .dl-act.main svg{stroke:#2a1c06}
 .dl-act:active{transform:scale(.96)}
 .dl-act:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 /* 並び替え：見出しの行の右に小さく */
 .dl-sortbtn{all:unset;box-sizing:border-box;cursor:pointer;flex:none;height:28px;display:inline-flex;align-items:center;gap:3px;padding:0 9px 0 7px;border-radius:999px;
-  font-size:11px;font-weight:800;color:#ead9ab;background:linear-gradient(180deg,#232848,#151931);box-shadow:0 0 0 1px rgba(227,182,79,.6),0 2px 6px rgba(0,0,0,.45)}
+  font-size:11px;font-weight:800;line-height:1.35;color:#ead9ab;background:linear-gradient(180deg,#232848,#151931);box-shadow:0 0 0 1px rgba(227,182,79,.6),0 2px 6px rgba(0,0,0,.45)}
 .dl-sortbtn svg{width:15px;height:15px;fill:none;stroke:#e3b64f;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .dl-sortbtn:active{transform:scale(.95)}
 .dl-sortbtn:disabled{opacity:.4;cursor:default}
