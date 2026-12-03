@@ -260,17 +260,7 @@ select.txt{appearance:auto;-webkit-appearance:auto}
 .wd-badge{position:absolute;left:50%;transform:translateX(-50%);bottom:0;white-space:nowrap;z-index:2;font-size:11px;font-weight:800;padding:1px 6px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-variant-numeric:tabular-nums}
 .wd-badge.in{background:var(--gold);color:#1a1408;border-color:var(--gold)}
 
-/* ---- AIの道具 ---- */
 .dialog.wide{max-width:720px}
-.ai-box label.small{display:flex;flex-direction:column;gap:4px;color:var(--muted)}
-.ai-made{display:flex;flex-direction:column;gap:8px}
-.ai-card{all:unset;cursor:pointer;display:flex;gap:12px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
-.ai-card:hover{border-color:var(--gold)}
-.ai-card:focus-visible{outline:2px solid var(--fg)}
-.ai-card .card{width:64px;flex:none}
-.ai-card span{display:flex;flex-direction:column;gap:3px;min-width:0}
-.ai-card small{font-size:12px;color:var(--fg)}
-.ai-card small.hint{color:var(--muted)}
 .edtoast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);opacity:0;z-index:80;background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:99px;font-size:13px;font-weight:700;transition:.2s;pointer-events:none}
 .edtoast.show{opacity:1;transform:translate(-50%,0)}
 /* 弾のしるし（カード一覧） */
@@ -403,3 +393,40 @@ select.txt{appearance:auto;-webkit-appearance:auto}
   body.m-edit .wsbar{display:none}
 }
 .fgroup.fold-hide{display:none !important}
+
+/* ---- 12-04 作り直し②：カードの一覧の絞り込み・並び順・印・公開中との違い ---- */
+.cf-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cf-bar .btn.on{border-color:var(--gold);color:var(--gold)}
+.cf-sort{width:auto;max-width:100%;padding-block:6px}
+.cf-chips{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.cf-chips span{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
+.cf-chips .linkbtn{font-size:12px}
+.cf-panel{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--panel) 70%,transparent)}
+.cf-panel[hidden]{display:none}
+.cf-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cf-l{flex:none;width:42px;font-size:12px;color:var(--muted)}
+.cf-row .seg{flex:1;min-width:0;flex-wrap:wrap}
+.cf-row select{flex:1;min-width:0;width:auto}
+.cf-count{margin:0;font-size:12px;color:var(--muted)}
+.row-marks{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;align-self:center}
+.rm{font-style:normal;font-size:10px;line-height:1.5;padding:0 6px;border-radius:6px;border:1px solid currentColor;white-space:nowrap}
+.rm-new{color:#7fd4ff}
+.rm-dirty{color:var(--gold)}
+.rm-noart{color:var(--muted)}
+.rm-boss{color:var(--danger)}
+.rm-shop{color:#c9a0ff}
+.rm-para{color:#8fe0a8}
+.row-marks .row-lim{align-self:auto}
+.ws-diff{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid var(--gold);border-radius:10px;background:color-mix(in srgb,var(--gold) 8%,transparent);font-size:13px}
+.ws-diff.new{border-color:#7fd4ff;background:color-mix(in srgb,#7fd4ff 8%,transparent)}
+.ws-diff.new span{color:var(--muted)}
+.ws-diff ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.ws-diff li{display:flex;gap:10px;flex-wrap:wrap}
+.ws-diff li b{min-width:7em;color:var(--gold)}
+.ws-diff details p{margin:6px 0 0}
+/* 絞り込みの窓の中は、つながった帯ではなく、1つずつの丸いボタンにする（折り返しても見やすく） */
+.cf-panel .seg{border:0;border-radius:0;overflow:visible;display:flex;flex-wrap:wrap;gap:5px}
+.cf-panel .seg button{flex:none;padding:6px 11px;border:1px solid var(--line);border-radius:999px}
+.cf-panel .seg button+button{border-left:1px solid var(--line)}
+.cf-panel .seg button[aria-pressed="true"]{border-color:var(--gold);color:var(--fg);background:var(--panel2)}
+.ws-diff{margin-bottom:12px}

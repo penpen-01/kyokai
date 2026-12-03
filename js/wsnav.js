@@ -108,7 +108,8 @@ const WsNav = {
     $("#wsFindList").hidden = true;
     if (x.kind === "card") {
       showTab("cards");
-      if (typeof filter !== "undefined") { filter = "all"; setFilter = "all"; search = ""; const s = $("#cardSearch"); if (s) s.value = ""; $$("[data-filter]").forEach(b => b.setAttribute("aria-pressed", b.dataset.filter === "all")); $$("[data-setf]").forEach(b => b.setAttribute("aria-pressed", b.dataset.setf === "all")); renderSummary(); renderList(); }
+      search = ""; const s = $("#cardSearch"); if (s) s.value = "";
+      WsCards.act("cfClear");   // 絞り込みを解除して、そのカードが一覧に見えるようにする
       select(x.id);
       return;
     }

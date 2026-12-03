@@ -56,6 +56,7 @@ async function boot() {
   } else {
     DATA = normalizeData({ config: DEFAULT_CONFIG, cards: [] });
   }
+  WsCards.setPublished(published);
   curId = DATA.cards[0] ? DATA.cards[0].id : null;
   renderAll();
   if (typeof WsNav !== "undefined") WsNav.start();
@@ -84,6 +85,7 @@ function changed() {
 
 /* ---------- 描画 ---------- */
 function renderAll() {
+  WsCards.paint();
   renderStatus();
   renderSummary();
   renderList();
@@ -150,7 +152,8 @@ function listCards() {
     .filter(c => filter === "all" || (filter === "token" ? c.token : c.type === filter && !c.token))
     .filter(inSet)
     .filter(c => textHas(c.name, q) || textHas(cardText(c), q))
-    .slice().sort((a, b) => a.cost - b.cost || (a.type > b.type ? 1 : a.type < b.type ? -1 : 0) || a.name.localeCompare(b.name, "ja"));
+    .filter(c => WsCards.pass(c))   // 12-04：世界・コスト・レア・能力・効果・種族・印（wscards.js）
+    .slice().sort(WsCards.sorter());
 }
 function renderList() {
   const list = listCards();
@@ -161,8 +164,9 @@ function renderList() {
         <span class="row-name">${esc(c.name)}</span>
         <span class="row-meta"><span class="setb s${String(c.set || "1").split("-")[0]}">${setName(c.set)}</span> コスト${c.cost} ・ <span class="w">${WORLDS[c.world]}</span> ・ ${c.type === "char" ? `${c.atk}/${c.hp}` : "魔法"}${c.token ? " ・ トークン" : c.limit ? "" : " ・ 使用不可"}</span>
       </div>
-      ${c.limit !== 3 && !c.token ? `<span class="row-lim ${c.limit ? "" : "out"}">${c.limit ? `上限${c.limit}枚` : "使用不可"}</span>` : ""}
-    </li>`).join("") : `<li class="hint" style="padding:12px">カードがありません。「新しいカード」から作れます。</li>`;
+      <span class="row-marks">${WsCards.marks(c).map(([k, t]) => `<i class="rm rm-${k}">${t}</i>`).join("")}${c.limit !== 3 && !c.token ? `<span class="row-lim ${c.limit ? "" : "out"}">${c.limit ? `上限${c.limit}枚` : "使用不可"}</span>` : ""}</span>
+    </li>`).join("") : `<li class="hint" style="padding:12px">${DATA.cards.length ? "絞り込みに合うカードがありません。" : "カードがありません。「新しいカード」から作れます。"}</li>`;
+  const cnt = $("#cfCount"); if (cnt) cnt.textContent = list.length === DATA.cards.length ? `全${list.length}種` : `${DATA.cards.length}種のうち ${list.length}種`;
 }
 
 function stepper(name, value, label) {
@@ -194,6 +198,7 @@ function renderEditor() {
   const isChar = c.type === "char";
   el.innerHTML = `
     ${edNavHTML()}
+    ${WsCards.diffHTML(c)}
     <div class="ed">
       <div class="ed-preview" id="edPreview"></div>
       <div class="ed-form">
@@ -313,11 +318,6 @@ function renderEditor() {
                 <button type="button" class="btn sm primary" data-act="pickArt">${c.art ? "差し替える" : "画像を選ぶ"}</button>
                 ${c.art ? `<button type="button" class="btn sm" data-act="clearArt">外す</button>` : ""}
               </div>
-            </div>
-            <div class="field" style="flex-basis:100%">
-              <label for="f-artnote">絵の指定（Gemini への依頼文に入る）</label>
-              <textarea class="txt" id="f-artnote" data-text="artNote" rows="3" placeholder="例：銀髪の青年の騎士。青い鎧に白いマント、雪の城壁の上で剣を構える">${esc(AiTools.artNote(c))}</textarea>
-              <div class="acts"><button type="button" class="btn sm" data-act="aiArtOne">イラストの依頼文をコピー</button></div>
             </div>
             <div class="field">
               <label for="f-glyph">イラストがないときの文字</label>
@@ -659,7 +659,6 @@ document.addEventListener("click", e => {
 document.addEventListener("input", e => {
   const t = e.target;
   if (t.dataset.wd && WDecks.input(t)) return;
-  if (t.dataset.ai && AiTools.input(t)) return;
   if (t.dataset.text) {
     const c = curCard(); if (!c) return;
     c[t.dataset.text] = t.value;
@@ -669,7 +668,6 @@ document.addEventListener("input", e => {
 
 document.addEventListener("change", e => {
   const t = e.target;
-  if (t.dataset.ai && AiTools.input(t)) return;
   if (t.dataset.num) { setNum(t.dataset.num, t.value); return; }
   if (t.dataset.limitIn) { setCopies(t.dataset.limitIn, t.value); return; }
   if (t.dataset.shoponly != null && t.type === "checkbox") { const c = curCard(); c.shop = t.checked; if (!t.checked) delete c.shopPrice; changed(); renderEditor(); renderList(); return; }
@@ -748,7 +746,7 @@ function act(name, el) {
   if (Admin.act(name, el)) return;
   if (Notice.act(name, el)) return;
   if (WDecks.handleAct(name, el)) return;
-  if (typeof AiTools !== "undefined" && AiTools.act(name, el)) return;
+  if (WsCards.act(name, el)) return;
   if (Lab.act(name, el)) return;
   if (Publish.act(name, el)) return;
   const c = curCard();
@@ -761,7 +759,9 @@ function act(name, el) {
       const card = normalizeData({ cards: [{ id: newId(), name: "新しいカード", world: "fan", type: "char", cost: 2, atk: 2, hp: 2, glyph: "新", limit: 3, set: setFilter === "all" ? "1" : setFilter }] }).cards[0];   // 絞っている弾のカードとして作る
       DATA.cards.push(card);
       if (filter === "spell") { filter = "all"; $$("[data-filter]").forEach(b => b.setAttribute("aria-pressed", b.dataset.filter === "all")); }
-      changed(); select(card.id);
+      changed();
+      if (!listCards().some(x => x.id === card.id)) { search = ""; const cs = $("#cardSearch"); if (cs) cs.value = ""; WsCards.act("cfClear"); }   // 絞り込みで見えないときは解除する
+      select(card.id);
       setTimeout(() => { const n = $("#f-name"); if (n) { n.focus(); n.select(); } }, 50);
       break;
     }
@@ -821,7 +821,12 @@ function flushSave() {
 function exportJSON() {
   const out = { version: (DATA.version || 0) + 1, updated: today(), config: DATA.config, packs: DATA.packs || [], decks: DATA.decks || [], serials: DATA.serials || [], news: DATA.news || [], mail: DATA.mail || [], login: DATA.login || [], picks: DATA.picks || [], quests: DATA.quests || [], daily: DATA.daily || [], beginner: DATA.beginner || [],
     // 店員・情報屋・称号・スタンプ（書き出しに入れ忘れると、公開したときに消えてしまう）
-    keepers: DATA.keepers || [], info: DATA.info || [], titles: DATA.titles || [], stamps: DATA.stamps || [], skins: DATA.skins || [], sen: DATA.sen || { rewards: [], ban: [] }, arena: DATA.arena || undefined, cards: DATA.cards.map(c => {
+    keepers: DATA.keepers || [], info: DATA.info || [], titles: DATA.titles || [], stamps: DATA.stamps || [], skins: DATA.skins || [], sen: DATA.sen || { rewards: [], ban: [] }, arena: DATA.arena || undefined, cards: DATA.cards.map(exportCard) };
+  return out;
+}
+
+/* 公開するときのカードの形（公開中との違いを比べるときも、この形で比べる） */
+function exportCard(c) {
     const o = { id: c.id, name: c.name, world: c.world, type: c.type, cost: c.cost };
     if (c.type === "char") { o.atk = c.atk; o.hp = c.hp; }
     Object.assign(o, { glyph: c.glyph, limit: c.limit, rarity: c.rarity, keywords: c.type === "char" ? c.keywords : [], effects: c.effects });
@@ -841,8 +846,6 @@ function exportJSON() {
     if (c.note) o.note = c.note;
     if (c.art) o.art = c.art;
     return o;
-  }) };
-  return out;
 }
 
 function doExport() {
@@ -924,6 +927,7 @@ function confirmRevert() {
 async function revert() {
   try {
     DATA = normalizeData(await fetchPublished());
+    WsCards.setPublished(normalizeData(JSON.parse(JSON.stringify(DATA))));
     exportedSnap = snap();
     try { localStorage.removeItem(DRAFT_KEY); } catch {}
     curId = DATA.cards[0] ? DATA.cards[0].id : null;

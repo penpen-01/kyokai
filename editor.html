@@ -64,30 +64,10 @@
   <section id="tab-cards" class="cards-tab">
     <div class="listcol">
       <div class="summary" id="summary"></div>
-      <div class="listbar">
-        <div class="seg" id="filter">
-          <button type="button" data-filter="all" aria-pressed="true">すべて</button>
-          <button type="button" data-filter="char" aria-pressed="false">キャラ</button>
-          <button type="button" data-filter="spell" aria-pressed="false">魔法</button>
-          <button type="button" data-filter="token" aria-pressed="false">トークン</button>
-        </div>
-        <button type="button" class="btn primary sm" data-act="new">＋ 新しいカード</button>
-      </div>
-      <div class="listbar">
-        <div class="seg" id="setfilter" role="group" aria-label="弾で絞る">
-          <button type="button" data-setf="all" aria-pressed="true">全弾</button>
-          <button type="button" data-setf="1" aria-pressed="false">第1弾</button>
-          <button type="button" data-setf="2-1" aria-pressed="false">第2弾-1</button>
-          <button type="button" data-setf="2-2" aria-pressed="false">第2弾-2</button>
-          <button type="button" data-setf="2-3" aria-pressed="false">第2弾-3</button>
-          <button type="button" data-setf="3" aria-pressed="false">第3弾</button>
-        </div>
-      </div>
-      <div class="listbar">
-        <button type="button" class="btn sm" data-act="aiIdea">AIでカードの案</button>
-        <button type="button" class="btn sm" data-act="aiArtMissing">イラストのないカードの依頼文</button>
-      </div>
-      <div class="listbar"><input class="txt" type="search" id="cardSearch" placeholder="カード名や効果の言葉で検索（例：歯車、守護）" autocomplete="off" aria-label="カードを検索" style="flex:1"></div>
+      <div class="listbar"><input class="txt" type="search" id="cardSearch" placeholder="カード名や効果の言葉で検索（例：歯車、守護）" autocomplete="off" aria-label="カードを検索" style="flex:1;min-width:0"><button type="button" class="btn primary sm" data-act="new">＋ 新しいカード</button></div>
+      <div class="listbar cf-bar" id="cfBar"></div>
+      <div class="cf-panel" id="cfPanel" hidden></div>
+      <p class="cf-count" id="cfCount"></p>
       <ul class="list" id="list"></ul>
     </div>
     <div class="editcol" id="editor"></div>
@@ -113,11 +93,10 @@
 <script src="js/admin.js"></script>
 <script src="js/lab.js"></script>
 <script src="js/wdecks.js"></script>
-<script src="js/artnotes.js"></script>
-<script src="js/aitools.js"></script>
 <script src="js/notice.js"></script>
 <script src="js/publish.js"></script>
 <script src="js/editor.js"></script>
+<script src="js/wscards.js"></script>
 <script src="js/wsnav.js"></script>
 <button type="button" class="ws-up" id="wsUp" data-act="wsUp" hidden>↑ 上へ</button>
 </body>

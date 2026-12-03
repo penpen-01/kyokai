@@ -94,15 +94,25 @@ const Publish = {
     const strip = c => JSON.stringify({ ...c, art: c.art ? c.art.length : 0 });
     const changed = out.cards.filter(c => P[c.id] && strip(normalizeData({ cards: [c] }).cards[0]) !== strip(P[c.id]));
     if (added.length) lines.push(`新しいカード ${added.length}種：${added.slice(0, 8).map(c => c.name).join("、")}${added.length > 8 ? " ほか" : ""}`);
-    if (changed.length) lines.push(`変更したカード ${changed.length}種：${changed.slice(0, 8).map(c => c.name).join("、")}${changed.length > 8 ? " ほか" : ""}`);
+    // 12-04：変えた欄も出す（例：炎竜（攻撃力・効果））
+    const what = c => { try { return typeof WsCards !== "undefined" ? `（${WsCards.changedLabels(P[c.id], normalizeData({ cards: [c] }).cards[0]).join("・")}）` : ""; } catch (e) { return ""; } };
+    if (changed.length) lines.push(`変更したカード ${changed.length}種：${changed.slice(0, 12).map(c => c.name + what(c)).join("、")}${changed.length > 12 ? " ほか" : ""}`);
     if (removed.length) lines.push(`削除したカード ${removed.length}種：${removed.slice(0, 8).map(c => c.name).join("、")}（持っている人のデッキからは使えなくなります）`);
     const np = normalizeData(out);
     if (JSON.stringify(np.serials || []) !== JSON.stringify(pub.serials || [])) lines.push(`シリアルコードを変更（${(np.serials || []).length}個）`);
     if (JSON.stringify(np.packs) !== JSON.stringify(pub.packs)) lines.push(`パックの設定を変更（${np.packs.map(p => p.name + (p.open ? "" : "・停止中")).join("、")}）`);
     if (JSON.stringify(np.decks) !== JSON.stringify(pub.decks)) lines.push("CPU・スターターのデッキを変更");
-    const cfgDiff = Object.keys(np.config).filter(k => !["SEASON", "SAMPLE_DECKS"].includes(k) && np.config[k] !== pub.config[k]);
-    if (cfgDiff.length) lines.push(`数値の設定を変更：${cfgDiff.map(k => `${(CONFIG_INFO[k] && CONFIG_INFO[k].label) || k} ${pub.config[k]}→${np.config[k]}`).join("、")}`);
+    // 12-04：配列（ADMINS）は中身で比べる（前は毎回「変更」に出ていた）。運営用アカウントは値を出さない
+    const cfgDiff = Object.keys(np.config).filter(k => !["SEASON", "SAMPLE_DECKS"].includes(k) && JSON.stringify(np.config[k]) !== JSON.stringify(pub.config[k]));
+    if (cfgDiff.includes("ADMINS")) lines.push(`運営用アカウントを変更（${(pub.config.ADMINS || []).length}件→${(np.config.ADMINS || []).length}件）`);
+    const numDiff = cfgDiff.filter(k => k !== "ADMINS");
+    if (numDiff.length) lines.push(`数値の設定を変更：${numDiff.map(k => `${(CONFIG_INFO[k] && CONFIG_INFO[k].label) || k} ${pub.config[k]}→${np.config[k]}`).join("、")}`);
     if (np.config.SAMPLE_DECKS !== pub.config.SAMPLE_DECKS) lines.push(np.config.SAMPLE_DECKS ? "サンプルデッキ（全カード）を使えるようにする" : "サンプルデッキ（全カード）を終了する");
+    // 12-04：前はここに出ていなかったもの（変えても一覧に出ず、気づきにくかった）
+    const same = (a, b) => typeof WsCards !== "undefined" ? WsCards.stable(a ?? null) === WsCards.stable(b ?? null) : JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+    [["news", "お知らせ"], ["mail", "メール"], ["login", "ログインボーナス"], ["picks", "選択券"], ["quests", "期間限定クエスト"], ["daily", "デイリークエストの候補"], ["beginner", "初心者歓迎クエスト"],
+      ["keepers", "ショップの店員"], ["info", "情報屋"], ["titles", "称号"], ["stamps", "スタンプ"], ["skins", "スキン"], ["sen", "選定戦"], ["arena", "アリーナ"]]
+      .forEach(([k, label]) => { if (!same(np[k], pub[k])) lines.push(`${label}を変更`); });
     if (typeof Notice !== "undefined" && Notice.dirty) lines.push("告知の控え（notice.json）を更新");
     if (!lines.length) lines.push("公開中の内容と同じです（変更はありません）。");
     return lines;
@@ -191,6 +201,9 @@ const Publish = {
       try { await Notice.publish((p, o) => this.api(p, o), this.cfg.branch, t => this.b64(t)); }
       catch (e) { this.busy = false; return this.progress("カードは公開しましたが、告知の控え（notice.json）を送れませんでした。もう一度「公開する」を押してください。", true); }
       DATA.version = out.version; DATA.updated = out.updated;
+      // 送った絵は、手元のカードも送った先の場所（art/○○.webp）に置き換える（12-04：前は手元に画像そのものが残り、公開後も「変更したカード」に出続けていた）
+      out.cards.forEach(oc => { const dc = DATA.cards.find(c => c.id === oc.id); if (dc && dc.art && dc.art.startsWith("data:") && oc.art && !oc.art.startsWith("data:")) dc.art = oc.art; });
+      if (typeof WsCards !== "undefined") WsCards.setPublished(normalizeData(JSON.parse(JSON.stringify(out))));
       exportedSnap = snap();
       flushSave();
       this.progress(`公開しました（v${out.version}）。サイトに反映されるのを待っています…`);
