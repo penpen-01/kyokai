@@ -308,10 +308,10 @@ const Decks = {
     const acts = tab === "cpu" ? "" : this.sortMode
       ? `<div class="dl-acts sorting"><span class="dl-sorthint">少し押さえてから動かすと並び替えられます（離すと保存）</span><button type="button" class="btn sm primary" data-act="deckSortDone">完了</button></div>`
       : `<div class="dl-acts">
-          <button type="button" class="dl-act main" data-act="${{ sample: "deckNewSample", world: "deckNewWorld" }[tab] || "deckNew"}"><i aria-hidden="true">＋</i>新しく作る</button>
-          <button type="button" class="dl-act" data-act="deckImport"><i aria-hidden="true">＃</i>コードから作る</button>
-          ${tab === "sample" ? `<button type="button" class="dl-act" data-act="deckPresets"><i aria-hidden="true">❖</i>用意された</button>` : ""}
-          <button type="button" class="dl-act" data-act="deckSort" ${list.length < 2 ? "disabled" : ""}><i aria-hidden="true">⇅</i>並び替え</button>
+          <button type="button" class="dl-act main" data-act="${{ sample: "deckNewSample", world: "deckNewWorld" }[tab] || "deckNew"}">${DL_IC.new}<span>新しく作る</span></button>
+          <button type="button" class="dl-act" data-act="deckImport">${DL_IC.code}<span>コードで作成</span></button>
+          ${tab === "sample" ? `<button type="button" class="dl-act" data-act="deckPresets">${DL_IC.cpu}<span>CPUから作成</span></button>` : ""}
+          <button type="button" class="dl-act" data-act="deckSort" ${list.length < 2 ? "disabled" : ""}>${DL_IC.sort}<span>並び替え</span></button>
         </div>`;
     openOverlay(`<div class="panel wide nv-on nv-t-decks">
       <div class="dl-head">
@@ -326,9 +326,9 @@ const Decks = {
         ${samp ? tabBtn("sample", "サンプル", `${all.filter(d => d.free).length}/${CONFIG.DECK_MAX}`) : ""}
         ${this.free() ? tabBtn("cpu", "CPU用") : ""}
       </div>` : ""}
-      ${tab === "sample" ? ruleChips(["全カードで組める", "Gなし", `友達対戦 今日あと${this.sampleLeft()}回`]) : ""}
       <div class="dbgrid ${this.sortMode ? "sortmode" : ""}" id="dbgrid" data-tab="${tab}">${list.map(d => this.deckTileHTML(d, sel, tab !== "cpu")).join("")}</div>
-      ${list.length ? "" : `<p class="hint dl-empty">まだデッキがありません。上の「＋ 新しく作る」から作れます。</p>`}
+      ${list.length ? "" : `<p class="hint dl-empty">まだデッキがありません。上の「新しく作る」から作れます。</p>`}
+      ${tab === "sample" ? `<p class="hint dl-note">サンプルデッキは、持っていないカードも含めてすべてのカードで組めます。勝ってもGはもらえません。使える場所：練習対戦、友達との対戦（今日あと${this.sampleLeft()}回）${CONFIG.SAMPLE_CPU ? "、CPU戦" : ""}。</p>` : ""}
     </div>`, "start", true);
     this.bindTabSwipe();
   },
@@ -1041,6 +1041,13 @@ window.addEventListener("resize", () => { if (typeof Decks !== "undefined" && De
    どれも body に直接置く（下の画面はそのまま）。デッキのデータは読むだけで、書くのは「使うデッキ」の印（Decks.select）だけ。
    複製・編集は今までどおり編集画面へ進み、保存するまで一覧は変わらない
    ========================================================= */
+/* デッキ一覧の上のボタンのアイコン（金の線。結果画面の小さいボタンと同じ描き方。12-04） */
+const DL_IC = {
+  new: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.2"/><path d="M12 8.5v7M8.5 12h7"/></svg>`,
+  code: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7 3.5 12l5 5M15.5 7l5 5-5 5M13.5 5l-3 14"/></svg>`,
+  cpu: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="7.5" width="15" height="11" rx="2.5"/><path d="M12 7.5V4M10.5 3.5h3M9 12.5v.5M15 12.5v.5M9.5 15.8h5M4.5 12H3M21 12h-1.5"/></svg>`,
+  sort: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V4M4.5 7.5 8 4l3.5 3.5M16 4v16M12.5 16.5 16 20l3.5-3.5"/></svg>`
+};
 const DkWin = {
   /* 窓を開く（id の層を作る）。中身は html、閉じるときは close(id) */
   open(id, html, cls = "") {
@@ -1137,18 +1144,22 @@ const DeckMenu = {
       <div class="dkm-head"><span class="dkm-art" ${k && k.art ? `style="background-image:url('${esc(k.art)}')"` : ""}></span>
         <span class="dkm-tt"><b>${esc(d.name)}</b><small>${on ? "使用中" : pr.length ? esc(st || pr[0]) : `${deckCount(d)}枚 ・ 対戦に使えます`}${d.free ? " ・ サンプル" : ""}</small></span>
         <button type="button" class="dkw-x" data-dkw="close" data-for="dkmenu" aria-label="閉じる">×</button></div>
-      <div class="dkm-acts">
+      ${this.confirm === id ? `<div class="dkm-del">
+        <p><b>「${esc(d.name)}」を削除しますか？</b><br>元に戻せません。</p>
+        <div class="dkm-row">${b("delNo", "やめる")}${b("delYes", "削除する", "danger")}</div>
+      </div>` : `<div class="dkm-acts">
         ${Decks.isLtd(d) ? "" : on ? `<span class="usingtag big">使用中</span>` : b("use", "このデッキを使う", "primary", pr.length)}
         ${isPreset ? b("copy", "コピーして編集") : b("edit", "編集")}
         ${b("peek", "中身を見る")}
         ${isPreset ? "" : b("copy", "複製")}
-        ${b("code", "デッキコードをコピー")}
-        ${navigator.share ? b("share", "LINE などで送る") : ""}
+        ${isPreset ? "" : b("del", "デッキを削除", "danger")}
       </div>
       ${pr.length && !on ? `<p class="hint dkm-why">${esc(Decks.probText(d, true))}</p>` : ""}
+      <div class="dkm-row dkm-code">${b("code", "コードをコピー", "sm")}${navigator.share ? b("share", "LINE などで送る", "sm") : ""}</div>`}
     </div>`, "menu");
   },
-  close(after) { this.id = null; DkWin.close("dkmenu", after); }
+  confirm: null,
+  close(after) { this.id = null; this.confirm = null; DkWin.close("dkmenu", after); }
 };
 /* 窓の中のボタン（data-act ではなく data-dkw で受ける。下の画面のボタンには届かない） */
 document.addEventListener("click", e => {
@@ -1175,6 +1186,18 @@ document.addEventListener("click", e => {
     }
     case "edit": DeckMenu.close(() => handleAct("deckEdit", { dataset: { id } })); return;
     case "copy": DeckMenu.close(() => handleAct("deckCopy", { dataset: { id } })); return;
+    // 削除は確認してから。消すのはそのデッキ1つだけ（数が合わないときは何もしない）。保存できなかったら消さない
+    case "del": Sound.play("click"); DeckMenu.confirm = id; DeckMenu.open(id); return;
+    case "delNo": Sound.play("click"); DeckMenu.confirm = null; DeckMenu.open(id); return;
+    case "delYes": {
+      const list = Decks.mine(), d = list.find(x => x.id === id); if (!d || DeckMenu.confirm !== id) return;
+      const next = list.filter(x => x.id !== id);
+      if (next.length !== list.length - 1) return;
+      if (!Decks.saveMine(next)) { toast("削除できませんでした（サーバーに接続できていません）"); return; }
+      if (Decks.selectedId() === id) Decks.select("");
+      Sound.play("destroy"); toast(`「${d.name}」を削除しました`);
+      DeckMenu.close(() => Decks.showList()); return;
+    }
     case "code": { const d = Decks.find(id); if (!d) return; copyText(deckToCode(d)).then(ok => toast(ok ? "デッキコードをコピーしました" : "コピーできませんでした")); return; }
     case "share": { const d = Decks.find(id); if (!d || !navigator.share) return; navigator.share({ text: `境界の召喚士のデッキ「${d.name}」\n${deckToCode(d)}` }).catch(() => {}); return; }
   }

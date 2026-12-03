@@ -4483,18 +4483,25 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .hdeck-txt{display:flex;flex-direction:column;min-width:0;line-height:1.15}
 .hdeck-txt small{font-size:9.5px;color:var(--gold);letter-spacing:.08em}
 .hdeck-txt b{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* デッキ編成の一覧：上の帯（スクロールしても残す。12-04） */
-.dl-head{position:sticky;top:env(safe-area-inset-top,0px);box-shadow:0 -80px 0 rgba(9,11,24,.97);z-index:6;display:flex;flex-direction:column;gap:8px;margin:-8px -10px 0;padding:8px 10px 10px;
-  background:linear-gradient(180deg,rgba(9,11,24,.97) 0,rgba(9,11,24,.94) 82%,rgba(9,11,24,0) 100%)}
-.dl-acts{display:flex;gap:6px}
-.dl-act{all:unset;box-sizing:border-box;cursor:pointer;flex:1 1 0;min-width:0;min-height:40px;display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 6px;border-radius:10px;
-  font-size:12px;font-weight:800;white-space:nowrap;color:var(--fg);background:linear-gradient(180deg,#252a4d,#171b34);border:1px solid rgba(232,195,106,.35)}
-.dl-act i{font-style:normal;font-size:14px;color:var(--gold);line-height:1}
-.dl-act.main{flex:1.25 1 0;background:linear-gradient(180deg,#ffe2a0,#d6a54b);color:#1a1408;border-color:#f1cf86}
-.dl-act.main i{color:#1a1408}
-.dl-act:active{transform:scale(.97)}
+/* デッキ編成の一覧：上の帯（スクロールしても残す。12-04）
+   iPhone（WebKit）は、スクロールする箱の上の余白の分だけ下に止まる。この画面だけ上の余白をなくし、帯の中に時計の分の余白を持たせる */
+.overlay:has(.dl-head){padding-top:0}
+.overlay:has(.dl-head) > .panel{margin-top:0}
+.dl-head{position:sticky;top:0;z-index:6;display:flex;flex-direction:column;gap:8px;margin:0 -10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 12px;
+  background:linear-gradient(180deg,rgba(9,11,24,.98) 0,rgba(9,11,24,.96) 84%,rgba(9,11,24,0) 100%)}
+.dl-acts{display:flex;gap:5px}
+/* ボタンの板：タブと同じ Gemini の枠（紺・金） */
+.dl-act{all:unset;box-sizing:border-box;cursor:pointer;flex:1 1 0;min-width:0;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  padding:0;border:solid transparent;border-width:10px 8px;border-image:url("../ui/tab-off.webp") 56 64 fill / 10px 8px stretch;
+  font-size:11px;font-weight:800;line-height:1.15;white-space:nowrap;color:#ead9ab}
+.dl-act svg{width:22px;height:22px;flex:none;fill:none;stroke:#e3b64f;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dl-act span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.dl-act.main{border-image-source:url("../ui/tab-on.webp");color:#1a1408}
+.dl-act.main svg{stroke:#2a1c06}
+.dl-act:active{transform:scale(.96)}
 .dl-act:disabled{opacity:.4;cursor:default}
 .dl-act:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.dl-note{margin-top:8px;font-size:11.5px;line-height:1.6}
 .dl-acts.sorting{align-items:center;gap:10px;padding:6px 6px 6px 12px;border-radius:10px;background:rgba(232,195,106,.12);border:1px dashed rgba(232,195,106,.6)}
 .dl-sorthint{flex:1;font-size:12px;line-height:1.4;color:#f3e2b8}
 .dl-empty{text-align:center;margin-top:10px}
@@ -4513,3 +4520,14 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
   border-image:url("../ui/tab-off.webp") 56 64 fill / 14px 17px stretch;background:none;box-shadow:none;color:#cdbf9a}
 .overlay.gnav-on .dl-tabs button[aria-pressed="true"]{border-image-source:url("../ui/tab-on.webp");background:none;color:#1a1408;box-shadow:none;filter:drop-shadow(0 0 6px rgba(255,214,120,.35))}
 .overlay.gnav-on .dl-tabs button+button{border-left:solid transparent;border-left-width:17px}
+
+/* デッキのメニュー：削除（赤）と、下のコードの列（12-04） */
+.dkm-acts .btn.danger{margin-top:4px}
+.dkm-row{display:flex;gap:8px}
+.dkm-row .btn{flex:1 1 0;min-height:40px;justify-content:center}
+.dkm-code{padding:10px 14px 14px;border-top:1px solid rgba(255,255,255,.08)}
+.dkm-code .btn{font-size:12px}
+.dkm-del{padding:6px 14px 16px;display:flex;flex-direction:column;gap:12px}
+.dkm-del p{margin:0;font-size:13px;line-height:1.6;color:#ffd2cb}
+.dkwin .btn.danger{background:linear-gradient(180deg,#9a2f2f,#621818);border:1px solid #e06a6a;color:#fff}
+.dkwin .btn.danger:active{background:#7a1f1f}
