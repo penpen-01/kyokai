@@ -4507,3 +4507,9 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 /* 下のタブ（マイデッキ・サンプル）：ボタンで横いっぱいに（間を空けない） */
 .overlay.gnav-on .dl-tabs{display:flex}
 .overlay.gnav-on .dl-tabs button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:4px;text-align:center}
+/* デッキ一覧の下のタブ：Gemini の枠（ui/tab-on・tab-off。角の飾りは伸ばさず、真ん中だけ伸ばす。12-04） */
+.overlay.gnav-on .dl-tabs{padding:5px;gap:6px;border:0;background:rgba(10,12,26,.92)}
+.overlay.gnav-on .dl-tabs button{box-sizing:border-box;min-height:48px;padding:0 4px;border-radius:0;border:solid transparent;border-width:14px 17px;
+  border-image:url("../ui/tab-off.webp") 56 64 fill / 14px 17px stretch;background:none;box-shadow:none;color:#cdbf9a}
+.overlay.gnav-on .dl-tabs button[aria-pressed="true"]{border-image-source:url("../ui/tab-on.webp");background:none;color:#1a1408;box-shadow:none;filter:drop-shadow(0 0 6px rgba(255,214,120,.35))}
+.overlay.gnav-on .dl-tabs button+button{border-left:solid transparent;border-left-width:17px}
