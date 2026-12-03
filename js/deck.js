@@ -311,11 +311,12 @@ const Decks = {
           <button type="button" class="dl-act main" data-act="${{ sample: "deckNewSample", world: "deckNewWorld" }[tab] || "deckNew"}">${DL_IC.new}<span>新しく作る</span></button>
           <button type="button" class="dl-act" data-act="deckImport">${DL_IC.code}<span>コードで作成</span></button>
           ${tab === "sample" ? `<button type="button" class="dl-act" data-act="deckPresets">${DL_IC.cpu}<span>CPUから作成</span></button>` : ""}
-          <button type="button" class="dl-act" data-act="deckSort" ${list.length < 2 ? "disabled" : ""}>${DL_IC.sort}<span>並び替え</span></button>
         </div>`;
+    // 並び替えは見出しの行の右に小さく（12-04 オーナー：上のボタンが大きくて、デッキの見える所が狭い）
+    const sortBtn = tab === "cpu" || this.sortMode ? "" : `<button type="button" class="dl-sortbtn" data-act="deckSort" ${list.length < 2 ? "disabled" : ""} aria-label="並び替え">${DL_IC.sort}<span>並び替え</span></button>`;
     openOverlay(`<div class="panel wide nv-on nv-t-decks">
       <div class="dl-head">
-      ${this.topbar("デッキ編成", "deckBack", helpBtn("デッキ編成", `${tab === "world" ? "限定構築は、開放戦などの縛りがあるルール用のデッキです。作るときに縛りを選びます（あとから変えられません）。"
+      ${this.topbar("デッキ編成", "deckBack", sortBtn + helpBtn("デッキ編成", `${tab === "world" ? "限定構築は、開放戦などの縛りがあるルール用のデッキです。作るときに縛りを選びます（あとから変えられません）。"
         : tab === "sample" ? `サンプルデッキは、持っていないカードも含めて、すべてのカードで組めます。勝ってもGはもらえません。<br>使える場所：練習対戦と、友達との対戦（1日${CONFIG.SAMPLE_ONLINE_DAY ?? 3}回まで）${CONFIG.SAMPLE_CPU ? "、CPU戦" : ""}。`
         : `デッキは${CONFIG.DECK_SIZE}枚、同じカードは${CONFIG.COPY_MAX}枚まで。持っていないカードも入れて保存できます（そろうまで対戦には使えません）。`}<br>デッキを押すと、使う・編集・中身を見る・複製・デッキコードのメニューが出ます。<br>デッキを長押しすると、そのデッキを使います。<br>順番は、上の「並び替え」から入れ替えられます。<br>マイデッキ・サンプルは、下のボタンか、一覧を横に払って切り替えます。`))}
       ${acts}
