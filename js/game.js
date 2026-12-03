@@ -2439,7 +2439,7 @@ function isTargetable(pi, u) {
 /* ドラッグで対象に落としたあと、歯車を使うか選んでもらう（詳細の「歯車を使って出す／使わずに出す」。落とした対象はそのまま。12-04） */
 function askGear(idx, targets) {
   ui = { sel: { kind: "hand", idx }, mode: null, preT: targets }; render();
-  toast("歯車を使うかどうか選んでください");
+  toast("歯車を使うかどうか選んでください", "info");
 }
 function beginPlay(idx, gear) {
   const d = DEF[S.players[ME].hand[idx]];
@@ -2450,7 +2450,7 @@ function beginPlay(idx, gear) {
   }
   if (typeof Tut !== "undefined" && !Tut.allow("begin", { id: S.players[ME].hand[idx] })) return;
   // 歯車を使うか選べるカードは、先に選んでもらう（詳細の「歯車を使って出す／使わずに出す」）
-  if (gear == null && gearChoice(ME, idx)) { ui = { sel: { kind: "hand", idx }, mode: null }; render(); toast("歯車を使うかどうか選んでください"); return; }
+  if (gear == null && gearChoice(ME, idx)) { ui = { sel: { kind: "hand", idx }, mode: null }; render(); toast("歯車を使うかどうか選んでください", "info"); return; }
   const roles = neededRoles(ME, d);
   if (roles.length) { ui = { sel: { kind: "hand", idx }, mode: "target", roles, picked: {}, gear: !!gear }; render(); return; }
   ui = { sel: null, mode: null };
@@ -3152,9 +3152,15 @@ function dropAction(x, y) {
   return null;
 }
 
-function toast(msg) {
+/* 真ん中に出る案内。kind：warn＝警告・注意（赤い枠）／info＝ふつうの知らせ（金の枠）。
+   書かなければ文で決める（「〜できません」「足りません」「までです」「ください」など＝警告）。
+   12-04 オーナー：前は全部赤い枠で、「◯◯を使うデッキにしました」まで警告に見えた */
+const TOAST_WARN = /ません|ください|こえます|超え|までです|上限|いっぱい|時間切れ|失敗|エラー/;
+function toast(msg, kind) {
   const t = document.createElement("div");
-  t.className = "toast"; t.textContent = msg; t.setAttribute("role", "status");
+  msg = String(msg == null ? "" : msg);
+  const k = kind || (TOAST_WARN.test(msg) ? "warn" : "info");
+  t.className = `toast ${k}`; t.textContent = msg; t.setAttribute("role", k === "warn" ? "alert" : "status");
   document.body.appendChild(t);   // 12-03：#fx（重なり順30）の中だと、デッキ編成などの全画面（#overlay 40）の裏に隠れて見えなかった
   setTimeout(() => t.remove(), 1800);
 }
@@ -3377,7 +3383,7 @@ const HOME_ICON = {
 function homeDeckHTML() {
   const d = Decks.selected(), k = d ? Decks.keyCard(d) : null;
   return `<button type="button" class="hdeck" data-act="homeDeck" aria-label="使うデッキ：${esc(d ? d.name : "未選択")}（変更する）">
-    <span class="hdeck-art" ${k && k.art ? `style="background-image:url('${esc(k.art)}')"` : ""}></span><span class="hdeck-txt"><small>デッキ</small><b>${esc(d ? d.name : "未選択")}</b></span></button>`;
+    <span class="hdeck-art" ${k && k.art ? `style="background-image:url('${esc(k.art)}')"` : ""}></span><span class="hdeck-txt"><small>使用デッキ</small>${d && d.name.length > 6 ? nameMarquee(d.name).replace("<b class=\"mq\"", "<b class=\"mq\" data-long") : `<b>${esc(d ? d.name : "未選択")}</b>`}</span></button>`;   // 長い名前は横に流す（12-04 オーナー）
 }
 function showStart() {
   if (!BattleSave.asked && BattleSave.has()) { BattleSave.asked = true; if (BattleSave.ask()) return; }   // 落ちた対戦の続き

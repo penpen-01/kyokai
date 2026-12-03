@@ -45,22 +45,39 @@ const CardFilter = {
       const s = f[k].map(lab[k]).join("・"); w.push(k === "cost" ? `コスト${s}` : s); });
     return w;
   },
-  /* 1行分のボタン（act と data-k / data-v を押すと切り替え） */
+  /* 1段分（12-04 作り直し）：見出し＋その段の「解除」、ボタンは中身に合わせて作り分ける。
+     何も選ばなければ全部が出る（前の「すべて」のボタンはやめた）。押すと act に data-k / data-v（v="all" はその段を解除） */
+  IC: {
+    char: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 5.5 6v5.2c0 4 2.8 7.4 6.5 9.3 3.7-1.9 6.5-5.3 6.5-9.3V6z"/><path d="M9 11.5l2.2 2.2L15.5 9"/></svg>`,
+    spell: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/><path d="M18.5 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg>`,
+    star: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>`
+  },
   row(f, k, label, opts, act) {
     const sel = f[k] || [];
-    const b = (v, t) => `<button type="button" data-act="${act}" data-k="${k}" data-v="${esc(v)}" aria-pressed="${v === "all" ? !sel.length : sel.includes(v)}">${esc(t)}</button>`;
-    return `<div class="dfp-row"><span>${label}<small>（複数選べます）</small></span><div class="chips">${b("all", "すべて")}${opts.map(([v, t]) => b(v, t)).join("")}</div></div>`;
+    const chip = (v, t) => {
+      const on = sel.includes(v), A = `type="button" data-act="${act}" data-k="${k}" data-v="${esc(v)}" aria-pressed="${on}"`;
+      if (k === "cost") return `<button ${A} class="cf-gem">${esc(t)}</button>`;
+      if (k === "world") return `<button ${A} class="cf-chip w-${esc(v)}"><i class="cf-wg">${esc(String(t).slice(0, 1))}</i>${esc(t)}</button>`;
+      if (k === "rarity") return `<button ${A} class="cf-chip cf-rar r-${esc(v)}"><i class="cf-rt">${esc(t)}</i><span>${esc(RARITY[v] || t)}</span></button>`;
+      if (k === "type") return `<button ${A} class="cf-chip cf-type">${this.IC[v] || ""}${esc(t)}</button>`;
+      if (k === "fav") return `<button ${A} class="cf-chip cf-fav">${this.IC.star}${esc(t)}</button>`;
+      return `<button ${A} class="cf-chip">${esc(t)}</button>`;
+    };
+    return `<section class="cf-sec cf-s-${k}">
+      <div class="cf-h"><b>${label}</b>${sel.length ? `<button type="button" class="cf-clear" data-act="${act}" data-k="${k}" data-v="all">解除</button>` : ""}</div>
+      <div class="cf-chips">${opts.map(([v, t]) => chip(v, t)).join("")}</div>
+    </section>`;
   },
   rowsHTML(f, act, cards, skip = []) {
     const rows = [
-      ...(Account.data && Account.status !== "free" ? [["fav", "お気に入り", [["y", 1], ["2", 2], ["3", 3]].map(([v, g]) => [v, `★${g}${(Account.data.favNames || [])[g - 1] ? " " + Account.favName(g) : ""}`])]] : []),
+      ...(Account.data && Account.status !== "free" ? [["fav", "お気に入り", [["y", 1], ["2", 2], ["3", 3]].map(([v, g]) => [v, `${g}${(Account.data.favNames || [])[g - 1] ? " " + Account.favName(g) : ""}`])]] : []),
       ["type", "種類", Object.entries(TYPES)],
       ["world", "世界", Object.entries(WORLDS)],
       ["cost", "コスト", this.COSTS.map(v => [v, v === "10" ? "10+" : v])],
       ["rarity", "レア", Object.keys(RARITY).map(k => [k, RARITY_SHORT[k]])],
       ["pack", "弾", this.packs(cards)]
     ];
-    return rows.filter(r => !skip.includes(r[0])).map(r => this.row(f, r[0], r[1], r[2], act) + (r[0] === "fav" ? `<button type="button" class="fav-rename" data-act="favNames">お気に入りの名前を変える</button>` : "")).join("");
+    return `<p class="cf-note">同じ段で2つ以上選ぶと、どれかに当てはまるカードが出ます。何も選ばなければ全部出ます。</p>` + rows.filter(r => !skip.includes(r[0])).map(r => this.row(f, r[0], r[1], r[2], act) + (r[0] === "fav" ? `<button type="button" class="fav-rename" data-act="favNames">お気に入りの名前を変える</button>` : "")).join("");
   }
 };
 
@@ -448,6 +465,7 @@ const Decks = {
       if (room > 0) cards[id] = (cards[id] || 0) + Math.min(n, room);
     });
     this.editing = { id: deck.id, name: deck.name, cards, want: {}, key: deck.key || null, isNew, free: !!deck.free, ...this.fmtOf(deck), confirmDel: false };
+    this.editing.orig = this.editSig(this.editing);
     if (this.isWorld(deck)) this.filter.world = [deck.world];   // 限定構築は、その世界のカードだけを出す
     else if (this.lastWorldEdit) this.filter.world = [];
     this.lastWorldEdit = this.isWorld(deck);
@@ -473,7 +491,7 @@ const Decks = {
     return list.length ? list.map(c => {
       const k = ed.cards[c.id] || 0, own = this.owned(c.id), max = this.maxFor(c, ed);
       const none = !unb && own <= 0;
-      return this.tileHTML(c, `<span class="dmrow">${k ? `<span class="dminus" role="button" data-act="deckTapDec" data-id="${esc(c.id)}" aria-label="${esc(c.name)}を1枚抜く">−</span>` : ""}<span class="dbadge ${k ? "in" : ""}">${k ? `デッキ${k}` : "＋"}<small>/${max}</small></span></span>${unb ? "" : `<span class="obadge">所持${own}</span>`}`,
+      return this.tileHTML(c, `<span class="dmrow">${k ? `<span class="dminus" role="button" data-act="deckTapDec" data-id="${esc(c.id)}" aria-label="${esc(c.name)}を1枚抜く">−</span>` : ""}<span class="dbadge ${k ? "in" : ""}" aria-label="デッキに${k}枚（${max}枚まで）">${k ? k : "＋"}<small>/${max}</small></span></span>${unb ? "" : `<span class="obadge">所持${own}</span>`}`,
         `${none ? "unowned" : k ? "has" : ""} ${k >= max ? "maxed" : ""} ${!unb && k > own ? "short" : ""}`, "deckTapAdd", this.hideArt(c, ed));
     }).join("") : `<p class="hint">条件に合うカードがありません。</p>`;
   },
@@ -488,7 +506,7 @@ const Decks = {
   },
   /* 絞り込みの窓は、画面の下の操作バーより上に収める（項目が増えて、下の「結果を見る」に届かなかったため 2026-11-14） */
   fitPop() {
-    const pop = document.querySelector("#overlay .dfpop"); if (!pop) return;
+    const pop = document.querySelector("#overlay .dfpop:not(.dfs-body)"); if (!pop) return;   // 下から出る窓（12-04）は高さを合わせなくてよい
     const bar = document.querySelector("#overlay .dedit-bar");
     const bottom = bar ? bar.getBoundingClientRect().top : window.innerHeight;
     const top = pop.getBoundingClientRect().top;
@@ -528,12 +546,23 @@ const Decks = {
   },
   /* コストのグラフ（編集中。右上の枚数をタップで開く・閉じる。12-03 オーナー：普段はたたんで、上の列のカードを大きく） */
   curveBig(cards) {
-    const curve = Array(9).fill(0); let chars = 0, total = 0, sum = 0;
-    this.sorted(cards).forEach(({ c, n }) => { if (c) { curve[Math.min(8, c.cost)] += n; sum += c.cost * n; if (c.type === "char") chars += n; } total += n; });
-    const max = Math.max(1, ...curve);
+    // コストごとに、キャラと魔法を積み上げた棒（12-04 オーナー：前は4枚以上がどれも同じ高さで、参考にならなかった）
+    const ch = Array(9).fill(0), sp = Array(9).fill(0); let total = 0, sum = 0;
+    this.sorted(cards).forEach(({ c, n }) => { if (!c) return; const k = Math.min(8, c.cost); (c.type === "char" ? ch : sp)[k] += n; sum += c.cost * n; total += n; });
+    const tot = ch.map((x, i) => x + sp[i]), top = Math.max(6, ...tot), scale = Math.ceil(top / 2) * 2, H = 92;   // 目盛りは2枚ずつ・最低6枚
+    const px = n => Math.round(n / scale * H);
+    const lines = []; for (let v = 2; v <= scale; v += scale > 8 ? 4 : 2) lines.push(v);
+    const chars = ch.reduce((a, b) => a + b, 0);
     return `<div class="dcb" aria-label="コストの分布">
-      <div class="dcb-bars">${curve.map((k, i) => `<span><em>${k || ""}</em><i style="height:${Math.round(k / max * 100)}%"></i><b>${i === 8 ? "8+" : i}</b></span>`).join("")}</div>
-      <p class="dcb-sum"><span>キャラ <b>${chars}</b></span><span>魔法 <b>${total - chars}</b></span><span>平均コスト <b>${total ? (sum / total).toFixed(1) : "−"}</b></span></p>
+      <div class="dcb-plot" style="--h:${H}px">
+        ${lines.map(v => `<i class="dcb-line" style="bottom:${px(v)}px"><small>${v}</small></i>`).join("")}
+        <div class="dcb-cols">${tot.map((t, i) => `<div class="dcb-col${t ? "" : " zero"}">
+          <em>${t || ""}</em>
+          <div class="dcb-bar" aria-label="コスト${i === 8 ? "8以上" : i}：${t}枚（キャラ${ch[i]}・魔法${sp[i]}）">${sp[i] ? `<i class="sp" style="height:${px(sp[i])}px"></i>` : ""}${ch[i] ? `<i class="ch" style="height:${px(ch[i])}px"></i>` : ""}</div>
+        </div>`).join("")}</div>
+      </div>
+      <div class="dcb-axis">${tot.map((t, i) => `<b>${i === 8 ? "8+" : i}</b>`).join("")}</div>
+      <p class="dcb-sum"><span><i class="lg ch"></i>キャラ <b>${chars}</b></span><span><i class="lg sp"></i>魔法 <b>${total - chars}</b></span><span>平均コスト <b>${total ? (sum / total).toFixed(1) : "−"}</b></span></p>
     </div>`;
   },
   /* コストの棒グラフ（小さく1行） */
@@ -560,18 +589,29 @@ const Decks = {
   },
   filterStateHTML() {
     const w = this.filterWords();
-    return `<div class="dfstate" ${w.length ? "" : "hidden"}><span>絞り込み中：${esc(w.join("・"))}</span><button type="button" class="linkbtn" data-act="deckFilterReset">解除</button></div>`;
+    return `<div class="dfstate" ${w.length ? "" : "hidden"}><span>絞り込み中：${esc(w.join("・"))}</span><button type="button" class="cf-clear" data-act="deckFilterReset">リセット</button></div>`;
   },
-  /* 絞り込みの小さな窓（上のバーの下に開く。押した条件はすぐ下の一覧に反映） */
+  /* 絞り込みの窓（12-04 作り直し）：下から出る大きな窓。編集画面の下のボタンより手前に出す（前は iPhone で重なっていた）。
+     押した条件はすぐ一覧に反映し、上の「該当 ◯種」と下の「絞り込む」の数も変わる */
   filterPopHTML() {
-    const ed = this.editing, f = this.filter, unb = this.unbound(ed), n = this.poolCards().length;
-    return `<input class="otxt dsearch" id="deck-q" type="search" placeholder="名前や効果で検索（例：守護）" value="${esc(f.q)}" autocomplete="off">
-      ${CardFilter.rowsHTML(f, "deckFilter", CARDS.filter(c => c.limit > 0 && this.shownFor(ed)(c)), this.filterSkip())}
-      ${unb ? "" : `<label class="ownchk"><input type="checkbox" id="deck-owned" ${f.owned ? "checked" : ""}> 持っているカードだけ</label>`}
-      <div class="dfp-foot">
-        <button type="button" class="btn sm" data-act="deckFilterReset" ${this.filterCount() ? "" : "disabled"}>解除</button>
-        <button type="button" class="btn sm primary" data-act="deckFilters"><span class="dfp-n">${n}</span>種を見る</button>
-      </div>`;
+    const ed = this.editing, f = this.filter, unb = this.unbound(ed);
+    return `<label class="cf-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg><input class="otxt dsearch" id="deck-q" type="search" placeholder="名前や効果で探す（例：守護）" value="${esc(f.q)}" autocomplete="off"></label>
+      ${unb ? "" : `<label class="cf-switch"><input type="checkbox" id="deck-owned" role="switch" ${f.owned ? "checked" : ""}><i aria-hidden="true"></i><span>持っているカードだけ</span></label>`}
+      ${CardFilter.rowsHTML(f, "deckFilter", CARDS.filter(c => c.limit > 0 && this.shownFor(ed)(c)), this.filterSkip())}`;
+  },
+  filterSheetHTML() {
+    const n = this.poolCards().length, fc = this.filterCount();
+    return `<div class="dfs" role="dialog" aria-label="絞り込み">
+      <div class="dfs-back" data-act="deckFilters"></div>
+      <div class="dfs-in">
+        <div class="dfs-head"><b>絞り込み</b><span class="dfs-sub">該当 <b class="dfs-n">${n}</b>種</span><button type="button" class="dkw-x" data-act="deckFilters" aria-label="閉じる">×</button></div>
+        <div class="dfs-body dfpop">${this.filterPopHTML()}</div>
+        <div class="dfs-foot">
+          <button type="button" class="deb-btn" data-act="deckFilterReset" ${fc ? "" : "disabled"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4.5v4h4"/></svg><span>リセット</span></button>
+          <button type="button" class="deb-btn main" data-act="deckFilters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6.2 7.2V18l-3.6 1.8v-7.6z"/></svg><span>絞り込む<small><b class="dfs-n">${n}</b>種</small></span></button>
+        </div>
+      </div>
+    </div>`;
   },
   /* 絞り込みを変えたら、一覧と上のバーの表示だけ差し替える（窓は開いたまま） */
   applyFilter(keepPop) {
@@ -582,7 +622,8 @@ const Decks = {
     const st = o.querySelector(".dfstate"); if (st) st.outerHTML = this.filterStateHTML();
     const pop = o.querySelector(".dfpop");
     if (pop && !keepPop) { const y = pop.scrollTop; pop.innerHTML = this.filterPopHTML(); pop.scrollTop = y; }   // 選ぶたびに窓の一番上へ戻らないように
-    const pn = o.querySelector(".dfp-n"); if (pn) pn.textContent = this.poolCards().length;
+    const nn = this.poolCards().length; o.querySelectorAll(".dfs-n").forEach(x => { x.textContent = nn; });
+    const rs = o.querySelector('.dfs-foot [data-act="deckFilterReset"]'); if (rs) rs.disabled = !this.filterCount();
     o.scrollTop = 0;
     this.fitPop();
   },
@@ -594,15 +635,14 @@ const Decks = {
         <div class="dtop-row">
           <button type="button" class="dname-btn" data-act="deckRename" aria-label="デッキの名前を変える">${esc(ed.name)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
           ${this.filterBtnHTML()}
-          <button type="button" class="dcount dcbtn ${n === CONFIG.DECK_SIZE ? "ok" : "bad"} ${this.showCurve ? "open" : ""}" data-act="deckCurve" aria-expanded="${!!this.showCurve}" aria-label="${n}枚。タップでコストのグラフを${this.showCurve ? "閉じる" : "開く"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V13M10 20V7M16 20V10M22 20H2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>${n}<small>/${CONFIG.DECK_SIZE}</small></button>
+          <button type="button" class="dcount dcbtn ${n === CONFIG.DECK_SIZE ? "ok" : "bad"} ${this.showCurve ? "open" : ""}" data-act="deckCurve" aria-expanded="${!!this.showCurve}" aria-label="${n}枚。タップでコストのグラフを${this.showCurve ? "閉じる" : "開く"}"><i class="dcb-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19V13M10 19V7M15 19V10M20 19V15M3 19.5h18"/></svg></i><span class="dcb-n">${n}<small>/${CONFIG.DECK_SIZE}</small></span></button>
         </div>
         <div class="dmini-row" id="deck-in">${this.miniHTML(ed)}</div>
         ${this.showCurve ? this.curveBig(ed.cards) : ""}
         <div class="dtop-foot"><p class="dprob ${pr.length ? "bad" : "ok"}">${pr.length ? this.probText(ed) : "このデッキで対戦できます"}</p></div>
         ${this.filterStateHTML()}
-        ${this.showFilters ? `<div class="dfpop" role="dialog" aria-label="絞り込み">${this.filterPopHTML()}</div>` : ""}
       </div>
-      ${this.showFilters ? `<div class="dfpop-bg" data-act="deckFilters"></div>` : ""}
+      ${this.showFilters ? this.filterSheetHTML() : ""}
       ${ed.free ? `<p class="hint">サンプルデッキ：持っていないカードも入れられます。</p>` : ""}
       ${this.isWorld(ed) ? `<p class="hint">限定構築（${WORLDS[ed.world]}）：${WORLDS[ed.world]}のカードだけを出しています。</p>` : ""}
       <div class="dwant">${this.wantHTML(ed, true)}</div>
@@ -615,17 +655,20 @@ const Decks = {
           <div class="pre-btns"><button type="button" class="btn primary" data-act="deckRenameYes">決定</button><button type="button" class="btn" data-act="deckRenameNo">やめる</button></div>
         </div></div>` : ""}
 
+      ${ed.confirmLeave ? `<div class="dmodal" data-act="deckLeaveNo"><div class="dmodal-in confirmbox" role="dialog" aria-label="保存せずに戻る" data-act="noop">
+          <b>保存せずに戻りますか？</b><p class="hint">このデッキで変えたところは保存されません。</p>
+          <div class="pre-btns"><button type="button" class="btn" data-act="deckLeaveYes">保存せず戻る</button><button type="button" class="btn primary" data-act="deckLeaveNo">編集を続ける</button></div>
+        </div></div>` : ""}
+
       <div class="dedit-bar">
-        ${ed.confirmDel
-          ? `<span class="bad" style="flex:1">このデッキを削除します。元に戻せません。</span>
-             <button type="button" class="btn danger" data-act="deckDelYes">削除する</button>
-             <button type="button" class="btn" data-act="deckDelNo">やめる</button>`
-          : `${ed.isNew ? "" : `<button type="button" class="btn danger" data-act="deckDel">削除</button>`}
-             <button type="button" class="btn" data-act="deckCancel">保存せず戻る</button>
-             <button type="button" class="btn primary" data-act="deckSave" ${this.saveProblems(ed).length ? "disabled" : ""}>${n === CONFIG.DECK_SIZE ? (this.missing(ed) ? `保存（未所持${this.missing(ed)}枚）` : "保存") : n < CONFIG.DECK_SIZE ? `未完成で保存（あと${CONFIG.DECK_SIZE - n}枚）` : `保存（${CONFIG.DECK_SIZE}枚にすると押せます）`}</button>`}
+        <button type="button" class="deb-btn" data-act="deckCancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 4 12l6 6M4.5 12H20"/></svg><span>保存せず戻る</span></button>
+        <button type="button" class="deb-btn main" data-act="deckSave" ${this.saveProblems(ed).length ? "disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>${n === CONFIG.DECK_SIZE ? (this.missing(ed) ? `保存（未所持${this.missing(ed)}枚）` : "保存する") : n < CONFIG.DECK_SIZE ? `未完成で保存（あと${CONFIG.DECK_SIZE - n}枚）` : `保存（${CONFIG.DECK_SIZE}枚にすると押せます）`}</span></button>
       </div>
     </div>`;
   },
+  /* 編集で変えたか（保存せずに戻るときに確かめる）。新しいデッキは1枚でも入っていれば変えた扱い */
+  editSig(ed) { return JSON.stringify([ed.name, ed.key || null, Object.keys(ed.cards).sort().map(k => [k, ed.cards[k]])]); },
+  editChanged(ed) { return ed.isNew ? deckCount(ed) > 0 : this.editSig(ed) !== ed.orig; },
   /* 名前を決めていない新しいデッキは、多い世界と代表カードから名前を付ける（例：機械デッキ・ゴッドギア） */
   autoName(ed) {
     const w = {}; this.sorted(ed.cards).forEach(({ c, n }) => { if (c) w[c.world] = (w[c.world] || 0) + n; });
@@ -809,7 +852,7 @@ const Decks = {
       case "deckTab": this.editTab = el.dataset.v; this.renderEdit(); return true;
       case "deckCurve": this.showCurve = !this.showCurve; this.refreshEdit(); return true;
       case "deckFilters": this.showFilters = !this.showFilters; this.renderEdit(); return true;
-      case "deckFilterReset": Object.assign(this.filter, { q: "", type: [], cost: [], rarity: [], pack: [], owned: false, ...(this.isWorld(ed) ? {} : { world: [] }) }); this.applyFilter(); return true;
+      case "deckFilterReset": Object.assign(this.filter, { q: "", fav: [], type: [], cost: [], rarity: [], pack: [], owned: false, ...(this.isWorld(ed) ? {} : { world: [] }) }); this.applyFilter(); return true;
       case "deckRename": this.renaming = true; this.renderEdit(); setTimeout(() => { const i = $("#deck-name"); if (i) { i.focus(); i.select(); } }, 30); return true;
       case "deckRenameYes": { const v = ($("#deck-name") ? $("#deck-name").value : "").trim().slice(0, 16); if (v) { ed.name = v; ed.named = true; } this.renaming = false; this.renderEdit(); return true; }
       case "deckRenameNo": this.renaming = false; this.renderEdit(); return true;
@@ -840,7 +883,12 @@ const Decks = {
           : ms ? `保存しました。持っていないカード${ms}枚がそろうと対戦に使えます` : "保存しました");
         return true;
       }
-      case "deckCancel": { this.editing = null; this.detail = null; this.showList(); return true; }
+      case "deckCancel": {   // 変えたところがあれば確かめる（12-04：作ったデッキが消えないように）
+        if (ed && this.editChanged(ed)) { ed.confirmLeave = true; this.renderEdit(); return true; }
+        this.editing = null; this.detail = null; this.showFilters = false; this.showList(); return true;
+      }
+      case "deckLeaveYes": this.editing = null; this.detail = null; this.showFilters = false; this.showList(); return true;
+      case "deckLeaveNo": if (ed) { ed.confirmLeave = false; this.renderEdit(); } return true;
       case "deckDel": ed.confirmDel = true; this.renderEdit(); return true;
       case "deckDelNo": ed.confirmDel = false; this.renderEdit(); return true;
       case "deckDelYes": {
@@ -975,7 +1023,7 @@ document.addEventListener("change", e => {
     const pr = Decks.problems(d);
     if (pr.length) { toast(`「${d.name}」はまだ使えません：${pr[0]}`); return; }
     if (Decks.selectedId() === id) { toast(`「${d.name}」を使っています`); return; }
-    Decks.select(id); Sound.play("cardIn"); toast(`「${d.name}」を使うデッキにしました`);
+    Decks.select(id); Sound.play("deckPick"); toast(`「${d.name}」を使うデッキにしました`);
     const sc = document.getElementById("overlay").scrollTop;
     Decks.showList();
     document.getElementById("overlay").scrollTop = sc;
@@ -1108,7 +1156,7 @@ const DeckPick = {
     const o = this.opts || {};
     if (o.onPick) o.onPick(d);   // 友達対戦：Online.setDeck が知らせる
     else if (d.id !== Decks.selectedId()) { Decks.select(d.id); toast(`「${d.name}」を使います`); }
-    Sound.play("cardIn"); if (navigator.vibrate) navigator.vibrate(10);
+    Sound.play("deckPick"); if (navigator.vibrate) navigator.vibrate(10);
     const t = document.querySelector(`#dkpick .dkp-t[data-id="${CSS.escape(d.id)}"]`);
     document.querySelectorAll("#dkpick .dkp-t.on").forEach(x => x.classList.remove("on"));
     if (t) t.classList.add("on", "picked");
@@ -1125,7 +1173,7 @@ const DeckPeek = {
       <div class="dkw-head"><b>${esc(d.name)}${d.free ? `<small class="ptag">サンプル</small>` : ""}</b><span class="dcount ${n === CONFIG.DECK_SIZE ? "ok" : "bad"}">${n}<small>/${CONFIG.DECK_SIZE}</small></span><button type="button" class="dkw-x" data-dkw="close" data-for="dkpeek" aria-label="閉じる">×</button></div>
       <div class="dkw-body">
         ${pr.length ? `<p class="dprob bad">${esc(Decks.probText(d, true))}</p>` : ""}
-        ${Decks.curveHTML(d.cards)}
+        ${Decks.curveBig(d.cards)}
         <p class="hint">カードを押すと効果を見られます。</p>
         ${Decks.stripsHTML(d.cards, "noop", d)}
       </div>
@@ -1182,7 +1230,7 @@ document.addEventListener("click", e => {
     // デッキ編成のメニュー
     case "use": {
       const d = Decks.find(id); if (!d || Decks.problems(d).length) return;
-      Decks.select(id); Sound.play("cardIn"); toast(`「${d.name}」を使うデッキにしました`);
+      Decks.select(id); Sound.play("deckPick"); toast(`「${d.name}」を使うデッキにしました`);
       DeckMenu.close(() => Decks.showList()); return;
     }
     case "edit": DeckMenu.close(() => handleAct("deckEdit", { dataset: { id } })); return;

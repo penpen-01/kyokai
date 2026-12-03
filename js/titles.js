@@ -280,7 +280,7 @@ const Profile = {
       case "stampPick": this.pickStamp(el.dataset.id); return true;
       case "stampMenu": Stamps.menu(); return true;
       case "stampSend": Stamps.send(el.dataset.id); return true;
-      case "stampMute": Stamps.setMuted(!Stamps.isMuted()); Stamps.closeMenu(); toast(Stamps.isMuted() ? "相手のスタンプを表示しません" : "相手のスタンプを表示します"); return true;
+      case "stampMute": Stamps.setMuted(!Stamps.isMuted()); Stamps.closeMenu(); toast(Stamps.isMuted() ? "相手のスタンプを表示しません" : "相手のスタンプを表示します", "info"); return true;
     }
     return false;
   }

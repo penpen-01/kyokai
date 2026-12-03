@@ -232,7 +232,7 @@ const Bgm = (() => {
     const g = ctx.createGain(); g.connect(out);
     const end = t + dur;
     switch (inst) {
-      case "box": env(g, t, .005, v, .25, 0, .3, end); osc("sine", f, t, end, g); osc("sine", f * 4, t, end, sub(g, .3)); break;
+      case "box": env(g, t, .005, v, .25, 0, .3, end); osc("sine", f, t, end, g); osc("sine", f * 4, t, end, sub(g, f > 700 ? .08 : .3)); break;   // 高い音の4倍の音（4000Hz 前後）はスマホで「キーン」と刺さるので弱く（12-04 オーナー）
       case "bell": env(g, t, .004, v, .8, 0, 1.2, end + .6); osc("sine", f, t, end + 1, g); osc("sine", f * 2.76, t, end, sub(g, .25)); break;
       case "harp": { const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.setValueAtTime(4000, t); lp.frequency.exponentialRampToValueAtTime(900, t + .5); lp.connect(g);
         env(g, t, .003, v, .35, 0, .4, end + .3); osc("triangle", f, t, end + .5, lp); osc("sine", f * 2, t, end + .5, sub(lp, .35)); break; }
