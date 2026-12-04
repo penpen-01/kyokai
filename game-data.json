@@ -1,6 +1,6 @@
 {
- "version": 329,
- "updated": "2026-12-02",
+ "version": 330,
+ "updated": "2026-12-04",
  "config": {
   "PLAYER_HP": 20,
   "START_HAND": 5,
@@ -1880,7 +1880,7 @@
  "picks": [
   {
    "id": "pickmwcjw3pa",
-   "name": "第1弾 境界の目覚め",
+   "name": "第1弾レジェンド選択券",
    "rarity": [
     "legend"
    ],
