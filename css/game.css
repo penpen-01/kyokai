@@ -4790,7 +4790,7 @@ body:has(#overlay:not([hidden])) .digp.peek .pick-back,body:has(#tkpop) .digp.pe
    光らせず、細い縁と暗い札で、顔の横の情報と同じくらいの強さに */
 .stamp-btn{position:relative;width:36px;height:36px;margin-right:8px;border-radius:50%;overflow:visible;background:#1a1d33;box-shadow:0 0 0 1px rgba(232,195,106,.45)}
 .stamp-btn img{width:100%;height:100%;border-radius:50%;object-fit:cover;opacity:.85}
-.stamp-btn svg{width:18px;height:18px;color:#cdb98a}
+.stamp-btn svg{width:22px;height:22px;color:#e3c07a;margin-top:-2px}
 .stamp-btn b{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);white-space:nowrap;font-size:10px;font-weight:700;line-height:1;padding:2px 5px;border-radius:99px;
   color:#e8d6a8;background:rgba(12,14,28,.92);border:1px solid rgba(232,195,106,.35)}
 .stamp-btn:active{transform:scale(.95)}
@@ -4829,17 +4829,22 @@ body:has(#overlay:not([hidden])) .digp.peek .pick-back,body:has(#tkpop) .digp.pe
 .endbtn[disabled]::after{box-shadow:inset 0 -8px 14px rgba(0,0,0,.5),inset 0 0 0 1px rgba(0,0,0,.35)}
 
 /* ダメージ・回復の数字（12-04）：太い数字に白っぽい縁取り。ドンと出て少し弾み、上へ消える */
-.float.num{font-size:40px;font-weight:900;letter-spacing:-.02em;-webkit-text-stroke:3px #1a0606;paint-order:stroke fill;
-  text-shadow:0 3px 0 #1a0606,0 0 14px rgba(0,0,0,.7);animation:numpop 1.1s cubic-bezier(.2,1.4,.4,1) forwards;z-index:30}
-.float.num.dmg{color:#ff4a3a}
-.float.num.heal{color:#5ef08a;-webkit-text-stroke-color:#06240f;text-shadow:0 3px 0 #06240f,0 0 14px rgba(0,0,0,.7)}
+.float.num{font-size:34px;font-weight:800;letter-spacing:-.02em;-webkit-text-stroke:2px rgba(26,6,6,.85);paint-order:stroke fill;
+  text-shadow:0 2px 4px rgba(0,0,0,.55);animation:numpop 1.1s cubic-bezier(.2,1.4,.4,1) forwards;z-index:30}
+.float.num.dmg{color:#ff6a5c}
+.float.num.heal{color:#7ef0a0;-webkit-text-stroke-color:rgba(6,36,15,.85)}
 @keyframes numpop{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}14%{opacity:1;transform:translate(-50%,-50%) scale(.92)}24%{transform:translate(-50%,-50%) scale(1.06)}32%{transform:translate(-50%,-50%) scale(1)}72%{opacity:1;transform:translate(-50%,-62%) scale(1)}100%{opacity:0;transform:translate(-50%,-110%) scale(.96)}}
 @media (prefers-reduced-motion:reduce){.float.num{animation:rise .9s ease-out forwards}}
 
 /* 手札・山札の数：アイコン＋太い数字を1行に（12-04） */
 .counts .cnt-row{display:flex;align-items:center;gap:10px}
 .counts .cnt-row i{display:inline-flex;align-items:center;gap:3px;font-size:inherit}
-.counts .cnt-row svg{width:17px;height:17px;flex:none;fill:rgba(30,26,14,.6);stroke:#e3c07a;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+/* アイコンは小さなカードの裏（スリーブの絵）。手札は2枚を扇に、山札は重ねて（12-04：線の絵だと不自然だった） */
+.ic-hand,.ic-deck{position:relative;flex:none;display:inline-block;width:18px;height:17px}
+.ic-hand i,.ic-deck i{position:absolute;width:10px;height:14px;border-radius:2px;background:#14183a url("../ui/card-back.webp") center/cover;box-shadow:0 0 0 1px #c9a24e,0 1px 2px rgba(0,0,0,.6)}
+.ic-hand i:first-child{left:1px;top:2px;transform:rotate(-14deg)}
+.ic-hand i:last-child{left:7px;top:1px;transform:rotate(12deg)}
+.ic-deck i{left:3px;top:1px;box-shadow:0 0 0 1px #c9a24e,1.5px 1.5px 0 #0c0f1f,2.5px 2.5px 0 #b08a3e,0 2px 3px rgba(0,0,0,.6)}
 .counts .cnt-row b{font-family:var(--f-display);font-size:16px;font-weight:800;color:#fff3d6;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000}
 .counts .cnt-row small{font-size:11px;color:var(--muted);margin-left:1px}
 .pbar.has-bp .counts .cnt-row b{font-size:13px}
@@ -4858,3 +4863,14 @@ body:has(#overlay:not([hidden])) .digp.peek .pick-back,body:has(#tkpop) .digp.pe
 @keyframes hfrays{0%{transform:translate(-50%,-50%) scale(.3) rotate(0);opacity:1}100%{transform:translate(-50%,-50%) scale(1.1) rotate(25deg);opacity:0}}
 .hf-p{width:8px;height:8px;background:#fff;box-shadow:0 0 8px var(--hc),0 0 2px var(--hc)}
 html.eco .hf-rays,html.eco .hf-burst{display:none}
+/* 結界・歯車・使用の札は、数の下に1行で（12-04：縦に並べると顔の下にもぐった） */
+.counts .cnt-ex{display:flex;flex-wrap:nowrap;gap:6px;white-space:nowrap}
+.counts .cnt-ex i{font-size:10px;line-height:1.2}
+.pbar.has-bp .counts .cnt-ex{gap:4px}
+.pbar.has-bp .counts .cnt-ex i{font-size:9px}
+.pbar.has-bp .counts .cnt-row{gap:6px}
+.counts .cnt-ex{flex-wrap:wrap;max-width:100px;row-gap:1px}
+/* 設計図の札があるボス戦：手札と山札を縦に2段にして、札とぶつからないように */
+.pbar.has-bp .counts .cnt-row{flex-direction:column;align-items:flex-start;gap:0}
+.pbar.has-bp .counts .cnt-row b{font-size:13px}
+.pbar.has-bp .counts .cnt-row .ic-hand,.pbar.has-bp .counts .cnt-row .ic-deck{transform:scale(.8);transform-origin:left center;width:15px}

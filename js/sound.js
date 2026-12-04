@@ -106,6 +106,13 @@ const Sound = {
         case "wardBreak": this.noise(0, 0.08, 0.5, 5200); for (let i = 0; i < 4; i++) this.sweep(0.02 + i * 0.03, 0.12, 0.28, 7000 - i * 700, 2600, 5); [1568, 1175, 880].forEach((f, i) => this.tone(f, 0.04 + i * 0.05, 0.3, "triangle", 0.14, f * 0.7)); break;   // ガラスが割れる
         case "destroy": this.noise(0, 0.35, 0.6, 180); this.tone(200, 0, 0.35, "sawtooth", 0.2, 40); break;
         case "turn": this.tone(587, 0, 0.18, "sine", 0.3); this.tone(880, 0.12, 0.25, "sine", 0.3); break;
+        case "bell": {   // ターンが変わった「ゴーン」（12-04 オーナー：重厚な鐘の音）。level 0＝自分の番（少し明るい）・1＝相手の番（低く重い）
+          const f = level ? 98 : 131;
+          this.noise(0, 0.05, 0.18, 1800);   // 打った瞬間
+          [[0.5, 0.32, 3.2], [1, 0.28, 2.6], [1.006, 0.16, 2.4], [1.19, 0.12, 1.8], [1.5, 0.1, 1.5], [2, 0.12, 1.4], [2.5, 0.06, 0.9], [3, 0.05, 0.7], [4.2, 0.03, 0.45]]
+            .forEach(([k, v, d]) => this.tone(f * k, 0, d, "sine", v));
+          break;
+        }
         case "win": [523, 659, 784, 1047].forEach((f, i) => this.tone(f, i * 0.12, 0.35, "triangle", 0.3)); break;
         case "lose": [392, 349, 311, 262].forEach((f, i) => this.tone(f, i * 0.16, 0.4, "sine", 0.25)); break;
         case "open": this.noise(0, 0.4, 0.3, 2400); this.tone(220, 0, 0.4, "triangle", 0.2, 440); break;

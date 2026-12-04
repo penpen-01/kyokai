@@ -67,7 +67,7 @@ const Motion = {
     if (!el || !tg) return;
     const m = /data-uid="(\d+)"/.exec(fromSel), u = m && typeof findUnit === "function" ? findUnit(+m[1]) : null;
     const tier = this.tierOf(u), c = u && DEF[u.id];
-    this.hit = { tier, color: (c && this.HIT_COLOR[c.world]) || "#ffd56a", t: Date.now() + 1400 };
+    this.hit = { tier, color: (c && this.HIT_COLOR[c.world]) || "#ffd56a", t: Date.now() + 1400, from: fromSel };
     Sound.play("swing");
     if (this.reduced) return;
     const a = el.getBoundingClientRect(), b = tg.getBoundingClientRect();
@@ -84,8 +84,10 @@ const Motion = {
     this.hold(OUT);
   },
   /* ぶつかった所の光（ダメージを受けた所）。face：プレイヤーへの攻撃 */
-  impact(r, face) {
+  impact(r, face, el) {
     if (this.reduced || !r || !r.width) return;
+    // 攻撃したキャラが受けた反撃のダメージには、攻撃の光をかけない（12-04 オーナー）。小さな輪だけ
+    if (el && this.hit && Date.now() < this.hit.t && el.matches && el.matches(this.hit.from)) { this.spark(r); return; }
     const h = this.hit && Date.now() < this.hit.t ? this.hit : { tier: 1, color: "#ffd56a" };
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2, L = $("#fx");
     const add = (cls, ms, st = {}) => { const e = document.createElement("i"); e.className = "hitfx " + cls; e.style.left = cx + "px"; e.style.top = cy + "px"; e.style.setProperty("--hc", h.color); Object.entries(st).forEach(([k, v]) => e.style.setProperty(k, v)); L.appendChild(e); setTimeout(() => e.remove(), ms); return e; };

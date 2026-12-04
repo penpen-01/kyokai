@@ -146,8 +146,8 @@ const Stamps = {
   btnHTML() {
     if (!S || S.over || (S.battle && S.battle.kind === "tutorial") || MODE === "sim") return "";
     // 12-04 オーナー：吹き出しだけだと初めての人が気づかない → 自分のスタンプの絵＋「スタンプ」の文字
-    const s = STAMPS.find(x => x.id === this.set()[0]);
-    return `<button type="button" class="stamp-btn" data-act="stampMenu" aria-label="スタンプを送る">${s && s.art ? `<img src="${esc(s.art)}" alt="" draggable="false">` : STAMP_IC}<b>スタンプ</b></button>`;
+    // 自分のスタンプの絵だとずっと見えていてうるさい（12-04 オーナー）→ 笑顔のふきだしのアイコン＋「スタンプ」の札
+    return `<button type="button" class="stamp-btn" data-act="stampMenu" aria-label="スタンプを送る">${STAMP_IC}<b>スタンプ</b></button>`;
   },
   menu() {
     const old = document.querySelector(".stamp-menu"); if (old) { old.remove(); return; }
@@ -195,7 +195,7 @@ const Stamps = {
     setTimeout(() => el.remove(), 2700);
   }
 };
-const STAMP_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="10.5" r="1.2" fill="currentColor"/><circle cx="15" cy="10.5" r="1.2" fill="currentColor"/></svg>';
+const STAMP_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c-4.7 0-8.5 3.2-8.5 7.2 0 2.2 1.2 4.2 3 5.5L5.8 20l4.1-2.2c.7.1 1.4.2 2.1.2 4.7 0 8.5-3.2 8.5-7.3S16.7 3.5 12 3.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="9" cy="9.8" r="1.1" fill="currentColor"/><circle cx="15" cy="9.8" r="1.1" fill="currentColor"/><path d="M8.8 12.6c.8 1 1.9 1.5 3.2 1.5s2.4-.5 3.2-1.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
 
 /* ---------- プロフィール ---------- */
 const Profile = {

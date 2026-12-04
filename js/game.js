@@ -2462,8 +2462,8 @@ function nameMarquee(name) {
 }
 const MENU_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>';
 /* 手札・山札の数のアイコン（12-04 オーナー：文字より小さくわかりやすく） */
-const HAND_IC = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="9" height="13" rx="1.5" transform="rotate(-14 8 12.5)"/><rect x="10.5" y="4.5" width="9" height="13" rx="1.5" transform="rotate(10 15 11)"/></svg>`;
-const DECK_IC = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="15" rx="1.5"/><path d="M4.5 6.5v13a1.5 1.5 0 0 0 1.5 1.5h10.5"/><path d="M12 7.5l2.2 3-2.2 3-2.2-3z"/></svg>`;
+const HAND_IC = `<span class="ic-hand" aria-hidden="true"><i></i><i></i></span>`;   // 扇に開いた2枚のカードの裏
+const DECK_IC = `<span class="ic-deck" aria-hidden="true"><i></i></span>`;   // 重なったカードの裏
 function pbarHTML(pi) {
   const p = S.players[pi];
   const tgt = (ui.mode === "attack" && pi === OP && canAttackPlayer(ME, selectedUnit())) || (ui.mode === "target" && pi === OP && curRole() === "enemyF" && faceOK(DEF[S.players[ME].hand[ui.sel.idx]], ui.gear));
@@ -2482,8 +2482,8 @@ function pbarHTML(pi) {
       <span class="bp-card" ${bpRec && DEF[bpRec] && DEF[bpRec].art ? `style="background-image:url('${esc(DEF[bpRec].art)}')"` : ""}>${bpRec ? "" : "？"}</span><small>設計図</small></button>` : "";
   const extra = `${p.ward ? `<i class="cnt-ward">結界</i>` : ""}${gearN ? `<i class="cnt-gear">歯車 ${gearN}</i>` : ""}${usedN ? `<i class="cnt-used">使用 ${usedN}枚</i>` : ""}`;
   const left = pi === OP
-    ? `<button type="button" class="menubtn" data-act="menu" aria-label="メニュー">${MENU_ICON}</button><span class="counts"><span class="cnt-row"><i class="cnt-h" aria-label="手札 ${p.hand.length}枚">${HAND_IC}<b>${p.hand.length}</b></i><i class="cnt-d" aria-label="山札 ${p.deck.length}枚">${DECK_IC}<b>${p.deck.length}</b></i></span>${extra}</span>`
-    : `${DATA_INFO.draft ? '<span class="draftbadge">試遊中</span>' : ""}${typeof Stamps !== "undefined" ? Stamps.btnHTML() : ""}<span class="counts"><span class="cnt-row"><i class="cnt-h" aria-label="手札 ${p.hand.length}枚（${CONFIG.HAND_MAX}枚まで）">${HAND_IC}<b>${p.hand.length}</b><small>/${CONFIG.HAND_MAX}</small></i></span>${extra}</span>`;
+    ? `<button type="button" class="menubtn" data-act="menu" aria-label="メニュー">${MENU_ICON}</button><span class="counts"><span class="cnt-row"><i class="cnt-h" aria-label="手札 ${p.hand.length}枚">${HAND_IC}<b>${p.hand.length}</b></i><i class="cnt-d" aria-label="山札 ${p.deck.length}枚">${DECK_IC}<b>${p.deck.length}</b></i></span>${extra ? `<span class="cnt-ex">${extra}</span>` : ""}</span>`
+    : `${DATA_INFO.draft ? '<span class="draftbadge">試遊中</span>' : ""}${typeof Stamps !== "undefined" ? Stamps.btnHTML() : ""}<span class="counts"><span class="cnt-row"><i class="cnt-h" aria-label="手札 ${p.hand.length}枚（${CONFIG.HAND_MAX}枚まで）">${HAND_IC}<b>${p.hand.length}</b><small>/${CONFIG.HAND_MAX}</small></i></span>${extra ? `<span class="cnt-ex">${extra}</span>` : ""}</span>`;
   const hp = Math.max(0, p.hp);
   // スキン：その人のスリーブ（手札の裏）とアイコンの枠
   // 相手は相手のスリーブ（CPU は付けていないので初期の裏面）。変数の url は css/ 基準になるので絶対パスにする
@@ -3291,7 +3291,7 @@ function runFx(sel, text, cls) {
     if (el.classList.contains("avatar")) f.style.borderRadius = "50%";
     layer.appendChild(f);
     setTimeout(() => f.remove(), 500);
-    Motion.impact(r, el.classList.contains("avatar"));   // 攻撃の重さで光が変わる（12-04）
+    Motion.impact(r, el.classList.contains("avatar"), el);   // 攻撃の重さで光が変わる（12-04）
   }
   const t = document.createElement("span");
   t.className = "float " + cls + (cls === "trig" || /^[+\-−]?\d/.test(text) ? "" : " word") + (/^[+\-−]?\d+$/.test(text) && (cls === "dmg" || cls === "heal") ? " num" : "");   // 数字は大きく、言葉（解除・奪った など）は小さな札に

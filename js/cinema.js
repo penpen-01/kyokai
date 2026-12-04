@@ -180,7 +180,7 @@ const Cinema = {
     const el = this.layer("turnc " + (mine ? "mine" : "theirs"),
       `<div class="cv-turn"><b>${mine ? "あなたのターン" : "相手のターン"}</b><small>ターン${own}${mine ? ` ・ エナジー ${S.players[ME].e}` : ""}</small></div>`, false);
     el.style.pointerEvents = "none";
-    if (mine) Sound.play("turn");
+    Sound.play("bell", mine ? 0 : 1);   // 12-04：ターンが変わるたびに鐘の音（自分・相手とも）
     return Motion.reduced ? 600 : 900;
   }
 };
