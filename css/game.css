@@ -4962,3 +4962,8 @@ html.eco .hf-rays,html.eco .hf-burst{display:none}
 .panel.solo-panel.fit .solo-main{flex:2.6 1 0;min-height:0;grid-template-rows:1.7fr 1fr}
 .panel.solo-panel.fit .solo-sub{flex:1 1 0;min-height:0}
 .panel.solo-panel.fit .solo-main .lvl,.panel.solo-panel.fit .solo-sub .lvl{min-height:0;height:100%}
+
+/* ホームのお金：数字の後ろに小さく単位（12-05 オーナー：案A）。G＝ゴールド・個＝魔石 */
+.hb-left .goldtag>span::after,.hb-left .stonetag>span::after{font-family:var(--f-body);font-size:.55em;font-weight:700;margin-left:4px;letter-spacing:.02em}
+.hb-left .goldtag>span::after{content:"G";color:#d8c48e}
+.hb-left .stonetag>span::after{content:"個";color:#c8b8ff}
