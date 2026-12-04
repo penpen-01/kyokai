@@ -74,13 +74,13 @@ const Motion = {
     const dx = (b.left + b.width / 2 - (a.left + a.width / 2)) * 0.8;
     const dy = (b.top + b.height / 2 - (a.top + a.height / 2)) * 0.8;
     this.lift(el);
-    const OUT = [0, 300, 360, 440][tier], back = [0, .07, .1, .15][tier], up = [0, 1.08, 1.13, 1.2][tier];
+    const OUT = [0, 300, 330, 370][tier], back = [0, .07, .1, .14][tier], up = [0, 1.08, 1.13, 1.2][tier];   // 12-04 オーナー：テンポが悪い → ためを短く
     el.animate([
       { transform: "none" },
       { transform: `translate(${-dx * back}px, ${-dy * back}px) scale(${up})`, offset: tier === 3 ? .55 : .4 },
       { transform: `translate(${dx}px, ${dy}px) scale(${up + .04}) rotate(${dx >= 0 ? 5 : -5}deg)` }
     ], { duration: OUT, easing: "cubic-bezier(.55,0,.85,.45)", fill: "forwards" });
-    this.ret = { sel: fromSel, dx, dy, end: Date.now() + OUT + 260 + (tier === 3 ? 140 : 0) };
+    this.ret = { sel: fromSel, dx, dy, end: Date.now() + OUT + 260 };
     this.hold(OUT);
   },
   /* ぶつかった所の光（ダメージを受けた所）。face：プレイヤーへの攻撃 */
@@ -102,8 +102,8 @@ const Motion = {
         { transform: `translate(calc(-50% + ${Math.cos(ang) * d}px), calc(-50% + ${Math.sin(ang) * d}px)) rotate(45deg) scale(.2)`, opacity: 0 }],
         { duration: 420 + Math.random() * 200, easing: "cubic-bezier(.15,.8,.35,1)", fill: "forwards" });
     }
-    // 重い攻撃：ぶつかった瞬間に少し止める（ヒットストップ）＋小さな揺れ
-    if (h.tier >= 3) { this.hold(Math.max(this.until - Date.now(), 150)); if (!face) this.shake(.5); }
+    // 重い攻撃：小さな揺れ（止める「ヒットストップ」は 12-04 オーナー：テンポが悪い → やめた）
+    if (h.tier >= 3 && !face) this.shake(.5);
     if (face) this.shake(h.tier >= 3 ? 1.4 : h.tier >= 2 ? 1 : .7);
   },
   /* 他のカードより手前に出す */

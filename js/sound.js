@@ -106,11 +106,28 @@ const Sound = {
         case "wardBreak": this.noise(0, 0.08, 0.5, 5200); for (let i = 0; i < 4; i++) this.sweep(0.02 + i * 0.03, 0.12, 0.28, 7000 - i * 700, 2600, 5); [1568, 1175, 880].forEach((f, i) => this.tone(f, 0.04 + i * 0.05, 0.3, "triangle", 0.14, f * 0.7)); break;   // ガラスが割れる
         case "destroy": this.noise(0, 0.35, 0.6, 180); this.tone(200, 0, 0.35, "sawtooth", 0.2, 40); break;
         case "turn": this.tone(587, 0, 0.18, "sine", 0.3); this.tone(880, 0.12, 0.25, "sine", 0.3); break;
-        case "bell": {   // ターンが変わった「ゴーン」（12-04 オーナー：重厚な鐘の音）。level 0＝自分の番（少し明るい）・1＝相手の番（低く重い）
-          const f = level ? 98 : 131;
-          this.noise(0, 0.05, 0.18, 1800);   // 打った瞬間
-          [[0.5, 0.32, 3.2], [1, 0.28, 2.6], [1.006, 0.16, 2.4], [1.19, 0.12, 1.8], [1.5, 0.1, 1.5], [2, 0.12, 1.4], [2.5, 0.06, 0.9], [3, 0.05, 0.7], [4.2, 0.03, 0.45]]
-            .forEach(([k, v, d]) => this.tone(f * k, 0, d, "sine", v));
+        case "bell": {   // ターンが変わった「ゴーン」（12-04 オーナー：重厚な鐘。1回目は小さく軽かった → 低く・長く・響きを足した）。level 0＝自分の番・1＝相手の番（さらに低い）
+          const c = this.ctx, t = c.currentTime, f = level ? 62 : 78;
+          if (!this.bellVerb) {   // 響き（大きな石の聖堂のような残響）を一度だけ作る
+            const len = Math.floor(c.sampleRate * 3.4), b = c.createBuffer(2, len, c.sampleRate);
+            for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let k = 0; k < len; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / len, 2.4); }
+            this.bellVerb = b;
+          }
+          const out = c.createGain(), comp = c.createDynamicsCompressor(), cv = c.createConvolver(), wet = c.createGain();
+          out.gain.value = 0.9; comp.threshold.value = -14; comp.ratio.value = 4; cv.buffer = this.bellVerb; wet.gain.value = 0.5;
+          out.connect(comp); comp.connect(this.master); comp.connect(cv); cv.connect(wet); wet.connect(this.master);
+          const part = (k, v, d, type = "sine") => { const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f * k;
+            g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+            o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.05); };
+          // 鐘の倍音（ハム・基音・短三度・五度・ナミナル…）。少しずらした組でうなりを出す
+          [[0.5, .5, 6], [0.504, .28, 6], [1, .55, 4.8], [1.005, .3, 4.6], [1.19, .36, 3.4], [1.5, .2, 2.8], [2, .38, 2.8], [2.012, .18, 2.6], [2.5, .14, 1.8], [2.66, .12, 1.6], [3, .12, 1.3], [4.08, .07, .8], [5.3, .04, .5]]
+            .forEach(([k, v, d]) => part(k, v, d));
+          // 打った瞬間の重い「ドン」
+          const o = c.createOscillator(), g = c.createGain(); o.type = "triangle";
+          o.frequency.setValueAtTime(f * 2, t); o.frequency.exponentialRampToValueAtTime(f * 0.5, t + 0.3);
+          g.gain.setValueAtTime(0.8, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+          o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.45);
+          this.noise(0, 0.05, 0.3, 700);
           break;
         }
         case "win": [523, 659, 784, 1047].forEach((f, i) => this.tone(f, i * 0.12, 0.35, "triangle", 0.3)); break;
