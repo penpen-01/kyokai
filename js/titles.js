@@ -145,7 +145,9 @@ const Stamps = {
   /* 対戦中のボタン（自分の情報欄の横） */
   btnHTML() {
     if (!S || S.over || (S.battle && S.battle.kind === "tutorial") || MODE === "sim") return "";
-    return `<button type="button" class="stamp-btn" data-act="stampMenu" aria-label="スタンプ">${STAMP_IC}</button>`;
+    // 12-04 オーナー：吹き出しだけだと初めての人が気づかない → 自分のスタンプの絵＋「スタンプ」の文字
+    const s = STAMPS.find(x => x.id === this.set()[0]);
+    return `<button type="button" class="stamp-btn" data-act="stampMenu" aria-label="スタンプを送る">${s && s.art ? `<img src="${esc(s.art)}" alt="" draggable="false">` : STAMP_IC}<b>スタンプ</b></button>`;
   },
   menu() {
     const old = document.querySelector(".stamp-menu"); if (old) { old.remove(); return; }

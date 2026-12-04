@@ -3424,7 +3424,7 @@ const GNav = {
       // 上の帯の「戻る」は下のメニューの画面では隠しているので、ホームに戻るだけの画面（パック・ショップなどのタブの最初の画面）以外では見せる
       // 12-04 オーナー：CPU戦・練習・塔などから「一人で遊ぶ」へ戻るボタンがなく、ホームに戻るしかなかった
       const topAct = ((/class="topbar"[^>]*>\s*<button[^>]*data-act="(\w+)"/.exec(html)) || [])[1] || "";
-      o.classList.toggle("gnav-sub", !!topAct && !["back", "goHome"].includes(topAct));
+      o.classList.toggle("gnav-sub", !!topAct && !["back", "goHome", "deckBack"].includes(topAct));
       nav.innerHTML = `${topBack ? "" : `<button type="button" class="navbtn gback" data-act="${back}" aria-label="戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><b>戻る</b></button>`}
         ${b("goHome", HOME_IMG("home"), "ホーム", "home")}${b("decks", HOME_IMG("decks"), "デッキ", "decks")}${b("packs", HOME_IMG("packs"), "パック", "packs")}${goldOK ? b("shop", HOME_IMG("shop"), "ショップ", "shop") : `<button type="button" class="navbtn" disabled>${HOME_IMG("shop")}<b>ショップ</b></button>`}${b("cards", HOME_IMG("cards"), "カード", "cards")}`;
     }

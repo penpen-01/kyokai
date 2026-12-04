@@ -4780,3 +4780,18 @@ body:has(#overlay:not([hidden])) .digp.peek .pick-back,body:has(#tkpop) .digp.pe
 .pr-go{position:fixed;z-index:45;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(140px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center}
 .pr-go .deb-btn{max-width:420px;height:52px;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.55)}
 .overlay.gfab-on .panel.pr-panel::after{height:calc(210px + env(safe-area-inset-bottom,0px))}
+
+/* 対戦：自分の山札を大きく（12-04 オーナー）。枚数は札の下に重ねる */
+.pile{width:58px}
+.pback{width:54px;height:76px;border-radius:5px}
+.pile b{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);min-width:26px;text-align:center;font-size:13px;font-weight:800;padding:2px 6px;border-radius:99px;
+  color:#fff3cf;background:rgba(10,12,24,.9);border:1px solid rgba(232,195,106,.6)}
+/* スタンプのボタン：自分のスタンプの絵を丸く大きく＋下に「スタンプ」の札（12-04 オーナー：吹き出しだけだと気づかない）。
+   横に広げると手札の枚数が顔の下にもぐるので、幅は丸1つ分 */
+.stamp-btn{position:relative;width:42px;height:42px;margin-right:8px;border-radius:50%;overflow:visible;
+  background:radial-gradient(circle at 50% 35%,#2c3152,#14172b);box-shadow:0 0 0 2px #c9a24e,0 0 10px rgba(255,214,120,.35),0 3px 8px rgba(0,0,0,.5)}
+.stamp-btn img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.stamp-btn svg{width:20px;height:20px;color:#ffe2a0}
+.stamp-btn b{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);white-space:nowrap;font-size:10px;font-weight:800;line-height:1;padding:2px 5px;border-radius:99px;
+  color:#1a1408;background:linear-gradient(180deg,#ffe8a8,#d8b468);box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.stamp-btn:active{transform:scale(.95)}
