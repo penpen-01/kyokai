@@ -3413,7 +3413,7 @@ const GNav = {
     if (!nav) { nav = document.createElement("nav"); nav.id = "gnav"; nav.className = "homenav gnav-bar"; nav.setAttribute("aria-label", "メニュー"); o.after(nav); }
     if (!fab) { fab = document.createElement("button"); fab.id = "gfab"; fab.type = "button"; fab.className = "gfab"; fab.dataset.act = "fabDeck"; nav.after(fab); }
     const on = has("nv-on") && !DATA_INFO.draft;
-    o.classList.toggle("gnav-on", on); nav.hidden = !on;
+    o.classList.toggle("gnav-on", on); nav.hidden = !on; if (!on) o.classList.remove("gnav-sub");
     if (on) {
       const tab = ((/(?:^|\s)nv-t-(\w+)/.exec(head)) || [])[1] || "";
       const back = ((/(?:^|\s)nv-back-(\w+)/.exec(head)) || [])[1] || ((/class="topbar"[^>]*>\s*<button[^>]*data-act="(\w+)"/.exec(html)) || [])[1] || "back";
@@ -3421,6 +3421,10 @@ const GNav = {
       const b = (act, ic, label, t) => `<button type="button" class="navbtn ${tab === t ? "on" : ""}" data-act="${act}" ${tab === t ? 'aria-current="page"' : ""}>${ic}<b>${label}</b></button>`;
       // 11-30 フィードバック：下のメニューはどの画面でも5つで固定（並びがずれないように）。戻るは上の帯の「戻る」に任せる。上に戻るボタンがない画面だけ、下に戻るを出す
       const topBack = /class="topbar"[^>]*>\s*<button/.test(html);
+      // 上の帯の「戻る」は下のメニューの画面では隠しているので、ホームに戻るだけの画面（パック・ショップなどのタブの最初の画面）以外では見せる
+      // 12-04 オーナー：CPU戦・練習・塔などから「一人で遊ぶ」へ戻るボタンがなく、ホームに戻るしかなかった
+      const topAct = ((/class="topbar"[^>]*>\s*<button[^>]*data-act="(\w+)"/.exec(html)) || [])[1] || "";
+      o.classList.toggle("gnav-sub", !!topAct && !["back", "goHome"].includes(topAct));
       nav.innerHTML = `${topBack ? "" : `<button type="button" class="navbtn gback" data-act="${back}" aria-label="戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><b>戻る</b></button>`}
         ${b("goHome", HOME_IMG("home"), "ホーム", "home")}${b("decks", HOME_IMG("decks"), "デッキ", "decks")}${b("packs", HOME_IMG("packs"), "パック", "packs")}${goldOK ? b("shop", HOME_IMG("shop"), "ショップ", "shop") : `<button type="button" class="navbtn" disabled>${HOME_IMG("shop")}<b>ショップ</b></button>`}${b("cards", HOME_IMG("cards"), "カード", "cards")}`;
     }
@@ -4032,7 +4036,7 @@ function showPractice() {
       <span class="cs-deck-art" ${k ? `style="background-image:url('${esc(k.art)}')"` : ""}></span>
       <span class="cs-deck-txt"><small>${tag}</small><b>${esc(d.name)}</b></span>${PRACTICE.deck === d.id ? `<span class="usingtag">CPU が使う</span>` : ""}</button>`; };
   const lv = cpuLevels(false).map(([k, v]) => `<button type="button" data-act="prLevel" data-v="${k}" aria-pressed="${PRACTICE.level === k}">${v.label}</button>`).join("");
-  openOverlay(`<div class="panel nv-on nv-fab nv-t-play nv-ret-practice">
+  openOverlay(`<div class="panel nv-on nv-fab nv-t-play nv-ret-practice pr-panel">
     ${Decks.topbar("練習対戦", "solo", helpBtn("練習対戦", "自分のデッキやCPU用のデッキを、CPUに使わせて戦えます。あなたは左下のデッキで戦います。<br>練習なので、Gと連勝はつきません。"))}
     ${ruleChips(["Gなし", "連勝なし"])}
     <h3 class="sec">CPU の強さ</h3>
@@ -4040,7 +4044,7 @@ function showPractice() {
     <h3 class="sec">CPU に使わせるデッキ</h3>
     <div class="pr-list">${mine.map(d => row(d, d.free ? "サンプルデッキ" : "あなたのデッキ")).join("") || `<p class="hint">使えるデッキがありません。</p>`}</div>
     <details class="pr-more"><summary>CPU 用のデッキから選ぶ</summary><div class="pr-list">${cpu.map(d => row(d, `${CPU_LEVELS[d.level] ? CPU_LEVELS[d.level].label : ""}CPU用`)).join("")}</div></details>
-    <button type="button" class="btn primary" data-act="prStart" ${PRACTICE.deck ? "" : "disabled"}>練習対戦をはじめる</button>
+    <div class="pr-go"><button type="button" class="deb-btn main" data-act="prStart" ${PRACTICE.deck ? "" : "disabled"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 15.5 8.5M15.5 8.5l1-4 3.5-1-1 3.5-4 1zM19 19 8.5 8.5M8.5 8.5l-1-4L4 3.5l1 3.5 4 1zM7 15l2 2M17 15l-2 2"/></svg><span>練習対戦をはじめる</span></button></div>
   </div>`, "start", true);
 }
 function startPractice() {

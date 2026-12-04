@@ -4763,3 +4763,20 @@ body:has(#overlay:not([hidden])) .digp.peek .pick-back,body:has(#tkpop) .digp.pe
 .lvw-g b{font-size:15px;color:#ffe08a}
 .lvw-on{position:absolute;top:-7px;left:8px;font-size:10px;font-weight:800;color:#1a1408;background:linear-gradient(180deg,#ffe8a8,#d8b468);border-radius:6px;padding:1px 6px}
 .lvw .hint{margin:10px 0 0}
+
+/* 下のメニューの画面の上の「戻る」（12-04 オーナー：CPU戦・練習・塔などから一人で遊ぶへ戻れなかった）。
+   ホームへ戻るだけの画面（タブの最初の画面）では今まで通り隠す（.gnav-sub が付かない） */
+.overlay.gnav-on.gnav-sub .topbar > .btn.sm:first-child{display:inline-flex;align-items:center;justify-content:center;gap:2px;flex:none;
+  height:38px;padding:0 13px 0 9px;margin-right:2px;border-radius:99px;font-size:0;color:#ffe2a0;
+  background:linear-gradient(180deg,rgba(40,34,18,.85),rgba(18,16,10,.9));border:1px solid rgba(232,195,106,.6);box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.overlay.gnav-on.gnav-sub .topbar > .btn.sm:first-child::before{content:"";width:18px;height:18px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E") center/contain no-repeat}
+.overlay.gnav-on.gnav-sub .topbar > .btn.sm:first-child::after{content:"戻る";font-size:13px;font-weight:800}
+.overlay.gnav-on.gnav-sub .topbar > .btn.sm:first-child:active{transform:scale(.96)}
+.overlay.gnav-on.gnav-sub .topbar > b{padding-left:14px}
+
+/* 練習対戦：「はじめる」を下に固定（12-04 オーナー：下までスクロールしないと押せなかった）。左下のデッキボタンの上に置く */
+.pr-go{position:fixed;z-index:45;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(140px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center}
+.pr-go .deb-btn{max-width:420px;height:52px;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.55)}
+.overlay.gfab-on .panel.pr-panel::after{height:calc(210px + env(safe-area-inset-bottom,0px))}
