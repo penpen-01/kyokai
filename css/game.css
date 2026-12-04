@@ -4914,3 +4914,24 @@ html.eco .hf-rays,html.eco .hf-burst{display:none}
 .cl-dm .dmodal-body > .btn.dm-close{position:static;margin:16px 0 4px;box-shadow:none;background:rgba(40,34,18,.55)}
 .dm-try{top:-10px;bottom:auto}
 .cl-dm .dmodal-card .dm-try{z-index:20;top:-12px}   /* カードの光の加工より前に（12-05：後ろに隠れていた） */
+/* ショップの店番のふきだしは高さを固定（12-05 オーナー：言葉の長さやボタンの有無で帯の高さが変わり、下が上下に動いていた）。
+   いちばん長い形（2行、または1行＋「〜を見る」ボタン）に合わせる */
+.sh-sticky .kp-mini .kp-bubble{height:70px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+/* パラレルのないパック：パラレルの行の分を、パックの絵の上下に半分ずつ分ける（下にまとまった空きを作らず、どのパックも絵の大きさをそろえる。12-05） */
+.pkshop .pk2.nopara .pk2-stage{padding:18px 0}
+
+/* パックを買うボタン（12-05 作り直し）：デッキ編成の下と同じ金の枠（ui/tab-off・tab-on）＋パックの絵とGの硬貨。10パックは2つ重ねて×10 */
+.pkshop .pk-btn.pkb{flex-direction:row;justify-content:center;gap:8px;height:64px;padding:0 8px;border-radius:0;background:none;box-shadow:none;
+  border:solid transparent;border-width:11px 13px;border-image:url("../ui/tab-off.webp") 56 64 fill / 11px 13px stretch;color:#ead9ab}
+.pkshop .pk-btn.pkb.ten{border-image-source:url("../ui/tab-on.webp");color:#1a1408;filter:drop-shadow(0 0 10px rgba(255,214,120,.3))}
+.pkb-ic{position:relative;width:30px;height:36px;flex:none}
+.pkb-ic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+.pkb-ic.ten{width:38px}
+.pkb-ic.ten img:first-child{left:-2px;transform:rotate(-10deg) scale(.9)}
+.pkb-ic.ten img:nth-child(2){left:8px;transform:rotate(8deg)}
+.pkb-ic i{position:absolute;right:-6px;bottom:-4px;font-style:normal;font-size:11px;font-weight:900;color:#fff;background:#8a2a14;border:1px solid #ffd9a0;border-radius:6px;padding:0 3px;line-height:1.3}
+.pkb-t{display:flex;flex-direction:column;align-items:flex-start;line-height:1.1}
+.pkshop .pkb-t small{font-size:11.5px;font-weight:800;color:inherit;opacity:.85}
+.pkshop .pkb-t b{display:flex;align-items:center;gap:4px;font-family:var(--f-display);font-size:21px;font-weight:800;line-height:1.15}
+.pkb-g{width:18px;height:18px}
+.pkshop .pk-btn.pkb[disabled]{opacity:.45;filter:none}

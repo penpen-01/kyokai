@@ -191,17 +191,17 @@ const Packs = {
       const got = Account.status === "free" ? 0 : pool.filter(c => Account.owned(c.id) > 0).length;
       const ten = p.price * 10, t = title(p), art = this.art(p);
       const tk = Account.tickets, srt = Account.srTickets;
-      return `<section class="pk2 ${p.id === this.cur ? "on" : ""}" data-pk="${esc(p.id)}" aria-label="${esc(p.name)}">
+      return `<section class="pk2 ${p.id === this.cur ? "on" : ""} ${this.paraList(p).length ? "" : "nopara"}" data-pk="${esc(p.id)}" aria-label="${esc(p.name)}">
         <div class="pk2-stage">${this.foilHTML(p, "shop", `<span class="foil-size">${p.size}枚入り</span>`)}</div>
         <div class="pk2-meta">
           ${Account.status === "free" ? "" : `<div class="pk2-got"><span>集めたカード <b>${got}</b>/${pool.length}</span><i><s style="width:${pool.length ? Math.round(got / pool.length * 100) : 0}%"></s></i></div>`}
           <div class="pk2-rar">${RARITY_ORDER.map(r => `<span><i class="rtag r-${r}">${RARITY_SHORT[r]}</i>${cnt(r)}</span>`).join("")}</div>
           ${(() => { const pl = this.paraList(p); // パラレルのないパックにも同じ高さの空きを置く（パックごとに絵の大きさが変わらないように。11-30）
-            return pl.length ? `<div class="pk2-para"><span>★パラレル（別イラスト）入り</span><span>ゲット <b>${Account.status === "free" ? 0 : this.paraOwned(p).length}</b>/${pl.length}種</span></div>` : `<div class="pk2-para none" aria-hidden="true"><span>　</span></div>`; })()}
+            return pl.length ? `<div class="pk2-para"><span>★パラレル（別イラスト）入り</span><span>ゲット <b>${Account.status === "free" ? 0 : this.paraOwned(p).length}</b>/${pl.length}種</span></div>` : ""; })()}
         </div>
         <div class="pk-buy">
-          <button type="button" class="pk-btn one" data-act="packOpen" data-id="${esc(p.id)}" ${Account.gold < p.price || !can ? "disabled" : ""}><small>1パック</small><b>${p.price}G</b></button>
-          <button type="button" class="pk-btn ten" data-act="packOpen10" data-id="${esc(p.id)}" ${Account.gold < ten || !can ? "disabled" : ""}><small>10パック</small><b>${ten}G</b></button>
+          <button type="button" class="pk-btn one pkb" data-act="packOpen" data-id="${esc(p.id)}" ${Account.gold < p.price || !can ? "disabled" : ""}><span class="pkb-ic"><img src="ui/ic/packs.webp" alt="" draggable="false"></span><span class="pkb-t"><small>1パック</small><b><img class="pkb-g" src="ui/cur-gold.webp" alt="" draggable="false">${p.price.toLocaleString()}</b></span></button>
+          <button type="button" class="pk-btn ten pkb" data-act="packOpen10" data-id="${esc(p.id)}" ${Account.gold < ten || !can ? "disabled" : ""}><span class="pkb-ic ten"><img src="ui/ic/packs.webp" alt="" draggable="false"><img src="ui/ic/packs.webp" alt="" draggable="false"><i>×10</i></span><span class="pkb-t"><small>10パック</small><b><img class="pkb-g" src="ui/cur-gold.webp" alt="" draggable="false">${ten.toLocaleString()}</b></span></button>
         </div>
         ${tk > 0 || srt > 0 ? `<div class="pk-tk">
           ${srt > 0 ? `<button type="button" class="pk-chip sr" data-act="packOpenSR" data-id="${esc(p.id)}" ${can ? "" : "disabled"}>SR確定券で開ける<small>${srt}枚</small></button>` : ""}
@@ -250,9 +250,21 @@ const Packs = {
     const left = Skins.paraCands(this.pool(p).map(c => c.id)).length;
     return `<p class="pk-para"><b>★パラレル</b>1パックにつき${+(this.paraRate() * 100).toFixed(2)}%で、最後の1枚が別イラスト付きのカードになります（元のカード1枚＋別イラスト）。持っていないパラレルから選ばれます。<small>このパックのパラレル：まだ持っていない ${left}/${all.length}種${left ? "" : "（全部持っているので、もう出ません）"}</small></p>`;
   },
+  /* パックの画面の高さを、下のメニューのすぐ上までに合わせる（12-05 オーナー：iPhone では下に空きがあり、パックが小さかった。
+     100dvh の計算はアプリとして開いたときに合わないことがあるので、実際の位置から決める） */
+  fitShop() {
+    const pn = document.querySelector(".panel.pkshop"); if (!pn) return;
+    const nav = document.getElementById("gnav");
+    const bottom = nav && !nav.hidden ? nav.getBoundingClientRect().top : innerHeight;
+    const top = pn.getBoundingClientRect().top + (document.getElementById("overlay").scrollTop || 0);
+    const h = Math.floor(bottom - top - 8);
+    if (h > 300) pn.style.height = h + "px";
+  },
   /* 横並びのパック：真ん中に来たパックを「選択中」にして、タブと合わせる */
   bindTrack() {
     const tr = $("#pk-track"); if (!tr) return;
+    this.fitShop();
+    if (!this.fitBound) { this.fitBound = true; addEventListener("resize", () => this.fitShop()); }
     const slides = [...tr.querySelectorAll(".pk2")];
     const center = (el, smooth) => tr.scrollTo({ left: el.offsetLeft - (tr.clientWidth - el.clientWidth) / 2, behavior: smooth && !Motion.reduced ? "smooth" : "auto" });
     const cur = slides.find(s => s.dataset.pk === this.cur);
