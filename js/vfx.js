@@ -186,10 +186,11 @@ const Vfx = {
 
   /* 捨てられたカードを真ん中に見せる（両方の画面） */
   reveal(id, pi, label, R) {
-    const d = DEF[id]; if (!d) return;
+    // 何枚かまとめて捨てたときは、横に並べて1回で見せる（12-04 オーナー：舟唄の2枚が1枚ずつで長い）
+    const ids = String(id || "").split(",").filter(x => DEF[x]); if (!ids.length) return;
     const w = document.createElement("div");
-    w.className = "castshow v-reveal";
-    w.innerHTML = `<div class="castlabel">${esc(S && S.players[pi] ? S.players[pi].name : "")}の${esc(label)}</div><div class="castcard">${cardHTML(d, { pi })}</div>`;
+    w.className = "castshow v-reveal" + (ids.length > 1 ? " multi" : "");
+    w.innerHTML = `<div class="castlabel">${esc(S && S.players[pi] ? S.players[pi].name : "")}の${esc(label)}</div><div class="castrow">${ids.map(x => `<div class="castcard">${cardHTML(DEF[x], { pi })}</div>`).join("")}</div>`;
     this.layer().appendChild(w);
     setTimeout(() => w.remove(), R ? 800 : 1300);
     Sound.play("destroy");

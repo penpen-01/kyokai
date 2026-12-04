@@ -323,8 +323,8 @@ const Dig = {
     if (this.el && this.el.dataset.key === key) return;
     if (!this.el) { this.el = document.createElement("div"); this.el.className = "mullp digp in"; document.body.appendChild(this.el); }
     this.el.dataset.key = key;
-    this.el.innerHTML = `<div class="mullp-in">
-      <div class="pg-title sm"><b>1枚を選んで手札に加える</b></div>
+    this.el.innerHTML = `<button type="button" class="pick-back" data-act="pickPeek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>選ぶ画面に戻る</button><div class="mullp-in">
+      <div class="pick-top"><div class="pg-title sm"><b>1枚を選んで手札に加える</b></div><button type="button" class="pick-peek" data-act="pickPeek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>盤面を見る</button></div>
       <div class="dig-row">${D.ids.map((id, i) => `<div class="dig-c"><button type="button" class="dig-card cdlink" data-tk="${esc(id)}" aria-label="${esc(DEF[id] ? DEF[id].name : id)}（押すと効果）">${cardHTML(DEF[id], { static: true })}</button>
         <button type="button" class="btn sm primary" data-act="dig" data-i="${i}">これにする</button></div>`).join("")}</div>
       <p class="pg-hint">残りは${D.rest === "grave" ? "墓地へ送られます" : "ランダムな順番で山札の下に戻ります"}。カードを押すと効果を見られます。</p></div>`;
@@ -434,7 +434,8 @@ function resolvePick(pi, sel, inline) {
   if (P.kind === "hand" && P.act === "toss") {   // 捨てる：何枚でも。手札の位置がずれないよう、後ろから
     const at = x => me.hand[x.i] === x.id ? x.i : me.hand.indexOf(x.id);
     sel.map(k => P.hand[k]).filter(Boolean).map(at).filter(i => i >= 0).sort((a, b) => b - a)
-      .forEach(i => { const id = handTake(me, i); gyAdd(me, id); log(`${pname(pi)}は${cname(id)}を捨てた。`); if (!SIM) fx("reveal", id, `reveal:${pi}:捨てたカード`); });
+      .forEach(i => { const id = handTake(me, i); gyAdd(me, id); log(`${pname(pi)}は${cname(id)}を捨てた。`); (P.tossed || (P.tossed = [])).push(id); });
+    if (!SIM && P.tossed) fx("reveal", P.tossed.reverse().join(","), `reveal:${pi}:捨てたカード`);   // まとめて1回で見せる
   } else if (P.kind === "hand") {
     const x = P.hand[sel[0]], i = x ? me.hand.indexOf(x.id, x.i) === x.i ? x.i : me.hand.indexOf(x.id) : -1;
     if (i >= 0) {
@@ -497,8 +498,45 @@ function resolvePick(pi, sel, inline) {
   if (!inline) { cleanup(); if (!checkWin() && !SIM) render(); }
   return true;
 }
+/* 選ぶ画面の共通の部品（12-04 オーナー：盤面が見えない・並びがごちゃごちゃ・効果を見るが押しにくい・場のキャラの強化や攻撃済みがわからない）
+   ・「盤面を見る」で選ぶ画面を引っ込めて盤面を見られる（もう一度押すと戻る）
+   ・カードの下いっぱいの「効果を見る」
+   ・場のキャラは盤面と同じ描き方（強化・減った体力・付いた能力・凍結）＋「攻撃済み」 */
+const PickUI = {
+  card(id, o = {}) { return DEF[id] ? cardHTML(DEF[id], { static: true, ...o }) : ""; },
+  unit(u) {
+    const pi = ownerOf(u);
+    return cardHTML(unitFace(u), { unit: u, pi, static: true, showCost: false, ...(u.skin ? { look: null } : {}) })
+      + (u.swings && !u.ready ? `<span class="pick-rest">攻撃済み</span>` : "");
+  },
+  /* 1枚分：選ぶボタン（act・属性）と、下の「効果を見る」 */
+  cell(on, act, attrs, label, inner, id) {
+    return `<div class="dig-c ${on ? "on" : ""}"><button type="button" class="dig-card" data-act="${act}" ${attrs} aria-pressed="${on}" aria-label="${esc(label)}">${inner}</button>
+      <button type="button" class="cdlink pick-info2" data-tk="${esc(id)}">効果を見る</button></div>`;
+  },
+  /* 画面の枠：見出し・説明・カードの列・下のボタン。peek（盤面を見ている）は el の class に残す */
+  shell(head, sub, row, go) {
+    return `<button type="button" class="pick-back" data-act="pickPeek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>選ぶ画面に戻る</button>
+      <div class="mullp-in">
+      <div class="pick-top"><div class="pg-title sm"><b>${esc(head)}</b></div><button type="button" class="pick-peek" data-act="pickPeek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>盤面を見る</button></div>
+      ${sub ? `<p class="pick-sub">${esc(sub)}</p>` : ""}
+      <div class="dig-row pick-row">${row}</div>
+      <div class="pick-go">${go}</div></div>`;
+  },
+  /* コストの低い順（同じなら名前順）。番号（元の並びの位置）はそのまま使う */
+  byCost(items, cost = x => (DEF[x.id] || {}).cost || 0) {
+    return items.map((x, i) => ({ ...x, i })).sort((a, b) => cost(a) - cost(b) || String((DEF[a.id] || {}).name).localeCompare(String((DEF[b.id] || {}).name), "ja"));
+  },
+  peek() {
+    const el = document.querySelector(".pickp:not(.hidden), .digp:not(.hidden)"); if (!el) return;
+    // 戻るボタンは、盤面の真ん中の段（墓地とターン終了の段）に置く。場のキャラと手札を隠さないように
+    const mid = document.querySelector("#app .mid"); if (mid) { const r = mid.getBoundingClientRect(); el.style.setProperty("--pbt", `${Math.round(r.top + r.height / 2)}px`); }
+    el.classList.toggle("peek"); Sound.play("tap");
+  }
+};
 const Pick = {
   el: null, sel: [],
+  hide() { if (this.el) { this.el.remove(); this.el = null; } },
   after() {
     const P = S && S.pick, mine = P && P.pi === ME && !S.over;
     if (!mine) { if (this.el) { this.el.remove(); this.el = null; } this.sel = []; return; }
@@ -515,12 +553,10 @@ const Pick = {
     const sum = P.kind === "revive" ? this.sel.reduce((a, i) => a + DEF[P.ids[i]].cost, 0) : 0;
     const head = P.kind === "hand" ? ({ toss: `捨てるカードを${P.max > 1 ? P.max + "枚" : ""}選ぶ`, cutOne: "コストを下げるカードを選ぶ", cheat: "出すキャラを選ぶ" }[P.act] || "手札から選ぶ") : P.kind === "push" ? (P.opt ? `押し出すキャラを${P.max}体まで選ぶ` : `押し出すキャラを${P.max}体選ぶ`) : P.kind === "gyBack" ? `相手の山札に戻すカードを${P.max}枚まで選ぶ` : P.kind === "revive" ? (P.toHand ? `手札に戻すキャラを${P.max > 1 ? `${P.max}体まで` : "1体"}選ぶ` : `${P.any ? "キャラ" : "亡霊"}を${P.max > 1 ? `${P.max}体まで` : "1体"}選ぶ`) : "道連れにするキャラを選ぶ";
     const sub = P.kind === "hand" ? `手札から${P.max || 1}枚（${this.sel.length} / ${P.max || 1}）` : P.kind === "push" ? (P.token ? `${DEF[P.token.card] ? DEF[P.token.card].name : ""}を${P.token.n}体出します。場の空きが足りない分、自分のキャラを墓地へ押し出せます（${this.sel.length} / ${P.max}体）。押し出さなければ、出る数が減ります` : `場がいっぱいになるので、自分のキャラを墓地へ押し出します（${this.sel.length} / ${P.max}体）`) : P.kind === "gyBack" ? `相手の墓地から山札に戻します（${this.sel.length} / ${P.max}枚）` : P.kind === "revive" ? (P.toHand ? `墓地から手札に戻します（${this.sel.length} / ${P.max}体）` : `墓地から場に出します（${P.total ? `合計コスト ${sum} / ${P.total}` : `${this.sel.length} / ${P.max}体`}）${(() => { const f = Math.max(0, CONFIG.FIELD_MAX - me.field.length - voidOf(me).length); return P.max > f ? `。場の空きは${f}つ。こえる分は、あとで自分のキャラを押し出します` : ""; })()}`) : `${this.sel.length}体を選択中。同じ数の相手キャラがランダムに破壊されます`;
-    this.el.innerHTML = `<div class="mullp-in">
-      <div class="pg-title sm"><b>${esc(head)}</b></div>
-      <p class="pick-sub">${esc(sub)}</p>
-      <div class="dig-row pick-row">${items.map((x, i) => `<div class="dig-c ${this.sel.includes(i) ? "on" : ""}"><button type="button" class="dig-card" data-act="pickT" data-i="${i}" aria-pressed="${this.sel.includes(i)}" aria-label="${esc(DEF[x.id] ? DEF[x.id].name : "")}">${DEF[x.id] ? cardHTML(DEF[x.id], { static: true, cost: x.cost }) : ""}${x.u ? `<span class="pick-st">${x.u.atk}/${x.u.hp}</span>` : ""}</button>
-        <button type="button" class="cdlink pick-info" data-tk="${esc(x.id)}">効果を見る</button></div>`).join("")}</div>
-      <div class="pick-go"><button type="button" class="btn primary" data-act="pickGo" ${(P.kind === "hand" || (P.kind === "push" && !P.opt)) && this.sel.length !== (P.max || 1) ? "disabled" : ""}>${P.kind === "push" ? (P.opt ? (this.sel.length ? "これで決定" : "押し出さない") : this.sel.length === P.max ? "これで決定" : `${P.max}体選んでください`) : P.kind === "hand" ? (this.sel.length === (P.max || 1) ? "これで決定" : `${P.max || 1}枚選んでください`) : this.sel.length ? "これで決定" : P.kind === "gyBack" ? "戻さない" : P.kind === "revive" ? (P.toHand ? "戻さない" : "出さない") : "破壊しない"}</button></div></div>`;
+    const list = P.kind === "push" || P.kind === "pact" ? items.map((x, i) => ({ ...x, i })) : PickUI.byCost(items, x => x.cost != null ? x.cost : (DEF[x.id] || {}).cost || 0);   // 場のキャラは盤面と同じ左からの順
+    const row = list.map(x => PickUI.cell(this.sel.includes(x.i), "pickT", `data-i="${x.i}"`, DEF[x.id] ? DEF[x.id].name : "", x.u ? PickUI.unit(x.u) : PickUI.card(x.id, { cost: x.cost }), x.id)).join("");
+    const go = `<button type="button" class="btn primary" data-act="pickGo" ${(P.kind === "hand" || (P.kind === "push" && !P.opt)) && this.sel.length !== (P.max || 1) ? "disabled" : ""}>${P.kind === "push" ? (P.opt ? (this.sel.length ? "これで決定" : "押し出さない") : this.sel.length === P.max ? "これで決定" : `${P.max}体選んでください`) : P.kind === "hand" ? (this.sel.length === (P.max || 1) ? "これで決定" : `${P.max || 1}枚選んでください`) : this.sel.length ? "これで決定" : P.kind === "gyBack" ? "戻さない" : P.kind === "revive" ? (P.toHand ? "戻さない" : "出さない") : "破壊しない"}</button>`;
+    this.el.innerHTML = PickUI.shell(head, sub, row, go);
   },
   toggle(i) {
     const P = S && S.pick; if (!P) return;
@@ -554,19 +590,14 @@ const PushPick = {
     const units = S.players[ME].field.filter(u => u.hp > 0 && u.uid !== ui.picked.push && u.uid !== ui.picked.sacrifice);
     const sub = r === "push" ? `「${d.name}」を出すために、墓地へ押し出すキャラを選んでください。押し出したキャラは倒された扱いにならず、倒されたときの効果は発動しません。`
       : `「${d.name}」の効果でキャラを出すなら、墓地へ押し出すキャラを選んでください。押し出さなければ、キャラは出ません（ほかの効果は働きます）。`;
-    this.el.innerHTML = `<div class="mullp-in">
-      <div class="pg-title sm"><b>場がいっぱいです</b></div>
-      <p class="pick-sub">${esc(sub)}</p>
-      <div class="dig-row pick-row">${units.map(u => `<div class="dig-c ${this.sel === u.uid ? "on" : ""}"><button type="button" class="dig-card" data-act="pushT" data-uid="${u.uid}" aria-pressed="${this.sel === u.uid}" aria-label="${esc(DEF[u.id] ? DEF[u.id].name : "")}">${DEF[u.id] ? cardHTML(DEF[u.id], { static: true }) : ""}<span class="pick-st">${u.atk}/${u.hp}</span></button>
-        <button type="button" class="cdlink pick-info" data-tk="${esc(u.id)}">効果を見る</button></div>`).join("")}</div>
-      <div class="pick-go">
+    const row = units.map(u => PickUI.cell(this.sel === u.uid, "pushT", `data-uid="${u.uid}"`, DEF[u.id] ? DEF[u.id].name : "", PickUI.unit(u), u.id)).join("");
+    this.el.innerHTML = PickUI.shell("場がいっぱいです", sub, row, `
         <button type="button" class="btn primary" data-act="pushGo" ${this.sel == null ? "disabled" : ""}>${this.sel == null ? "押し出すキャラを選んでください" : r === "push" ? "押し出して出す" : "押し出して使う"}</button>
         ${r === "pushFx" ? `<button type="button" class="btn" data-act="pushSkip">押し出さない</button>` : ""}
-        <button type="button" class="btn" data-act="cancel">やめる</button>
-      </div></div>`;
+        <button type="button" class="btn" data-act="cancel">やめる</button>`);
   },
   toggle(uid) { this.sel = this.sel === uid ? null : uid; Sound.play("tap"); this.paint(); },
-  go() { if (this.sel == null || !this.role()) return; const uid = this.sel; this.sel = null; pickTarget(uid); }
+  go() { if (this.sel == null || !this.role()) return; const uid = this.sel; this.sel = null; if (this.el) { this.el.remove(); this.el = null; } pickTarget(uid); }
 };
 /* 召喚歌で出したキャラの登場時効果の対象を選ぶ画面 */
 const CheatPick = {
@@ -585,23 +616,20 @@ const CheatPick = {
     const opts = targetOpts(ME, role, d).filter(v => !(role === "enemy2" && v === C.t.enemy));
     const units = opts.map(v => v === "face" ? null : findUnit(v)).filter(Boolean);
     const what = isEnemyRole(role) ? "相手キャラ" : role === "any" ? "キャラ" : "自分のキャラ";
-    this.el.innerHTML = `<div class="mullp-in">
-      <div class="pg-title sm"><b>${esc(d.name)}の対象</b></div>
-      <p class="pick-sub">${esc(`登場時の効果の対象にする${what}を選んでください。`)}</p>
-      <div class="dig-row pick-row">${units.map(u => `<div class="dig-c ${this.sel === u.uid ? "on" : ""}"><button type="button" class="dig-card" data-act="cheatT" data-uid="${u.uid}" aria-pressed="${this.sel === u.uid}" aria-label="${esc(DEF[u.id] ? DEF[u.id].name : "")}">${DEF[u.id] ? cardHTML(DEF[u.id], { static: true }) : ""}<span class="pick-st">${u.atk}/${u.hp}</span></button>
-        <button type="button" class="cdlink pick-info" data-tk="${esc(u.id)}">効果を見る</button></div>`).join("")}</div>
-      <div class="pick-go">
+    const row = units.map(u => PickUI.cell(this.sel === u.uid, "cheatT", `data-uid="${u.uid}"`, DEF[u.id] ? DEF[u.id].name : "", PickUI.unit(u), u.id)).join("");
+    this.el.innerHTML = PickUI.shell(`${d.name}の対象`, `登場時の効果の対象にする${what}を選んでください。`, row, `
         <button type="button" class="btn primary" data-act="cheatGo" ${this.sel == null ? "disabled" : ""}>${this.sel == null ? "対象を選んでください" : "これに決める"}</button>
-        ${opts.includes("face") ? `<button type="button" class="btn" data-act="cheatFace">相手プレイヤーに</button>` : ""}
-      </div></div>`;
+        ${opts.includes("face") ? `<button type="button" class="btn" data-act="cheatFace">相手プレイヤーに</button>` : ""}`);
   },
   toggle(uid) { this.sel = this.sel === uid ? null : uid; Sound.play("tap"); this.paint(); },
-  go() { if (this.sel == null) return; const v = this.sel; this.sel = null; doCheatT(v); }
+  go() { if (this.sel == null) return; const v = this.sel; this.sel = null; if (this.el) { this.el.remove(); this.el = null; } doCheatT(v); }
 };
 function doPick() {
   if (!S || !S.pick || S.pick.pi !== ME) return;
   const sel = [...Pick.sel];
-  if (MODE === "online" && Online.role === "guest") return Online.send({ t: "pick", sel });
+  // 決めたらすぐ選ぶ画面を消す（12-04 オーナー：舟唄で捨てている間も選ぶ画面が出ていた。描き直しは演出のあとになるため）
+  if (MODE === "online" && Online.role === "guest") { Pick.hide(); return Online.send({ t: "pick", sel }); }
+  if (pickOK(S.pick, sel)) Pick.hide();
   resolvePick(ME, sel);
 }
 /* 場にいる間ずっと働く力（card.aura）。cleanup のたびに、今あるべき強化との差だけ直す */
@@ -3756,12 +3784,12 @@ function showResult(res) {
     : B && B.kind === "tower" ? `<button type="button" class="btn primary res-main" data-act="cpuAgain">${r.tower && r.tower.clear ? (r.tower.top ? "塔へ戻る" : "次の階へ") : "もう一度挑む"}</button>`
     : B && B.kind === "ghost" ? `<button type="button" class="btn primary res-main" data-act="cpuAgain">分身戦へ戻る</button>`
     : B && B.kind === "boss" && B.ticket ? `<button type="button" class="btn primary res-main" data-act="cpuAgain">情報屋へ（挑戦状 残り${(Account.data && Account.data.btk && Account.data.btk[B.boss]) || 0}枚）</button>`
-    : `<button type="button" class="btn primary res-main" data-act="cpuAgain">同じ強さでもう一度</button>`;
+    : `<button type="button" class="btn primary res-main" data-act="cpuAgain">${resLvKind() === "cpu" && RES_LV && CPU_LEVELS[RES_LV] ? `${CPU_LEVELS[RES_LV].label}でもう一度` : "同じ強さでもう一度"}</button>`;
   // CPU 戦は、結果からデッキを変えられる（変えたら結果に戻り「同じ強さでもう一度」でそのデッキを使う。12-04 オーナー）
   const cpuDeck = !online && (!B || B.kind === "cpu" || (B.kind === "boss" && !B.ticket && !B.test)) && !(S && S.practice);
   const sub = [
     cpuDeck ? `<button type="button" class="res-sub" data-act="cpuDeck">${RES_IC.deck}<span>デッキ変更</span></button>` : "",
-    !online && !(B && B.kind === "gate" && r.gate) && !(B && ["tutorial", "sen", "tower", "ghost"].includes(B.kind)) ? `<button type="button" class="res-sub" data-act="cpuReselect">${RES_IC.again}<span>${B && ["world", "gate"].includes(B.kind) ? "選び直す" : "強さを選ぶ"}</span></button>` : "",
+    !online && !(B && B.kind === "gate" && r.gate) && !(B && ["tutorial", "sen", "tower", "ghost"].includes(B.kind)) ? (resLvKind() ? `<button type="button" class="res-sub" data-act="resLv">${RES_IC.again}<span>強さを選ぶ</span></button>` : `<button type="button" class="res-sub" data-act="cpuReselect">${RES_IC.again}<span>${B && ["world", "gate"].includes(B.kind) ? "選び直す" : "強さを選ぶ"}</span></button>`) : "",
     online && !Online.oppLeft && !Online.closed && !(Online.room && Online.room.rule === "sen") ? `<button type="button" class="res-sub" data-act="onlDeck">${RES_IC.deck}<span>デッキ変更</span></button>` : "",
     // ログは盤面にまとめた（盤面の左上のメニューから見られる。12-04 オーナー）
     `<button type="button" class="res-sub" data-act="closeOverlay">${RES_IC.board}<span>盤面・ログ</span></button>`,
@@ -3869,14 +3897,50 @@ function streakTag(level) {
   return `<span class="lvl-streak">${w}連勝中${next ? `・次は+${next}%` : ""}</span>`;
 }
 
+const CPU_FACE = { easy: "squire", normal: "wargod", hard: "n-seraph", ex: "f2-tamamo", kyoku: "m3-leviathan" };
+const CPU_STARS = { easy: 1, normal: 2, hard: 3, ex: 3, kyoku: 3 };
+const cpuFace = lv => { const c = DEF[CPU_FACE[lv]]; return c && c.art ? c.art : ""; };
+/* ---------- 結果の画面から、強さだけ変える小さな窓（12-04 オーナー：「強さを選ぶ」で画面が変わり、結果に戻れなかった）
+   選ぶと窓が閉じ、大きいボタンが「上級でもう一度」になる。CPU戦は RES_LV（次の対戦が始まると消す）、練習は PRACTICE.level */
+let RES_LV = null;
+function resLvKind() {
+  const B = S && S.battle;
+  if (!S || MODE !== "cpu") return "";
+  if (S.practice || (B && B.kind === "practice")) return "practice";
+  return !B || B.kind === "cpu" || (B.kind === "boss" && !B.ticket && !B.test) ? "cpu" : "";
+}
+function resLvCur() { return resLvKind() === "practice" ? PRACTICE.level : RES_LV || (S && S.battle && S.battle.kind === "boss" ? S.battle.boss : CPU_LEVEL); }
+function openLvWin() {
+  const pr = resLvKind() === "practice", cur = resLvCur();
+  const tile = ([k, v]) => `<button type="button" class="lvw-t ${k === cur ? "on" : ""}" data-act="resLvPick" data-v="${k}" aria-pressed="${k === cur}">
+      <span class="lvw-art" ${cpuFace(k) ? `style="background-image:url('${esc(cpuFace(k))}')"` : ""}></span>
+      <span class="lvw-b"><b>${esc(v.label)}</b><i class="lvl-stars" aria-label="難しさ${CPU_STARS[k]}">${"★".repeat(CPU_STARS[k])}<s>${"★".repeat(3 - CPU_STARS[k])}</s></i></span>
+      ${pr ? "" : `<span class="lvw-g">勝利で <b>${CONFIG[REWARD_KEY[k]]}</b>G${streakTag(k)}</span>`}
+      ${k === cur ? `<span class="lvw-on">選択中</span>` : ""}
+    </button>`;
+  DkWin.open("lvpick", `<div class="dkw-in lvw" role="dialog" aria-label="次の対戦の強さ">
+    <div class="dkw-head"><b>次の対戦の強さ</b><button type="button" class="dkw-x" data-dkw="close" data-for="lvpick" aria-label="閉じる">×</button></div>
+    <div class="dkw-body"><div class="lvw-list">${cpuLevels(!pr).map(tile).join("")}</div>${pr ? `<p class="hint">練習対戦なので、報酬・連勝はありません。</p>` : ""}</div>
+  </div>`);
+  Sound.play("click");
+}
+function pickResLv(k) {
+  if (!CPU_LEVELS[k]) return;
+  const pr = resLvKind() === "practice";
+  const same = S && S.battle && S.battle.kind === "boss" ? S.battle.boss : CPU_LEVEL;
+  if (pr) PRACTICE.level = k; else RES_LV = k === same ? null : k;
+  const b = document.querySelector(".res-panel [data-act=cpuAgain]");
+  if (b) b.textContent = pr || RES_LV ? `${CPU_LEVELS[k].label}でもう一度` : "同じ強さでもう一度";
+  document.querySelectorAll("#lvpick .lvw-t").forEach(x => { const on = x.dataset.v === k; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
+  Sound.play("deckPick"); if (navigator.vibrate) navigator.vibrate(10);
+  setTimeout(() => DkWin.close("lvpick"), 230);
+}
 function showCpuSelect() {
   if (!Decks.readyDeck(msg => Decks.showList(msg))) return;
   const deck = Decks.selected(), key = Decks.keyCard(deck);
   // 強さごとの見本の絵：その強さの CPU デッキの代表カード
   // 強さごとの見本の絵（オーナー指定：初級＝見習い剣士・中級＝戦神の化身・上級＝審判の熾天使）
-  const FACE = { easy: "squire", normal: "wargod", hard: "n-seraph", ex: "f2-tamamo", kyoku: "m3-leviathan" };
-  const face = lv => { const c = DEF[FACE[lv]]; return c && c.art ? c.art : ""; };
-  const stars = { easy: 1, normal: 2, hard: 3, ex: 3, kyoku: 3 };
+  const face = cpuFace, stars = CPU_STARS;
   openOverlay(`<div class="panel nv-on nv-fab nv-t-play nv-ret-cpu">
     ${Decks.topbar("CPU戦", "solo", helpBtn("CPU戦", `勝つとGがもらえます。負けたときは0Gです。${CONFIG.STREAK_STEP && CONFIG.STREAK_MAX ? `<br>同じ強さで連勝すると、2連勝目から報酬が${CONFIG.STREAK_STEP}%ずつ増えます（最大${CONFIG.STREAK_MAX}%）。負けるか、途中でやめると0に戻ります。` : ""}<br>上級・超級に勝つと、まれに隠しボスが現れます。${Account.status === "free" || Account.status === "none" ? "<br>今の状態では、Gは保存されません。" : ""}`))}
     ${deck.free && Decks.sampleOK() && CONFIG.SAMPLE_CPU ? `<p class="callout warn"><b>サンプルデッキです</b>勝ってもGはもらえず、連勝や隠しボスにも数えません（CPU戦でも使えます）。</p>` : ""}
@@ -3957,6 +4021,7 @@ function startCpuGame(level) {
      setup(S)… 対戦を作った直後に呼ぶ（体力を変える・最初から場に出すなど、ボスやチュートリアル用） */
 function startBattle(spec) {
   BattleSave.clear();
+  RES_LV = null;
   if (spec.kind !== "tutorial" && typeof Tut !== "undefined") Tut.active = false;
   CPU_LEVEL = CPU_LEVELS[spec.level] ? spec.level : "normal";
   MODE = "cpu"; setPerspective(0);
@@ -3984,7 +4049,7 @@ function battleAgain() {
   else if (k === "gate") { if (gatePacks().some(p => p.id === GATE.pack)) startGateGame(); else showGate(); }
   else if (k === "boss" && S.battle.test) startBossTest(S.battle.boss || "ex");
   else if (k === "boss" && S.battle.ticket) { Shop.infoAsk = null; Shop.infoRead = null; Shop.msg = null; Shop.showInfo(); }   // 挑戦状の戦い：情報屋に戻る（続けて挑むなら、そこで「挑む」）
-  else startCpuGame(k === "boss" ? (S.battle.boss || "hard") : CPU_LEVEL);
+  else startCpuGame(RES_LV || (k === "boss" ? (S.battle.boss || "hard") : CPU_LEVEL));
 }
 
 /* ---------- 隠しボス ----------
@@ -4314,6 +4379,8 @@ function handleAct(act, el) {
     case "cpuLevel": startCpuGame(el && el.dataset.v); break;
     case "cpuAgain": battleAgain(); break;
     case "cpuReselect": battleReselect(); break;
+    case "resLv": openLvWin(); return;
+    case "resLvPick": pickResLv(el.dataset.v); return;
     case "cpuDeck": DeckPick.open({ title: "次の対戦のデッキ", noEdit: true,
       why: d => Decks.problems(d)[0] || (d.free && Decks.sampleOK() && !CONFIG.SAMPLE_CPU ? "サンプルデッキは CPU戦では使えません（練習対戦と友達との対戦だけ）" : ""),
       after: d => { const b = document.querySelector("#res-cpudeck b"); if (b) b.textContent = d.name; } }); break;
@@ -4367,6 +4434,7 @@ function handleAct(act, el) {
     case "dig": doDig(+el.dataset.i); break;
     case "pickT": Pick.toggle(+el.dataset.i); break;
     case "pickGo": doPick(); break;
+    case "pickPeek": PickUI.peek(); return;
     case "pushT": PushPick.toggle(+el.dataset.uid); break;
     case "pushGo": PushPick.go(); break;
     case "cheatT": CheatPick.toggle(+el.dataset.uid); break;

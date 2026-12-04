@@ -4719,3 +4719,43 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .ms-bar .deb-btn:disabled{opacity:.42}
 .ms-sum .ms-best{margin:0}
 .ms-panel .topbar{z-index:8}   /* カードの NEW の札（z-index 6）が上の帯に重なっていた */
+
+/* =========================================================
+   選ぶ画面（墓地から出す・手札から選ぶ・押し出す・対象・山札から選ぶ）12-04 作り直し
+   盤面を見る（.peek で引っ込める）・カードの下いっぱいの「効果を見る」・場のキャラの「攻撃済み」
+   ========================================================= */
+.pick-top{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
+.pick-top .pg-title{margin:0}
+.pick-peek{all:unset;box-sizing:border-box;cursor:pointer;align-self:flex-end;order:-1;display:flex;align-items:center;gap:4px;
+  padding:6px 10px;border-radius:99px;font-size:12px;font-weight:700;color:#ffe2a0;background:rgba(40,32,12,.6);border:1px solid rgba(232,195,106,.55)}
+.pick-peek svg,.pick-back svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pick-back{display:none}
+.digp.peek{background:transparent;pointer-events:none}
+.digp.peek .mullp-in{display:none}
+.digp.peek .pick-back{all:unset;box-sizing:border-box;cursor:pointer;pointer-events:auto;position:fixed;left:50%;transform:translate(-50%,-50%);top:var(--pbt,50%);
+  display:flex;align-items:center;gap:6px;padding:10px 18px;border-radius:99px;font-size:13px;font-weight:800;color:#1a1408;
+  background:linear-gradient(180deg,#ffe8a8,#d8b468);border:1px solid #fff2c8;box-shadow:0 4px 16px rgba(0,0,0,.6)}
+.pick-info2.cdlink{display:flex;align-items:center;justify-content:center;width:100%;min-height:30px;box-sizing:border-box;border-radius:8px;
+  font-size:12px;font-weight:700;text-decoration:none;color:#ffe2a0;background:rgba(255,255,255,.06);border:1px solid rgba(232,195,106,.45)}
+.pick-info2.cdlink:active{background:rgba(232,195,106,.2)}
+.pickp .dig-card .pick-rest{position:absolute;z-index:7;left:50%;top:38%;transform:translate(-50%,-50%);white-space:nowrap;font-size:11px;font-weight:800;color:#fff;
+  background:rgba(10,12,24,.85);border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:2px 6px}
+.pickp .dig-card:has(.pick-rest) .card{opacity:.72}
+.castrow{display:flex;gap:10px;justify-content:center}
+.v-reveal.multi .castcard{width:min(36vw,140px)}
+
+/* 結果の画面の「強さを選ぶ」の小さな窓（12-04）。デッキを選ぶ窓（.dkw-in）と同じ枠 */
+.lvw-list{display:flex;flex-direction:column;gap:8px}
+.lvw-t{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:10px;padding:6px 10px 6px 6px;
+  border-radius:12px;border:1px solid rgba(232,195,106,.3);background:linear-gradient(180deg,rgba(30,34,60,.9),rgba(16,18,36,.95))}
+.lvw-t.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 12px rgba(255,213,106,.35)}
+.lvw-t:active{transform:scale(.98)}
+.lvw-art{width:52px;height:52px;border-radius:9px;background:#14183a center 22%/cover no-repeat;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+.lvw-b{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lvw-b b{font-size:16px;color:#fff3cf}
+.lvw-b .lvl-stars{font-size:11px;font-style:normal;color:#ffd56a;letter-spacing:1px}
+.lvw-b .lvl-stars s{text-decoration:none;opacity:.25}
+.lvw-g{font-size:12px;color:#ead9ab;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.lvw-g b{font-size:15px;color:#ffe08a}
+.lvw-on{position:absolute;top:-7px;left:8px;font-size:10px;font-weight:800;color:#1a1408;background:linear-gradient(180deg,#ffe8a8,#d8b468);border-radius:6px;padding:1px 6px}
+.lvw .hint{margin:10px 0 0}

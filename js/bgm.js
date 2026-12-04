@@ -391,6 +391,8 @@ const BgmSet = {
     if (document.querySelector(".bossin")) return "warning";
     if (!home && typeof S !== "undefined" && S) {   // じゃんけんから結果の画面まで（タイトルに戻ると S は消える）
       const boss = S.battle && S.battle.kind === "boss", sen = S.sen || (S.battle && S.battle.kind === "sen");
+      // 勝敗の曲は、結果の画面か盤面を見ているときだけ。結果から別の画面へ移ったら、普段の曲（12-04：強さを選ぶ→ホーム→CPU戦で勝敗の曲のままだった）
+      if (S.over && vis && !has(".res-panel")) return Bgm.TRACKS[this.home] ? this.home : "home";
       if (S.over) return typeof myResult === "function" && myResult() === "win" ? "win" : "lose";
       if (S.phase === "draft") return "sendraft";   // 選定戦のカードの取り合い
       // ボス戦は、じゃんけんなどの準備の間からボスの曲のまま（12-01 オーナー：準備で落ち着いた曲になり盛り上がりが切れていた）
