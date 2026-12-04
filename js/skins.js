@@ -196,11 +196,11 @@ const Skins = {
     return `<div class="sk-item ${on ? "on" : ""} ${ready ? "" : "soon"}">${pic}<b>${esc(s.name)}</b>${s.desc ? `<small>${esc(s.desc)}</small>` : ""}${note}<span class="sk-act">${btn}</span></div>`;
   },
   stampHTML(st, use) {
-    const L = STAMPS.filter(s => !s.free);
+    const L = STAMPS.filter(s => !s.free && (!s.admin || adminOn()));
     if (!L.length) return `<p class="sk-empty">新しいスタンプは準備中です。最初から持っている${STAMPS.filter(s => s.free).length}個は、プロフィールで選べます。</p>`;
     return `<div class="stamp-grid">${L.map(s => {
       const own = Stamps.owned(s.id);
-      return `<div class="sk-stamp"><span class="stamp-item ${s.art ? "art" : ""}">${Stamps.html(s)}</span>${own ? `<span class="sk-own">持っている</span>` : `<button type="button" class="btn sm" data-act="skAsk" data-kind="stamp" data-id="${esc(s.id)}" ${use && st >= s.price ? "" : "disabled"}>${curIcon("stone")}${s.price.toLocaleString()}</button>`}</div>`;
+      return `<div class="sk-stamp">${s.admin ? `<i class="adm-tag">運営のみ</i>` : ""}<span class="stamp-item ${s.art ? "art" : ""}">${Stamps.html(s)}</span>${own ? `<span class="sk-own">持っている</span>` : `<button type="button" class="btn sm" data-act="skAsk" data-kind="stamp" data-id="${esc(s.id)}" ${use && st >= s.price ? "" : "disabled"}>${curIcon("stone")}${s.price.toLocaleString()}</button>`}</div>`;
     }).join("")}</div>`;
   },
   buy() {

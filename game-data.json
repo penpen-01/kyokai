@@ -1,6 +1,6 @@
 {
- "version": 330,
- "updated": "2026-12-04",
+ "version": 331,
+ "updated": "2026-12-05",
  "config": {
   "PLAYER_HP": 20,
   "START_HAND": 5,
@@ -3497,6 +3497,13 @@
    "text": "いざ、尋常に",
    "art": "ui/stamp/s-valtor.webp",
    "price": 1000
+  },
+  {
+   "id": "s-scarlet",
+   "text": "ひれ伏しなさい！",
+   "art": "ui/stamp/s-scarlet.webp",
+   "price": 1000,
+   "admin": true
   }
  ],
  "skins": [

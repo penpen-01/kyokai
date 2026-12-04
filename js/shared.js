@@ -1164,7 +1164,7 @@ function normalizeData(data) {
   });
   // スタンプ（文字だけ、または絵。free＝最初から持っている）
   const stamps = (Array.isArray(d.stamps) ? d.stamps : []).filter(x => x && /^[\w-]{1,40}$/.test(x.id)).slice(0, 200).map(x => ({
-    id: x.id, text: String(x.text || "").slice(0, 12), ...(typeof x.art === "string" && x.art ? { art: x.art.slice(0, 300) } : {}), ...(x.free ? { free: true } : {}), price: Math.max(0, Math.floor(+x.price || 0)) }));
+    id: x.id, text: String(x.text || "").slice(0, 12), ...(typeof x.art === "string" && x.art ? { art: x.art.slice(0, 300) } : {}), ...(x.free ? { free: true } : {}), ...(x.admin ? { admin: true } : {}), price: Math.max(0, Math.floor(+x.price || 0)) }));
   // スキン（見た目の品）
   const skins = (Array.isArray(d.skins) ? d.skins : []).filter(x => x && /^[\w-]{1,40}$/.test(x.id) && ["sleeve", "frame", "icon", "bg", "home", "keeper", "bgm", "art"].includes(x.kind)).slice(0, 300).map(x => ({
     id: x.id, kind: x.kind, name: String(x.name || "スキン").slice(0, 30), desc: String(x.desc || "").slice(0, 80), price: Math.max(0, Math.floor(+x.price || 0)),

@@ -335,6 +335,7 @@ const Admin = {
           <label class="fl">絵の場所（なければ文字だけ）<input class="txt" data-stp="${i}:art" value="${esc(x.art || "")}" placeholder="ui/stamp/xxx.webp"></label>
           <label class="fl">値段（魔石）<input class="txt" type="number" min="0" data-stp="${i}:price" value="${+x.price || 0}" style="max-width:110px"></label>
           <label class="ownchk"><input type="checkbox" data-stp="${i}:free" ${x.free ? "checked" : ""}> 最初から持っている</label>
+          <label class="ownchk"><input type="checkbox" data-stp="${i}:admin" ${x.admin ? "checked" : ""}> 運営のみ（試し置き）</label>
           <button type="button" class="btn sm danger" data-act="stpDel" data-i="${i}">消す</button>
         </div>`).join("")}
         <button type="button" class="btn sm" data-act="stpAdd">＋ スタンプを足す</button></div>`;
@@ -821,6 +822,7 @@ document.addEventListener("change", e => {
   const t = e.target, k = t && t.dataset && t.dataset.stp; if (!k || typeof DATA === "undefined" || !DATA.stamps) return;
   const [i, f] = k.split(":"), x = DATA.stamps[+i]; if (!x) return;
   if (f === "free") { if (t.checked) x.free = true; else delete x.free; }
+  else if (f === "admin") { if (t.checked) x.admin = true; else delete x.admin; }
   else if (f === "price") x.price = Math.max(0, Math.floor(+t.value || 0));
   else if (f === "art") { const v = t.value.trim(); if (v) x.art = v; else delete x.art; }
   else x.text = t.value.trim().slice(0, 12);
