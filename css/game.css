@@ -4874,3 +4874,42 @@ html.eco .hf-rays,html.eco .hf-burst{display:none}
 .pbar.has-bp .counts .cnt-row{flex-direction:column;align-items:flex-start;gap:0}
 .pbar.has-bp .counts .cnt-row b{font-size:13px}
 .pbar.has-bp .counts .cnt-row .ic-hand,.pbar.has-bp .counts .cnt-row .ic-deck{transform:scale(.8);transform-origin:left center;width:15px}
+
+/* =========================================================
+   カード一覧の詳しい表示（12-05 作り直し）
+   右上の×・所持の行・入手方法は押すと開く・閉じるは離して金の縁・魔光加工は見本つきの札
+   ========================================================= */
+.cl-dm .dm-x{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;top:8px;right:8px;z-index:3;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;
+  color:#ffe2a0;background:rgba(10,12,24,.7);border:1px solid rgba(232,195,106,.5)}
+.cl-dm .dm-x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.cl-dm .dm-pos{top:16px;left:14px;right:auto}
+.cl-dm .dmodal-card{position:relative}
+.dm-try{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:800;color:#1a1408;
+  background:linear-gradient(180deg,#e6dcff,#a996f0);border-radius:99px;padding:3px 10px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.dm-own{font-size:12.5px;color:var(--muted)}
+.dm-own b{color:var(--fg);font-size:14px}
+/* 入手方法：見出しを押すと開く */
+.cl-dm .srcs{padding:0;gap:0;overflow:hidden}
+.srcs-h{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:space-between;width:100%;min-height:42px;padding:0 12px}
+.srcs-h b{font-size:13px}
+.srcs-h i{width:9px;height:9px;border-right:2px solid var(--gold);border-bottom:2px solid var(--gold);transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s}
+.srcs.open .srcs-h i{transform:rotate(-135deg) translate(-2px,-2px)}
+.cl-dm .srcs ul{padding:0 12px 10px 1.9em}
+/* 閉じる：上から離して、金の縁 */
+.cl-dm .dm-close{margin-top:14px;min-height:46px;color:#ffe2a0;background:rgba(40,34,18,.55);border:1px solid rgba(232,195,106,.6)}
+/* 魔光加工・イラストの札 */
+.mk-h{display:flex;align-items:baseline;gap:8px}
+.mk-h small{font-size:10.5px;font-weight:400;color:#a9a2c9;letter-spacing:0}
+.mk-opt{position:relative;min-height:86px;gap:3px;padding:8px 4px 7px;border-radius:12px;color:#e8e2ff;background:rgba(20,18,40,.7);border:1px solid rgba(180,150,255,.28)}
+.mk-opt b{font-size:13px}
+.mk-opt.on{background:rgba(70,56,140,.55);border-color:#d7caff;box-shadow:0 0 0 1px #d7caff,0 0 14px rgba(170,140,255,.35)}
+.mk-opt.pv{border-style:dashed;border-color:#cbbcff}
+.mk-ck{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-style:normal;font-weight:900;color:#1a1408;background:linear-gradient(180deg,#fff0c0,#e3bf68);box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.mk-sw{width:34px;height:34px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 2px 5px rgba(0,0,0,.45)}
+.mk-sw-none{background:radial-gradient(circle at 35% 30%,#4a4f6e,#22263f)}
+.mk-sw-u{background:radial-gradient(circle at 32% 28%,#fff8d8 0,#f3cf6a 28%,#b68420 62%,#5e400c 100%)}
+.mk-sw-l{background:conic-gradient(from 30deg,#ff8ad8,#ffd36e,#8affc1,#7ac8ff,#c59bff,#ff8ad8);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),inset 0 0 10px rgba(255,255,255,.55),0 2px 5px rgba(0,0,0,.45)}
+.mk-sw-art{border-radius:8px;width:44px;height:34px;background:#1a1d33 center 25%/cover no-repeat}
+/* カード一覧の詳しい表示は右上に×があるので、下の閉じるは下に貼りつけない（12-05 オーナー：下にくっついていた） */
+.cl-dm .dmodal-body > .btn.dm-close{position:static;margin:16px 0 4px;box-shadow:none;background:rgba(40,34,18,.55)}
+.dm-try{top:-10px;bottom:auto}

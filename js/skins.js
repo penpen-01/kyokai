@@ -96,19 +96,30 @@ const Skins = {
         <div class="pre-btns"><button type="button" class="btn" data-act="mkNo">やめる</button><button type="button" class="btn primary" data-act="mkYes" ${st >= price ? "" : "disabled"}>${st >= price ? "買う" : `魔石が足りません（あと${(price - st).toLocaleString()}）`}</button></div>
       </div>`;
     }
-    const opt = (on, act, attrs, label, sub) => `<button type="button" class="mk-opt ${on ? "on" : ""}" data-act="${act}" ${attrs} aria-pressed="${on}"><b>${label}</b>${sub ? `<small>${sub}</small>` : ""}</button>`;
+    // 12-05 作り直し：選ぶ札に見本（光の色の丸・イラストの小さな絵）。付けているものに✓。まだ持っていないものを押すと、上の大きな絵でお試し表示＋買う確認
+    const opt = (on, act, attrs, label, sub, sw, pv) => `<button type="button" class="mk-opt ${on ? "on" : ""} ${pv ? "pv" : ""}" data-act="${act}" ${attrs} aria-pressed="${on}">${sw}<b>${label}</b><small>${sub || "&nbsp;"}</small>${on ? `<i class="mk-ck" aria-hidden="true">✓</i>` : ""}</button>`;
     const buy = p => `${curIcon("stone")}${p.toLocaleString()}`;
-    const mako = ks.length ? `<div class="mk-row"><span class="mk-h">魔光加工</span><div class="mk-opts">
-        ${opt(!mk.on, "mkSet", `data-id="${esc(c.id)}" data-v=""`, "なし", "")}
-        ${ks.map(k => mk[k] ? opt(mk.on === k, "mkSet", `data-id="${esc(c.id)}" data-v="${k}"`, MAKO[k], mk.on === k ? "付けている" : "持っている")
-          : opt(false, "mkAsk", `data-id="${esc(c.id)}" data-v="${k}"`, MAKO[k], buy(this.makoPrice(k)))).join("")}
+    const swM = k => `<span class="mk-sw mk-sw-${k || "none"}" aria-hidden="true"></span>`;
+    const swA = s => `<span class="mk-sw mk-sw-art" aria-hidden="true" ${s && s.art ? `style="background-image:url('${esc(s.art)}')"` : `style="background-image:url('${esc(c.art || "")}')"`}></span>`;
+    const pvK = a && a.card === c.id ? (a.kind === "art" ? "art:" + a.id : a.kind) : "";
+    const mako = ks.length ? `<div class="mk-row"><span class="mk-h">魔光加工<small>カードの絵に光の加工を付けます</small></span><div class="mk-opts">
+        ${opt(!mk.on, "mkSet", `data-id="${esc(c.id)}" data-v=""`, "なし", mk.on ? "" : "付けている", swM(""))}
+        ${ks.map(k => mk[k] ? opt(mk.on === k, "mkSet", `data-id="${esc(c.id)}" data-v="${k}"`, MAKO[k], mk.on === k ? "付けている" : "持っている", swM(k))
+          : opt(false, "mkAsk", `data-id="${esc(c.id)}" data-v="${k}"`, MAKO[k], buy(this.makoPrice(k)), swM(k), pvK === k)).join("")}
       </div></div>` : "";
     const art = arts.length ? `<div class="mk-row"><span class="mk-h">イラスト</span><div class="mk-opts">
-        ${opt(!altId || !arts.some(s => s.id === altId && this.owned(s)), "altSet", `data-id="${esc(c.id)}" data-v=""`, "元の絵", "")}
-        ${arts.map(s => this.owned(s) ? opt(altId === s.id, "altSet", `data-id="${esc(c.id)}" data-v="${esc(s.id)}"`, (this.isPara(s) ? "★" : "") + esc(s.name), (this.isPara(s) ? "パラレル・" : "") + (altId === s.id ? "使っている" : "持っている"))
-          : opt(false, "altAsk", `data-id="${esc(c.id)}" data-v="${esc(s.id)}"`, esc(s.name), buy(s.price))).join("")}
+        ${opt(!altId || !arts.some(s => s.id === altId && this.owned(s)), "altSet", `data-id="${esc(c.id)}" data-v=""`, "元の絵", "", swA(null))}
+        ${arts.map(s => this.owned(s) ? opt(altId === s.id, "altSet", `data-id="${esc(c.id)}" data-v="${esc(s.id)}"`, (this.isPara(s) ? "★" : "") + esc(s.name), (this.isPara(s) ? "パラレル・" : "") + (altId === s.id ? "使っている" : "持っている"), swA(s))
+          : opt(false, "altAsk", `data-id="${esc(c.id)}" data-v="${esc(s.id)}"`, esc(s.name), buy(s.price), swA(s), pvK === "art:" + s.id)).join("")}
       </div></div>` : "";
     return `<div class="mako-box">${mako}${art}<small class="hint">付けた光とイラストは、対戦相手の画面にも出ます。</small></div>`;
+  },
+  /* 買う前のお試し表示：買う確認（dAsk）を出しているあいだ、カードの詳しい表示の大きな絵をその見た目にする（12-05） */
+  prevLook(id) {
+    const a = this.dAsk; if (!a || a.card !== id) return null;
+    const base = { ...((typeof CARD_LOOK !== "undefined" && CARD_LOOK[id]) || {}) };
+    if (a.kind === "art") { const s = this.get(a.id); if (!s || !s.art) return null; base.a = s.art; } else base.m = a.kind;
+    return base;
   },
   redraw() { if (typeof Shop !== "undefined") Shop.tradeRedraw(); },
   dBuy() {

@@ -3634,6 +3634,11 @@ function showCardList() {
         </div>
       </div>`).join("")}</div>`;
   const d = CL.detail && DEF[CL.detail];
+  // カードの詳しい表示（12-05 作り直し）：入手方法は押すと開く・「1デッキに3枚まで」は3枚以外のときだけ・右上に×・買う前の魔光加工やイラストは大きな絵でお試し表示
+  const pv = d && typeof Skins !== "undefined" && !S ? Skins.prevLook(d.id) : null;
+  const srcs = d ? cardSources(d) : [];
+  const lim = d ? cardLimit(d, CONFIG) : 0;
+  const ownLine = d ? [Account.status === "free" ? "" : `所持 <b>${Account.owned(d.id)}</b>枚`, lim !== CONFIG.COPY_MAX ? `1デッキに${lim}枚まで` : ""].filter(Boolean).join(" ・ ") : "";
   const o = $("#overlay"), y = o.hidden ? 0 : o.scrollTop, keep = !o.hidden && o.querySelector(".cl-tools");
   openOverlay(`<div class="panel ${S ? "" : "nv-on nv-t-cards"} wide">
     <div class="topbar"><button type="button" class="btn sm" data-act="back">← 戻る</button><b>カード一覧</b>${helpBtn("カード一覧", `カードを押すと、効果や手に入れ方を見られます。<br>デッキは${CONFIG.DECK_SIZE}枚、同じカードは${CONFIG.COPY_MAX}枚まで入れられます。`)}</div>
@@ -3647,17 +3652,19 @@ function showCardList() {
     </div>
     <p class="cl-count">${list.length}種</p>
     ${list.length ? (CL.text ? rows : grid) : `<p class="callout">条件に合うカードがありません。</p>`}
-    ${d ? `<div class="dmodal" data-act="clClose"><div class="dmodal-in" role="dialog" aria-label="${esc(d.name)}" data-act="noop">
+    ${d ? `<div class="dmodal" data-act="clClose"><div class="dmodal-in cl-dm" role="dialog" aria-label="${esc(d.name)}" data-act="noop">
+      <button type="button" class="dm-x" data-act="clClose" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       ${detailNavHTML(CL.ids, d.id, "clStep")}
-      <div class="dmodal-card">${cardHTML(d, { static: true, hidden: hide(d) })}</div>
+      <div class="dmodal-card">${cardHTML(d, { static: true, hidden: hide(d), ...(pv ? { look: pv } : {}) })}${pv ? `<span class="dm-try">お試し表示</span>` : ""}</div>
       <div class="dmodal-body"><b class="dm-name">${esc(d.name)}${favBtnHTML(d)}</b>
         <span class="pmeta">${RARITY[d.rarity]} ・ ${WORLDS[d.world]} ・ ${TYPES[d.type]} ・ コスト${d.cost}${d.type === "char" ? ` ・ ${d.atk}/${d.hp}` : ""}</span>
         <p class="dm-text">${cardTextHTML(d)}</p>
-        <span class="pmeta">${Account.status === "free" ? "" : `所持 ${Account.owned(d.id)}枚 ・ `}1デッキに${cardLimit(d, CONFIG)}枚まで</span>
-        ${cardSourcesHTML(d)}
+        ${ownLine ? `<span class="dm-own">${ownLine}</span>` : ""}
         ${typeof Shop !== "undefined" && !S ? Shop.tradeHTML(d) : ""}
         ${typeof Skins !== "undefined" && !S ? Skins.detailHTML(d) : ""}
-        <button type="button" class="btn" data-act="clClose">閉じる</button></div></div></div>` : ""}
+        ${srcs.length ? `<div class="srcs ${CL.src ? "open" : ""}"><button type="button" class="srcs-h" data-act="clSrc" aria-expanded="${!!CL.src}"><b>入手方法</b><i aria-hidden="true"></i></button>
+          ${CL.src ? `<ul>${srcs.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div>` : ""}
+        <button type="button" class="btn dm-close" data-act="clClose">閉じる</button></div></div></div>` : ""}
   </div>`, null, !S);
   if (keep) o.scrollTop = y;
 }
@@ -4450,7 +4457,8 @@ function handleAct(act, el) {
     case "clText": CL.text = !!el.checked; showCardList(); return;
     case "clStep": CL.detail = stepId(CL.ids, CL.detail, +el.dataset.v); if (typeof Shop !== "undefined") Shop.tradeAsk = null; showCardList(); return;
     case "clDetail": CL.detail = el.dataset.id; CL.ids = [...document.querySelectorAll("#overlay [data-act=clDetail]")].map(x => x.dataset.id).filter((v, k, a) => a.indexOf(v) === k); if (typeof Shop !== "undefined") Shop.tradeAsk = null; showCardList(); return;
-    case "clClose": CL.detail = null; if (typeof Shop !== "undefined") Shop.tradeAsk = null; showCardList(); return;
+    case "clSrc": { CL.src = !CL.src; Sound.play("tap"); const sc = document.querySelector(".dmodal-in"), ty = sc ? sc.scrollTop : 0; showCardList(); const sc2 = document.querySelector(".dmodal-in"); if (sc2) sc2.scrollTop = ty; return; }
+    case "clClose": CL.detail = null; if (typeof Shop !== "undefined") Shop.tradeAsk = null; if (typeof Skins !== "undefined") Skins.dAsk = null; showCardList(); return;
     case "start": showCpuSelect(); break;
     case "cpuLevel": startCpuGame(el && el.dataset.v); break;
     case "cpuAgain": battleAgain(); break;
