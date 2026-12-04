@@ -111,7 +111,7 @@ const Publish = {
     // 12-04：前はここに出ていなかったもの（変えても一覧に出ず、気づきにくかった）
     const same = (a, b) => typeof WsCards !== "undefined" ? WsCards.stable(a ?? null) === WsCards.stable(b ?? null) : JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
     [["news", "お知らせ"], ["mail", "メール"], ["login", "ログインボーナス"], ["picks", "選択券"], ["quests", "期間限定クエスト"], ["daily", "デイリークエストの候補"], ["beginner", "初心者歓迎クエスト"],
-      ["keepers", "ショップの店員"], ["info", "情報屋"], ["titles", "称号"], ["stamps", "スタンプ"], ["skins", "スキン"], ["sen", "選定戦"], ["arena", "アリーナ"]]
+      ["keepers", "ショップの店員"], ["info", "情報屋"], ["titles", "称号"], ["stamps", "スタンプ"], ["skins", "スキン"], ["sen", "選定戦"], ["arena", "アリーナ"], ["tower", "境界の塔"]]
       .forEach(([k, label]) => { if (!same(np[k], pub[k])) lines.push(`${label}を変更`); });
     if (typeof Notice !== "undefined" && Notice.dirty) lines.push("告知の控え（notice.json）を更新");
     if (!lines.length) lines.push("公開中の内容と同じです（変更はありません）。");

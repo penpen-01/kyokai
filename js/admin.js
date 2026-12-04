@@ -196,7 +196,7 @@ const Admin = {
     put("eco-pack", cfgGroup("パラレル（別イラスト）", K.para));
     put("eco-money", `<h2>報酬・お店</h2>${S.money}${cfgGroup("情報屋：値段・読める時間", K.info)}${S.info}${S.keeper}${rest.length ? cfgGroup("そのほかの設定（置き場所がまだ決まっていない）", rest) : ""}`);
     put("eco-mail", `<h2>配布・お知らせ</h2>${S.mail}`);
-    put("eco-play", `<h2>遊びの設定</h2>${S.play}${S.sen}`);
+    put("eco-play", `<h2>遊びの設定</h2>${S.play}${S.sen}${typeof WsArena !== "undefined" ? WsArena.html() : ""}${typeof WsTower !== "undefined" ? WsTower.html() : ""}`);
     put("eco-looks", `<h2>見た目の品</h2>${S.titles}${S.stamps}${S.skins}`);
     put("eco-rules", cfgGroup("押し出し", K.rules));
     put("eco-ops", `<h2>運営</h2>${S.ops}<div class="danger-zone">${S.season}</div>`);

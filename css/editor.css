@@ -430,3 +430,33 @@ select.txt{appearance:auto;-webkit-appearance:auto}
 .cf-panel .seg button+button{border-left:1px solid var(--line)}
 .cf-panel .seg button[aria-pressed="true"]{border-color:var(--gold);color:var(--fg);background:var(--panel2)}
 .ws-diff{margin-bottom:12px}
+/* ---- 12-04：アリーナの設定 ---- */
+.war-days{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.war-day{display:flex;align-items:center;gap:6px}
+.war-day span{flex:none;width:1.4em;font-weight:700;text-align:center}
+.war-day select{flex:1;min-width:0}
+.war-x{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-bottom:8px;border-bottom:1px dashed var(--line)}
+.war-x input[type=date]{width:auto}
+.war-x input[type=time]{width:auto}
+.war-x select{width:auto}
+.war-rw{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.war-rw b{width:4em}
+.war-n{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
+.war-n input{width:86px}
+.war-next{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:3px;font-size:13px}
+.war-next b{margin-right:8px}
+/* ---- 12-04：境界の塔の設定 ---- */
+.wtw-row{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.wtw-head{display:flex;align-items:center;gap:8px}
+.wtw-head b{min-width:3em}
+.wtw-head input{width:70px}
+.wtw-head .btn{margin-left:auto}
+.wtw-body{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wtw-body select{width:auto;max-width:100%}
+.wtw-body input[type=number]{width:70px}
+.wtw-mod{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.wtw-mod input[type=number]{width:70px}
+.hint.warn{color:var(--gold)}
+.wtw-body label.small,.wtw-head label.small,.wtw-mod label.small,.war-x label.small{display:flex;align-items:center;gap:6px;margin:0}
+.wtw-body label.small small{color:var(--muted);font-size:10px}
+.wtw-body .check{padding:6px 10px}

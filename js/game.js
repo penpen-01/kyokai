@@ -56,6 +56,7 @@ async function loadCardData() {
   if (typeof SKINS !== "undefined") SKINS = data.skins || [];
   if (typeof SEN !== "undefined") SEN = data.sen || { rewards: [], ban: [] };
   if (typeof ARENA !== "undefined") ARENA = data.arena || ARENA;
+  if (typeof Tower !== "undefined" && data.tower) Tower.apply(data.tower);
   DATA_INFO.updated = data.updated;
   DATA_INFO.version = data.version;
 }

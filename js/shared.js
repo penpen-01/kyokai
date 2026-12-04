@@ -869,6 +869,27 @@ function arenaRewards(r) {
   return { since: /^\d{4}-\d{2}-\d{2}$/.test(r.since || "") ? r.since : ARENA_REWARDS_DEF.since, part: one(r.part), rank: (Array.isArray(r.rank) ? r.rank : []).slice(0, 10).map(one) };
 }
 const ARENA_DAYS_DEF = ["std", "std", "sen", "set1", "std", "sen", "set1"];
+/* 境界の塔の決まり（12-04：工房の「遊びの設定」で変えられるようにした。前は tower.js に書いてあった）
+   floors＝階の数、tiers＝階ごとの相手（to の階まで。level＝CPU の考え方、pool＝使うデッキの使い道か id、mods＝試練の数、guard＝番人の階、hp＝相手の体力）
+   mods＝試練ごとの「この階から出る」と「出さない」。試練で何が起きるかは tower.js の TOWER_MODS */
+const TOWER_DEF = { floors: 30,
+  tiers: [{ to: 4, level: "normal", pool: "normal", mods: 0 }, { to: 9, level: "normal", pool: "normal", mods: 1 }, { to: 10, level: "hard", pool: "gate", mods: 1, guard: true },
+    { to: 16, level: "hard", pool: "hard", mods: 1 }, { to: 19, level: "hard", pool: "hard", mods: 2 }, { to: 20, level: "hard", pool: "boss-nezal", mods: 1, guard: true, hp: 25 },
+    { to: 26, level: "ex", pool: "ex", mods: 2 }, { to: 29, level: "ex", pool: "ex", mods: 3 }, { to: 30, level: "ex", pool: "boss-yomi", mods: 2, guard: true, hp: 30 }],
+  mods: { hp5: { min: 3 }, hp10: { min: 16 }, mana: { min: 6 }, wound: { min: 8 }, gate: { min: 5 }, spirit: { min: 3 }, drone: { min: 4 }, wyrm: { min: 7 }, angel: { min: 10 } } };
+const TOWER_MOD_NAMES = { hp5: "堅牢（相手の体力+5）", hp10: "鉄壁（相手の体力+10）", mana: "先手の魔力（相手は最初からエナジー+1）", wound: "手負い（あなたの体力-5）",
+  gate: "天門の番兵（相手の場に最初から番兵）", spirit: "精霊の群れ（相手の場に最初から精霊2体）", drone: "量産ライン（相手の場に最初からドローン2体）", wyrm: "竜の巣（相手の場に最初から子竜）", angel: "天使の守り（相手の場に最初から羽兵2体）" };
+function towerData(t) {
+  const D = TOWER_DEF, int = (v, lo, hi, d) => { v = Math.floor(+v); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
+  if (!t || typeof t !== "object") t = {};
+  const floors = int(t.floors, 5, 60, D.floors);
+  let tiers = (Array.isArray(t.tiers) && t.tiers.length ? t.tiers : D.tiers).slice(0, 30).map(x => ({ to: int(x && x.to, 1, floors, floors), level: ["normal", "hard", "ex"].includes(x && x.level) ? x.level : "normal",
+    pool: typeof (x && x.pool) === "string" && /^[\w-]{1,40}$/.test(x.pool) ? x.pool : (x && x.level) || "normal", mods: int(x && x.mods, 0, 4, 0), ...(x && x.guard ? { guard: true } : {}), ...(x && +x.hp > 0 ? { hp: int(x.hp, 1, 99, 30) } : {}) }));
+  tiers.sort((a, b) => a.to - b.to);
+  const mods = {};
+  Object.keys(D.mods).forEach(id => { const m = (t.mods && t.mods[id]) || D.mods[id]; mods[id] = { min: int(m.min, 1, floors, D.mods[id].min), ...(m.off ? { off: true } : {}) }; });
+  return { floors, tiers, mods };
+}
 /* 情報屋で売る情報の種類。peek＝買ったその時だけ見られる「今の状態」、ほかは買ってから INFO_HOURS 時間読める */
 const INFO_CATS = { peek: "今の状態（買ったその時だけ）", boss: "ボスの秘密", legend: "限定レジェンドの解説と考察", cpu: "CPUのデッキ帳", card: "噂の強カード", gate: "パック開放戦の攻略" };
 const INFO_PEEKS = { pityHard: "上級のボスが必ず現れるまでの勝ち数", pityEx: "超級のボスが必ず現れるまでの勝ち数", pityKy: "極級のボスが必ず現れるまでの勝ち数", tomorrow: "明日のおすすめ（交換所）" };
@@ -1162,7 +1183,8 @@ function normalizeData(data) {
     extra: (Array.isArray(A0.extra) ? A0.extra : []).filter(x => x && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && hm(x.start) && hm(x.end) && AR.includes(x.rule)).map(x => ({ date: x.date, start: x.start, end: x.end, rule: x.rule })).slice(0, 60),
     // 報酬：part＝参加賞（点が入った対戦が1戦以上）、rank＝1位から順。since の日より後の回から配る
     rewards: arenaRewards(A0.rewards) };
-  return { version: +d.version || 1, updated: d.updated || "", config, cards, decks, packs, serials, news, mail, login, picks, quests, daily, beginner, keepers, info, titles, stamps, skins, sen, arena };
+  const tower = towerData(d.tower);
+  return { version: +d.version || 1, updated: d.updated || "", config, cards, decks, packs, serials, news, mail, login, picks, quests, daily, beginner, keepers, info, titles, stamps, skins, sen, arena, tower };
 }
 
 function cleanDeckCards(cards) {

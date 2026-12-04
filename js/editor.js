@@ -747,6 +747,8 @@ function act(name, el) {
   if (Notice.act(name, el)) return;
   if (WDecks.handleAct(name, el)) return;
   if (WsCards.act(name, el)) return;
+  if (typeof WsArena !== "undefined" && WsArena.act(name, el)) return;
+  if (typeof WsTower !== "undefined" && WsTower.act(name, el)) return;
   if (Lab.act(name, el)) return;
   if (Publish.act(name, el)) return;
   const c = curCard();
@@ -821,7 +823,7 @@ function flushSave() {
 function exportJSON() {
   const out = { version: (DATA.version || 0) + 1, updated: today(), config: DATA.config, packs: DATA.packs || [], decks: DATA.decks || [], serials: DATA.serials || [], news: DATA.news || [], mail: DATA.mail || [], login: DATA.login || [], picks: DATA.picks || [], quests: DATA.quests || [], daily: DATA.daily || [], beginner: DATA.beginner || [],
     // 店員・情報屋・称号・スタンプ（書き出しに入れ忘れると、公開したときに消えてしまう）
-    keepers: DATA.keepers || [], info: DATA.info || [], titles: DATA.titles || [], stamps: DATA.stamps || [], skins: DATA.skins || [], sen: DATA.sen || { rewards: [], ban: [] }, arena: DATA.arena || undefined, cards: DATA.cards.map(exportCard) };
+    keepers: DATA.keepers || [], info: DATA.info || [], titles: DATA.titles || [], stamps: DATA.stamps || [], skins: DATA.skins || [], sen: DATA.sen || { rewards: [], ban: [] }, arena: DATA.arena || undefined, tower: DATA.tower || undefined, cards: DATA.cards.map(exportCard) };
   return out;
 }
 

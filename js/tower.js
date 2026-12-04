@@ -1,12 +1,12 @@
 /* =========================================================
    境界の塔（β・2026-11-24）：1人で遊ぶ。30階を1階ずつ CPU と戦って登る
    ・毎週月曜 0時（日本時間）に1階からやり直し。各階の相手と「試練」（不利な条件）は、週の番号から自動で決まる
-     → 毎週の作業はいらない。調整したくなったら TOWER_MODS（試練の一覧）と TOWER_TIERS（階ごとの強さ）を変えるだけ
+     → 毎週の作業はいらない。階の数・階ごとの相手・試練の出る階は、工房の「遊びの設定」で変える（shared.js の TOWER_DEF・towerData。12-04）
    ・使うのは自分のデッキ（階ごとに替えてよい）。負けても同じ階に何度でも挑める
    ・その週に何階まで登ったかを tower/<週>/<uid> に置き、友達の順位を出す
    ・β版のあいだは報酬なし（報酬の案は docs/tower-ghost.md）
    ========================================================= */
-const TOWER_FLOORS = 30;
+let TOWER_FLOORS = TOWER_DEF.floors;
 /* 試練：相手が有利になる条件。min＝この階から出る。setup は対戦を作った直後に呼ぶ（S.players[1] が相手） */
 const TOWER_MODS = [
   { id: "hp5", name: "堅牢", desc: "相手の体力+5", min: 3, setup: S => { const b = S.players[1]; b.hp += 5; b.maxHp = b.hp; } },
@@ -19,18 +19,8 @@ const TOWER_MODS = [
   { id: "wyrm", name: "竜の巣", desc: "相手の場に最初から「子竜」", min: 7, unit: ["tk-wyrmling"] },
   { id: "angel", name: "天使の守り", desc: "相手の場に最初から「天使の羽兵」2体（守護）", min: 10, unit: ["tk-angel", "tk-angel"] }
 ];
-/* 階ごとの相手の強さ（CPU の考え方・使うデッキの種類）と試練の数 */
-const TOWER_TIERS = [
-  { to: 4, level: "normal", pool: "normal", mods: 0 },
-  { to: 9, level: "normal", pool: "normal", mods: 1 },
-  { to: 10, level: "hard", pool: "gate", mods: 1, guard: true },
-  { to: 16, level: "hard", pool: "hard", mods: 1 },
-  { to: 19, level: "hard", pool: "hard", mods: 2 },
-  { to: 20, level: "hard", pool: "boss-nezal", mods: 1, guard: true, hp: 25 },
-  { to: 26, level: "ex", pool: "ex", mods: 2 },
-  { to: 29, level: "ex", pool: "ex", mods: 3 },
-  { to: 30, level: "ex", pool: "boss-yomi", mods: 2, guard: true, hp: 30 }
-];
+/* 階ごとの相手の強さ（CPU の考え方・使うデッキの種類）と試練の数。公開データの tower で置き換わる（Tower.apply） */
+let TOWER_TIERS = TOWER_DEF.tiers.map(x => ({ ...x }));
 
 const Tower = {
   rankOff: null, rank: null,
@@ -44,6 +34,12 @@ const Tower = {
   weekEnd(now = Date.now()) { const w = this.week(now); return Date.UTC(+w.slice(0, 4), +w.slice(4, 6) - 1, +w.slice(6, 8) + 7) - 9 * 3600e3; },
   /* 週と階から決まる乱数（同じ週なら誰がいつ見ても同じ塔） */
   rng(seed) { let h = 2166136261; for (const ch of String(seed)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; },
+  /* 公開データ（normalizeData の tower）を使う。game.js の applyData から呼ぶ */
+  apply(t) {
+    if (!t) return;
+    TOWER_FLOORS = t.floors; TOWER_TIERS = t.tiers.map(x => ({ ...x }));
+    TOWER_MODS.forEach(m => { const o = t.mods[m.id]; if (o) { m.min = o.min; m.off = !!o.off; } });
+  },
   tier(f) { return TOWER_TIERS.find(t => f <= t.to) || TOWER_TIERS[TOWER_TIERS.length - 1]; },
   /* その週の f 階：{ f, level, deck, mods, guard, hp } */
   floor(f, wk = this.week()) {
@@ -51,7 +47,7 @@ const Tower = {
     let pool = PRESETS.filter(p => p.level === T.pool || p.id === T.pool);
     if (!pool.length) pool = PRESETS.filter(p => p.level === T.level);
     const deck = pool.length ? pool[Math.floor(r() * pool.length)] : null;
-    const cand = TOWER_MODS.filter(m => f >= m.min).filter(m => !(m.unit && m.unit.some(id => !DEF[id])));
+    const cand = TOWER_MODS.filter(m => !m.off && f >= m.min).filter(m => !(m.unit && m.unit.some(id => !DEF[id])));
     const mods = [];
     for (let k = 0; k < T.mods && cand.length; k++) {
       const ok = cand.filter(m => !mods.includes(m) && !mods.some(x => (x.no || []).includes(m.id) || (m.no || []).includes(x.id)) && !(m.unit && mods.some(x => x.unit)));   // 場に出す試練は1つまで
