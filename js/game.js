@@ -403,6 +403,29 @@ function pickBest(pi) {
   return P.uids.map((uid, i) => ({ i, u: me.field.find(x => x.uid === uid) })).filter(x => x.u && !kw(x.u, "unbreakable"))
     .map(x => ({ i: x.i, v: unitValue(x.u) - (kw(x.u, "ghost") ? 2 : 0) })).filter(x => x.v < avg).sort((a, b) => a.v - b.v).slice(0, en.length).map(x => x.i);
 }
+/* ---------- 選んでから使う（12-04 オーナー案）----------
+   登場時に選ぶカード（最初の登場時の効果が 手札から選ぶ・墓地から出す・相手の墓地を戻す）は、人が使うとき、先に選ぶ画面を出す。
+   決めたら、選んだカード（id の並び）を targets.pre に入れて使う。選ぶ画面の「やめる」で、使うのをやめられる（エナジー・代償も払わない）。
+   選ぶ候補は、実際に使ったあとの盤面で決まる（キャラが場に出て空きが減る・代償で墓地が増える など）ので、写しの盤面で使ってみて持ち帰る（PRECAP）。
+   山札から選ぶもの（ヴァイスなど）は、見てからやめると山札を覗けてしまうので対象外。亡国の旗手（引いてから捨てる）も、最初の効果が引くなので対象外 */
+let PRECAP = null;
+const PRE_KINDS = new Set(["toss", "cutOne", "cheat", "reviveSel", "gyBack"]);
+function prePickable(d) { const L = d ? (d.effects || []).filter(e => whenOf(e) === "play") : []; return !!L.length && PRE_KINDS.has(L[0].kind); }
+function prePickCapture(idx, targets, gear) {
+  PRECAP = {};
+  try { simulate(() => playCard(ME, idx, { ...(targets || {}) }, !!gear)); }
+  finally { const c = PRECAP; PRECAP = null; return c && c.pick && c.pick.pi === ME ? c.pick : null; }
+}
+/* 実際に使ったとき：先に選んだ id を、いまの候補の番号に直して決める。合わなければ（相手の効果で墓地が変わった など）、いつもの選ぶ画面を出す */
+function preSel(pi, targets) {
+  const pre = targets && targets.pre, P = S.pick; if (!pre || !P || P.pi !== pi) return false;
+  delete targets.pre;
+  if (pre.kind !== P.kind || !Array.isArray(pre.ids)) return false;
+  const pool = P.kind === "hand" ? P.hand.map(x => x.id) : P.ids, used = new Set(), sel = [];
+  for (const id of pre.ids) { const j = pool.findIndex((x, k) => x === id && !used.has(k)); if (j < 0) return false; used.add(j); sel.push(j); }
+  if (!pickOK(P, sel)) return false;
+  return resolvePick(pi, sel, true);
+}
 /* 選んだあとに見せる決め手の演出を、いま出す */
 function finFire() { const F = S.finPend; S.finPend = null; if (F) fx("finisher", F.id, "fin" + F.pi); }
 /* 墓地から選んだキャラを出す（手札に戻す）。押し出しを選んだあとにも使う */
@@ -535,9 +558,22 @@ const PickUI = {
   }
 };
 const Pick = {
-  el: null, sel: [],
+  el: null, sel: [], pre: null,
   hide() { if (this.el) { this.el.remove(); this.el = null; } },
+  cur() { return this.pre ? this.pre.P : S && S.pick; },
+  /* 選んでから使う：使う前の選ぶ画面 */
+  openPre(P, idx, targets, gear) {
+    this.pre = { P, idx, targets, gear, id: S.players[ME].hand[idx], gid: S.gid, turn: S.turnNo };
+    this.sel = []; this.hide(); hidePreview(); render();
+  },
+  closePre() { this.pre = null; this.sel = []; this.hide(); },
   after() {
+    if (this.pre) {   // 手札が変わった・ターンが変わった・決着したら閉じる
+      const q = this.pre;
+      if (!S || S.over || S.gid !== q.gid || S.turnNo !== q.turn || S.players[ME].hand[q.idx] !== q.id || !canAct()) { this.closePre(); return; }
+      if (!this.el) { this.el = document.createElement("div"); this.el.className = "mullp digp pickp in"; document.body.appendChild(this.el); }
+      this.el.dataset.key = "pre"; this.paint(); return;
+    }
     const P = S && S.pick, mine = P && P.pi === ME && !S.over;
     if (!mine) { if (this.el) { this.el.remove(); this.el = null; } this.sel = []; return; }
     const key = `${S.gid}|${P.kind}|${(P.ids || P.uids || P.hand.map(x => x.id)).join(",")}`;
@@ -547,7 +583,7 @@ const Pick = {
     this.paint();
   },
   paint() {
-    const P = S.pick; if (!P || !this.el) return;
+    const P = this.cur(); if (!P || !this.el) return;
     const me = S.players[ME];
     const items = P.kind === "revive" || P.kind === "gyBack" ? P.ids.map(id => ({ id })) : P.kind === "hand" ? P.hand.map(x => { const i = me.hand[x.i] === x.id ? x.i : me.hand.indexOf(x.id); return { id: x.id, cost: DEF[x.id] && i >= 0 ? effCost(ME, DEF[x.id], i) : undefined }; }) : P.uids.map(uid => { const u = me.field.find(x => x.uid === uid); return { id: u ? u.id : "", u }; });
     const sum = P.kind === "revive" ? this.sel.reduce((a, i) => a + DEF[P.ids[i]].cost, 0) : 0;
@@ -556,10 +592,11 @@ const Pick = {
     const list = P.kind === "push" || P.kind === "pact" ? items.map((x, i) => ({ ...x, i })) : PickUI.byCost(items, x => x.cost != null ? x.cost : (DEF[x.id] || {}).cost || 0);   // 場のキャラは盤面と同じ左からの順
     const row = list.map(x => PickUI.cell(this.sel.includes(x.i), "pickT", `data-i="${x.i}"`, DEF[x.id] ? DEF[x.id].name : "", x.u ? PickUI.unit(x.u) : PickUI.card(x.id, { cost: x.cost }), x.id)).join("");
     const go = `<button type="button" class="btn primary" data-act="pickGo" ${(P.kind === "hand" || (P.kind === "push" && !P.opt)) && this.sel.length !== (P.max || 1) ? "disabled" : ""}>${P.kind === "push" ? (P.opt ? (this.sel.length ? "これで決定" : "押し出さない") : this.sel.length === P.max ? "これで決定" : `${P.max}体選んでください`) : P.kind === "hand" ? (this.sel.length === (P.max || 1) ? "これで決定" : `${P.max || 1}枚選んでください`) : this.sel.length ? "これで決定" : P.kind === "gyBack" ? "戻さない" : P.kind === "revive" ? (P.toHand ? "戻さない" : "出さない") : "破壊しない"}</button>`;
-    this.el.innerHTML = PickUI.shell(head, sub, row, go);
+    const pre = this.pre ? DEF[this.pre.id] : null;
+    this.el.innerHTML = PickUI.shell(head, pre ? `決めると「${pre.name}」を使います。${sub}` : sub, row, go + (pre ? `<button type="button" class="btn" data-act="pickCancel">やめる（使わない）</button>` : ""));
   },
   toggle(i) {
-    const P = S && S.pick; if (!P) return;
+    const P = this.cur(); if (!P) return;
     const k = this.sel.indexOf(i);
     if (k >= 0) this.sel.splice(k, 1);
     else if ((P.kind === "hand" || P.kind === "push") && (P.max || 1) === 1) this.sel = [i];   // 1つだけ：選び直し
@@ -625,6 +662,14 @@ const CheatPick = {
   go() { if (this.sel == null) return; const v = this.sel; this.sel = null; if (this.el) { this.el.remove(); this.el = null; } doCheatT(v); }
 };
 function doPick() {
+  if (Pick.pre) {   // 選んでから使う：選んだものを持って使う
+    const q = Pick.pre, sel = [...Pick.sel];
+    if (!pickOK(q.P, sel)) return;
+    const ids = sel.map(i => q.P.kind === "hand" ? q.P.hand[i].id : q.P.ids[i]);
+    Pick.closePre();
+    doPlay(q.idx, { ...q.targets, pre: { kind: q.P.kind, ids } }, q.gear);
+    return;
+  }
   if (!S || !S.pick || S.pick.pi !== ME) return;
   const sel = [...Pick.sel];
   // 決めたらすぐ選ぶ画面を消す（12-04 オーナー：舟唄で捨てている間も選ぶ画面が出ていた。描き直しは演出のあとになるため）
@@ -1623,8 +1668,9 @@ function effect(pi, e, targets, self) {
       if (!hand.length) { log(e.kind === "toss" ? "捨てるカードが手札になかった。" : e.kind === "cheat" ? "手札に出せるキャラがいなかった。" : "コストが下がるカードが手札になかった。"); break; }
       if (S.pick) break;
       S.pick = { pi, kind: "hand", act: e.kind, hand, max: e.kind === "toss" ? Math.min(n || 1, hand.length) : 1, n };
+      if (PRECAP) { PRECAP.pick = S.pick; S.pick = null; break; }
       if (SIM || digAuto(pi)) resolvePick(pi, pickBest(pi), true);
-      else log(`${pname(pi)}は手札からカードを選んでいる。`);
+      else if (!preSel(pi, targets)) log(`${pname(pi)}は手札からカードを選んでいる。`);
       break;
     }
     case "mill": {
@@ -1663,8 +1709,9 @@ function effect(pi, e, targets, self) {
       if (free <= 0 && !canPush) { log("場に空いている場所がなく、出せなかった。"); if (e.gyDeck) gyToDeck(pi); break; }
       if (S.pick) break;
       S.pick = { pi, kind: "revive", ids, max: Math.min(e.cnt || 1, Math.max(0, free) + canPush), total: e.total || 0, mod: e.mod || "", any: !!e.any, ...(e.gyDeck ? { gyDeck: true } : {}) };
+      if (PRECAP) { PRECAP.pick = S.pick; S.pick = null; break; }
       if (SIM || digAuto(pi)) resolvePick(pi, pickBest(pi), true);
-      else log(`${pname(pi)}は墓地から出すキャラを選んでいる。`);
+      else if (!preSel(pi, targets)) log(`${pname(pi)}は墓地から出すキャラを選んでいる。`);
       break;
     }
     case "pact": {
@@ -1680,8 +1727,9 @@ function effect(pi, e, targets, self) {
       if (!ids.length) { log("相手の墓地にカードがなかった。"); break; }
       if (S.pick) break;
       S.pick = { pi, kind: "gyBack", ids, max: Math.min(n, ids.length) };
+      if (PRECAP) { PRECAP.pick = S.pick; S.pick = null; break; }
       if (SIM || digAuto(pi)) resolvePick(pi, pickBest(pi), true);
-      else log(`${pname(pi)}は相手の墓地から山札に戻すカードを選んでいる。`);
+      else if (!preSel(pi, targets)) log(`${pname(pi)}は相手の墓地から山札に戻すカードを選んでいる。`);
       break;
     }
     case "graveHand": {
@@ -2368,6 +2416,10 @@ function canAct() {
 function doPlay(idx, targets, gear) {
   if (!canAct()) return;
   if (typeof Tut !== "undefined" && !Tut.allow("play", { id: S.players[ME].hand[idx], targets })) return;
+  if (!(targets && targets.pre) && !(typeof Tut !== "undefined" && Tut.on()) && prePickable(DEF[S.players[ME].hand[idx]])) {
+    const P = prePickCapture(idx, targets, gear);
+    if (P) { Pick.openPre(P, idx, targets || {}, gear); return; }
+  }
   if (MODE === "online" && Online.role === "guest") return Online.send({ t: "play", idx, targets: targets || {}, hand: S.players[ME].hand[idx], ...(gear ? { gear: true } : {}) });
   playCard(ME, idx, targets || {}, !!gear);
 }
@@ -4435,6 +4487,7 @@ function handleAct(act, el) {
     case "pickT": Pick.toggle(+el.dataset.i); break;
     case "pickGo": doPick(); break;
     case "pickPeek": PickUI.peek(); return;
+    case "pickCancel": Pick.closePre(); ui = { sel: null, mode: null }; Sound.play("click"); render(); return;
     case "pushT": PushPick.toggle(+el.dataset.uid); break;
     case "pushGo": PushPick.go(); break;
     case "cheatT": CheatPick.toggle(+el.dataset.uid); break;
@@ -4547,6 +4600,7 @@ document.addEventListener("click", e => {
   const act = e.target.closest("[data-act]");
   if (act) { if (!act.disabled) Punch.press(act, e, () => handleAct(act.dataset.act, act)); return; }
   if (!S || S.over) return;
+  if (Pick.pre) return;   // 選んでから使う画面の途中（盤面を見ている間）は、盤面を操作しない
   const myTurn = canAct();
 
   const h = e.target.closest("[data-hand]");
