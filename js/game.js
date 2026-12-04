@@ -323,7 +323,7 @@ const Dig = {
     if (this.el && this.el.dataset.key === key) return;
     if (!this.el) { this.el = document.createElement("div"); this.el.className = "mullp digp in"; document.body.appendChild(this.el); }
     this.el.dataset.key = key;
-    this.el.innerHTML = `<button type="button" class="pick-back" data-act="pickPeek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>選ぶ画面に戻る</button><div class="mullp-in">
+    this.el.innerHTML = `<button type="button" class="pick-back" data-act="pickPeek" aria-label="選ぶ画面に戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg><span>選ぶ<br>画面へ</span></button><div class="mullp-in">
       <div class="pick-top"><div class="pg-title sm"><b>1枚を選んで手札に加える</b></div><button type="button" class="pick-peek" data-act="pickPeek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>盤面を見る</button></div>
       <div class="dig-row">${D.ids.map((id, i) => `<div class="dig-c"><button type="button" class="dig-card cdlink" data-tk="${esc(id)}" aria-label="${esc(DEF[id] ? DEF[id].name : id)}（押すと効果）">${cardHTML(DEF[id], { static: true })}</button>
         <button type="button" class="btn sm primary" data-act="dig" data-i="${i}">これにする</button></div>`).join("")}</div>
@@ -539,7 +539,7 @@ const PickUI = {
   },
   /* 画面の枠：見出し・説明・カードの列・下のボタン。peek（盤面を見ている）は el の class に残す */
   shell(head, sub, row, go) {
-    return `<button type="button" class="pick-back" data-act="pickPeek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>選ぶ画面に戻る</button>
+    return `<button type="button" class="pick-back" data-act="pickPeek" aria-label="選ぶ画面に戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg><span>選ぶ<br>画面へ</span></button>
       <div class="mullp-in">
       <div class="pick-top"><div class="pg-title sm"><b>${esc(head)}</b></div><button type="button" class="pick-peek" data-act="pickPeek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>盤面を見る</button></div>
       ${sub ? `<p class="pick-sub">${esc(sub)}</p>` : ""}
@@ -552,8 +552,9 @@ const PickUI = {
   },
   peek() {
     const el = document.querySelector(".pickp:not(.hidden), .digp:not(.hidden)"); if (!el) return;
-    // 戻るボタンは、盤面の真ん中の段（墓地とターン終了の段）に置く。場のキャラと手札を隠さないように
-    const mid = document.querySelector("#app .mid"); if (mid) { const r = mid.getBoundingClientRect(); el.style.setProperty("--pbt", `${Math.round(r.top + r.height / 2)}px`); }
+    // 戻るボタンは、ターン終了のボタンの上に重ねる（選んでいる間は押せないボタンなので、隠れても困らない）。
+    // 12-04 オーナー：真ん中に置くと墓地と重なり、墓地を見られなかった
+    const eb = document.querySelector("#app .endbtn"); if (eb) { const r = eb.getBoundingClientRect(); el.style.setProperty("--pbx", `${Math.round(r.left + r.width / 2)}px`); el.style.setProperty("--pby", `${Math.round(r.top + r.height / 2)}px`); }
     el.classList.toggle("peek"); Sound.play("tap");
   }
 };
