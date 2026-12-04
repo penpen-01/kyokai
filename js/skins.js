@@ -112,7 +112,13 @@ const Skins = {
         ${arts.map(s => this.owned(s) ? opt(altId === s.id, "altSet", `data-id="${esc(c.id)}" data-v="${esc(s.id)}"`, (this.isPara(s) ? "★" : "") + esc(s.name), (this.isPara(s) ? "パラレル・" : "") + (altId === s.id ? "使っている" : "持っている"), swA(s))
           : opt(false, "altAsk", `data-id="${esc(c.id)}" data-v="${esc(s.id)}"`, esc(s.name), buy(s.price), swA(s), pvK === "art:" + s.id)).join("")}
       </div></div>` : "";
-    return `<div class="mako-box">${mako}${art}<small class="hint">付けた光とイラストは、対戦相手の画面にも出ます。</small></div>`;
+    // 12-05 オーナー：押すと開く（入手方法と同じ）。閉じているときも、いま付けているものを見出しの横に出す。買う確認中は開いたまま
+    const open = this.dOpen || !!a;
+    const head = ks.length && arts.length ? "魔光加工・イラスト" : ks.length ? "魔光加工" : "イラスト";
+    const nowArt = arts.find(s => s.id === altId && this.owned(s));
+    const now = [mk.on ? MAKO[mk.on] : "", nowArt ? nowArt.name : ""].filter(Boolean).join("・");
+    return `<div class="mako-box srcs ${open ? "open" : ""}"><button type="button" class="srcs-h" data-act="mkOpen" aria-expanded="${open}"><b>${head}</b>${now ? `<small class="mk-now">${esc(now)}</small>` : ""}<i aria-hidden="true"></i></button>
+      ${open ? `<div class="mk-in">${mako}${art}<small class="hint">付けた光とイラストは、対戦相手の画面にも出ます。</small></div>` : ""}</div>`;
   },
   /* 買う前のお試し表示：買う確認（dAsk）を出しているあいだ、カードの詳しい表示の大きな絵をその見た目にする（12-05） */
   prevLook(id) {
@@ -231,6 +237,7 @@ const Skins = {
       case "skEquip": this.equip(el.dataset.id); return true;
       case "skArt": { const s = this.get(el.dataset.id); if (!s || !this.owned(s)) return true; const m = { ...(Account.data.alt || {}) }; if (el.dataset.v) m[s.card] = s.id; else delete m[s.card]; Account.data.alt = m; Account.save(); this.apply(); Sound.play("click"); this.show(); return true; }
       // カードの詳細
+      case "mkOpen": this.dOpen = !this.dOpen; Sound.play("tap"); { const sc = document.querySelector(".dmodal-in"), ty = sc ? sc.scrollTop : 0; this.redraw(); const sc2 = document.querySelector(".dmodal-in"); if (sc2) sc2.scrollTop = ty; } return true;
       case "mkAsk": this.dAsk = { card: el.dataset.id, kind: el.dataset.v }; this.redraw(); return true;
       case "altAsk": this.dAsk = { card: el.dataset.id, kind: "art", id: el.dataset.v }; this.redraw(); return true;
       case "mkNo": this.dAsk = null; this.redraw(); return true;

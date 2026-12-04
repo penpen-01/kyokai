@@ -4911,7 +4911,7 @@ html.eco .hf-rays,html.eco .hf-burst{display:none}
 .mk-sw-l{background:conic-gradient(from 30deg,#ff8ad8,#ffd36e,#8affc1,#7ac8ff,#c59bff,#ff8ad8);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),inset 0 0 10px rgba(255,255,255,.55),0 2px 5px rgba(0,0,0,.45)}
 .mk-sw-art{border-radius:8px;width:44px;height:34px;background:#1a1d33 center 25%/cover no-repeat}
 /* カード一覧の詳しい表示は右上に×があるので、下の閉じるは下に貼りつけない（12-05 オーナー：下にくっついていた） */
-.cl-dm .dmodal-body > .btn.dm-close{position:static;margin:16px 0 4px;box-shadow:none;background:rgba(40,34,18,.55)}
+
 .dm-try{top:-10px;bottom:auto}
 .cl-dm .dmodal-card .dm-try{z-index:20;top:-12px}   /* カードの光の加工より前に（12-05：後ろに隠れていた） */
 /* ショップの店番のふきだしは高さを固定（12-05 オーナー：言葉の長さやボタンの有無で帯の高さが変わり、下が上下に動いていた）。
@@ -4935,3 +4935,30 @@ html.eco .hf-rays,html.eco .hf-burst{display:none}
 .pkshop .pkb-t b{display:flex;align-items:center;gap:4px;font-family:var(--f-display);font-size:21px;font-weight:800;line-height:1.15}
 .pkb-g{width:18px;height:18px}
 .pkshop .pk-btn.pkb[disabled]{opacity:.45;filter:none}
+
+/* 魔光加工・イラストも押すと開く（12-05）。入手方法と同じ見た目 */
+.mako-box.srcs{padding:0;gap:0;border-color:rgba(180,150,255,.35);background:rgba(120,100,220,.08)}
+.mako-box .srcs-h b{color:#d9ceff}
+.mako-box .srcs-h .mk-now{margin-left:auto;margin-right:10px;font-size:11.5px;color:#c9bdf5}
+.mako-box .mk-in{display:flex;flex-direction:column;gap:8px;padding:0 10px 10px}
+.mako-box .srcs-h i{border-color:#cbbcff}
+.mako-box .mk-h{display:none}
+.mako-box .mk-row + .mk-row .mk-h{display:flex}
+
+/* =========================================================
+   小窓の「閉じる」をそろえる（12-05 オーナー：下にくっついている・ほかのボタンと同じ色で分かりにくい）
+   下に固定（押しやすい）し、小窓の下の縁から少し離す。金の縁。上に重なる中身は小窓の色でぼかして隠す
+   ========================================================= */
+.dmodal-in .btn[data-act$="Close"]:last-child,.dmodal-body > .btn[data-act$="Close"],.dmodal-in .btn[data-tkclose]{
+  position:sticky;bottom:10px;z-index:4;margin:14px 0 0;min-height:46px;color:#ffe2a0;
+  background:linear-gradient(180deg,#2e2716,#201b10);border:1px solid rgba(232,195,106,.65);
+  box-shadow:0 -22px 16px -6px var(--panel),0 10px 0 0 var(--panel),0 0 0 1px rgba(0,0,0,.25)}
+.dmodal-in .btn[data-act$="Close"]:last-child:active,.dmodal-body > .btn[data-act$="Close"]:active,.dmodal-in .btn[data-tkclose]:active{transform:scale(.98)}
+
+/* 一人で遊ぶ：高さを画面に合わせたとき（.fit）。札の高さは比で分け、下の余白（デッキボタン用の空き）は付けない＝縦に動かない */
+.overlay.gnav-on .panel.solo-panel.fit{display:flex;flex-direction:column;overflow:hidden}
+.overlay.gfab-on .panel.solo-panel.fit::after{display:none}
+.overlay:has(.panel.solo-panel.fit){overflow-y:hidden}
+.panel.solo-panel.fit .solo-main{flex:2.6 1 0;min-height:0;grid-template-rows:1.7fr 1fr}
+.panel.solo-panel.fit .solo-sub{flex:1 1 0;min-height:0}
+.panel.solo-panel.fit .solo-main .lvl,.panel.solo-panel.fit .solo-sub .lvl{min-height:0;height:100%}

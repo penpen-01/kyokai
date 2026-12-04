@@ -3402,6 +3402,7 @@ const GNav = {
         const r = fab.getBoundingClientRect();
         try { localStorage.setItem(this.posKey, JSON.stringify({ x: r.left / innerWidth, y: r.top / innerHeight })); } catch (e) {}
         if (typeof placePrGo === "function") placePrGo();   // 練習の「はじめる」をデッキボタンに合わせて置き直す
+        if (document.querySelector(".panel.solo-panel")) fitSolo();
       }
       st = null;
     };
@@ -4269,7 +4270,7 @@ function showSolo() {
       <span class="lvl-body"><span class="lvl-head"><b>${title}</b>${opts.tag ? `<small class="ptag">${opts.tag}</small>` : ""}</span><span class="lvl-desc">${desc}</span></span>
       <span class="lvl-go" aria-hidden="true">${opts.off ? "" : "›"}</span></button>`;
   const art = id => (DEF[id] && DEF[id].art) || "";
-  openOverlay(`<div class="panel nv-on nv-fab nv-t-play nv-ret-solo">
+  openOverlay(`<div class="panel nv-on nv-fab nv-t-play nv-ret-solo solo-panel">
     ${Decks.topbar("一人で遊ぶ", "back")}
     <div class="lvls solo-main">
       ${tile("start", "CPU戦", "勝つとGがもらえる", { art: art("wargod"), cls: "m-cpu" })}
@@ -4285,6 +4286,21 @@ function showSolo() {
           { off: !g.length, tag: !all.length ? "第2弾から" : !g.length ? "すべて開放ずみ" : `あと${g.length}つ`, cls: g.length ? "m-gate" : "m-off", art: g.length ? gateArt(g[0]) : "" }); })()}
     </div>
   </div>`, "start", true);
+  fitSolo();
+}
+/* 一人で遊ぶ：画面の高さにぴったり合わせて、縦に動かないようにする（12-05 オーナー：一画面に収まっているのに、スライドすると動いた）。
+   下の端は、下のメニュー（デッキボタンがそのすぐ上にあれば、デッキボタン）の上。札の高さはその中で分ける */
+function fitSolo() {
+  requestAnimationFrame(() => {
+    const pn = document.querySelector(".panel.solo-panel"); if (!pn) return;
+    const ov = document.getElementById("overlay"), nav = document.getElementById("gnav"), fab = document.getElementById("gfab");
+    let bottom = nav && !nav.hidden ? nav.getBoundingClientRect().top : innerHeight;
+    if (fab && !fab.hidden) { const r = fab.getBoundingClientRect(); if (r.bottom > bottom - 90 && r.top < bottom) bottom = r.top; }
+    const top = pn.getBoundingClientRect().top + ov.scrollTop;
+    const h = Math.floor(bottom - top - 8);
+    if (h < 420) { pn.classList.remove("fit"); pn.style.height = ""; return; }   // 小さすぎる画面は今まで通りスクロール
+    pn.classList.add("fit"); pn.style.height = h + "px"; ov.scrollTop = 0;
+  });
 }
 
 /* ---------- パック開放戦：第1弾以外のパックは、開放戦に勝つとショップに並ぶ ----------
