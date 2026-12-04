@@ -4913,3 +4913,4 @@ html.eco .hf-rays,html.eco .hf-burst{display:none}
 /* カード一覧の詳しい表示は右上に×があるので、下の閉じるは下に貼りつけない（12-05 オーナー：下にくっついていた） */
 .cl-dm .dmodal-body > .btn.dm-close{position:static;margin:16px 0 4px;box-shadow:none;background:rgba(40,34,18,.55)}
 .dm-try{top:-10px;bottom:auto}
+.cl-dm .dmodal-card .dm-try{z-index:20;top:-12px}   /* カードの光の加工より前に（12-05：後ろに隠れていた） */
