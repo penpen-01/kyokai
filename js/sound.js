@@ -107,24 +107,24 @@ const Sound = {
         case "destroy": this.noise(0, 0.35, 0.6, 180); this.tone(200, 0, 0.35, "sawtooth", 0.2, 40); break;
         case "turn": this.tone(587, 0, 0.18, "sine", 0.3); this.tone(880, 0.12, 0.25, "sine", 0.3); break;
         case "bell": {   // ターンが変わった「カーン」（12-05 オーナー：聖堂の大きな鐘のような重厚さ、でも低すぎず澄んだ「カーン」）。level 0＝自分の番・1＝相手の番（少し低い）
-          const c = this.ctx, t = c.currentTime, f = level ? 196 : 233;
+          const c = this.ctx, t = c.currentTime, f = level ? 277 : 330;   // 12-05：もっと高く
           if (!this.bellVerb) {   // 大きな石の聖堂のような残響を一度だけ作る
-            const len = Math.floor(c.sampleRate * 3.6), b = c.createBuffer(2, len, c.sampleRate);
-            for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let k = 0; k < len; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / len, 2.2); }
+            const len = Math.floor(c.sampleRate * 1.9), b = c.createBuffer(2, len, c.sampleRate);   // 12-05：短い間に響かせる
+            for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let k = 0; k < len; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / len, 2.6); }
             this.bellVerb = b;
           }
           const out = c.createGain(), comp = c.createDynamicsCompressor(), cv = c.createConvolver(), wet = c.createGain();
-          out.gain.value = 1.1; comp.threshold.value = -14; comp.ratio.value = 4; cv.buffer = this.bellVerb; wet.gain.value = 0.55;
+          out.gain.value = 1.7; comp.threshold.value = -12; comp.ratio.value = 5; cv.buffer = this.bellVerb; wet.gain.value = 0.6;   // 12-05：もっと大きく
           out.connect(comp); comp.connect(this.master); comp.connect(cv); cv.connect(wet); wet.connect(this.master);
           const part = (k, v, d) => { const o = c.createOscillator(), g = c.createGain(); o.type = "sine"; o.frequency.value = f * k;
             g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
             o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.05); };
           // 鐘の倍音。重さはハム（半分の高さ）と長い余韻で、澄んだ「カーン」は上の倍音を強めに・短めに
-          [[0.5, .28, 4.5], [0.503, .14, 4.3], [1, .42, 3.8], [1.004, .22, 3.6], [1.19, .3, 2.6], [1.5, .18, 2.2], [2, .44, 2.6], [2.008, .2, 2.4],
-           [2.5, .2, 1.4], [2.67, .2, 1.3], [3, .22, 1.2], [4.07, .16, .7], [5.3, .12, .45], [6.8, .08, .3], [8.9, .05, .18]]
+          [[0.5, .26, 2.0], [0.503, .13, 1.9], [1, .42, 1.8], [1.004, .22, 1.7], [1.19, .3, 1.3], [1.5, .18, 1.1], [2, .44, 1.4], [2.008, .2, 1.3],
+           [2.5, .2, .8], [2.67, .2, .75], [3, .22, .7], [4.07, .16, .45], [5.3, .12, .3], [6.8, .08, .2], [8.9, .05, .12]]
             .forEach(([k, v, d]) => part(k, v, d));
           // 打った瞬間の金属の「カッ」（高い音の短いかたまり）
-          this.sweep(0, 0.05, 0.35, 5200, 2400, 3);
+          this.sweep(0, 0.05, 0.4, 6400, 3000, 3);
           this.noise(0, 0.025, 0.25, 3500);
           break;
         }
