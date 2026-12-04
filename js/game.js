@@ -4046,6 +4046,17 @@ function showPractice() {
     <details class="pr-more"><summary>CPU 用のデッキから選ぶ</summary><div class="pr-list">${cpu.map(d => row(d, `${CPU_LEVELS[d.level] ? CPU_LEVELS[d.level].label : ""}CPU用`)).join("")}</div></details>
     <div class="pr-go"><button type="button" class="deb-btn main" data-act="prStart" ${PRACTICE.deck ? "" : "disabled"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 15.5 8.5M15.5 8.5l1-4 3.5-1-1 3.5-4 1zM19 19 8.5 8.5M8.5 8.5l-1-4L4 3.5l1 3.5 4 1zM7 15l2 2M17 15l-2 2"/></svg><span>練習対戦をはじめる</span></button></div>
   </div>`, "start", true);
+  placePrGo();
+}
+/* 「はじめる」は下のメニューのすぐ上。左下のデッキボタンが元の場所にあれば、その上（12-04 オーナー：デッキボタンを動かしていると高すぎた） */
+function placePrGo() {
+  requestAnimationFrame(() => {
+    const g = document.querySelector(".pr-go"); if (!g) return;
+    const nav = document.getElementById("gnav"), fab = document.getElementById("gfab");
+    let top = nav && !nav.hidden ? nav.getBoundingClientRect().top : innerHeight;
+    if (fab && !fab.hidden) { const r = fab.getBoundingClientRect(); if (r.bottom > top - 80 && r.top < top) top = Math.min(top, r.top); }   // デッキボタンが下のメニューのすぐ上にあるときだけ避ける
+    g.style.bottom = `${Math.round(innerHeight - top + 10)}px`;
+  });
 }
 function startPractice() {
   const mine = Decks.readyDeck(msg => Decks.showList(msg));
