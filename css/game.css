@@ -4786,12 +4786,18 @@ body:has(#overlay:not([hidden])) .digp.peek .pick-back,body:has(#tkpop) .digp.pe
 .pback{width:54px;height:76px;border-radius:5px}
 .pile b{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);min-width:26px;text-align:center;font-size:13px;font-weight:800;padding:2px 6px;border-radius:99px;
   color:#fff3cf;background:rgba(10,12,24,.9);border:1px solid rgba(232,195,106,.6)}
-/* スタンプのボタン：自分のスタンプの絵を丸く大きく＋下に「スタンプ」の札（12-04 オーナー：吹き出しだけだと気づかない）。
-   横に広げると手札の枚数が顔の下にもぐるので、幅は丸1つ分 */
-.stamp-btn{position:relative;width:42px;height:42px;margin-right:8px;border-radius:50%;overflow:visible;
-  background:radial-gradient(circle at 50% 35%,#2c3152,#14172b);box-shadow:0 0 0 2px #c9a24e,0 0 10px rgba(255,214,120,.35),0 3px 8px rgba(0,0,0,.5)}
-.stamp-btn img{width:100%;height:100%;border-radius:50%;object-fit:cover}
-.stamp-btn svg{width:20px;height:20px;color:#ffe2a0}
-.stamp-btn b{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);white-space:nowrap;font-size:10px;font-weight:800;line-height:1;padding:2px 5px;border-radius:99px;
-  color:#1a1408;background:linear-gradient(180deg,#ffe8a8,#d8b468);box-shadow:0 1px 3px rgba(0,0,0,.5)}
+/* スタンプのボタン：自分のスタンプの絵の丸＋下に「スタンプ」の小さな札（12-04 オーナー：吹き出しだけだと気づかない→金だと目立ちすぎ）。
+   光らせず、細い縁と暗い札で、顔の横の情報と同じくらいの強さに */
+.stamp-btn{position:relative;width:36px;height:36px;margin-right:8px;border-radius:50%;overflow:visible;background:#1a1d33;box-shadow:0 0 0 1px rgba(232,195,106,.45)}
+.stamp-btn img{width:100%;height:100%;border-radius:50%;object-fit:cover;opacity:.85}
+.stamp-btn svg{width:18px;height:18px;color:#cdb98a}
+.stamp-btn b{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);white-space:nowrap;font-size:10px;font-weight:700;line-height:1;padding:2px 5px;border-radius:99px;
+  color:#e8d6a8;background:rgba(12,14,28,.92);border:1px solid rgba(232,195,106,.35)}
 .stamp-btn:active{transform:scale(.95)}
+
+/* ショップの中の画面：戻るは石の札と同じ高さの小さいものに（12-04 オーナー：店番のふきだしに重なっていた） */
+.overlay.gnav-on.gnav-sub .sh-sticky > .topbar{display:flex;align-items:center;gap:8px}
+.overlay.gnav-on.gnav-sub .sh-sticky > .topbar > .btn.sm:first-child{height:30px;padding:0 11px 0 7px;box-shadow:none}
+.overlay.gnav-on.gnav-sub .sh-sticky > .topbar > .btn.sm:first-child::before{width:15px;height:15px}
+.overlay.gnav-on.gnav-sub .sh-sticky > .topbar > .btn.sm:first-child::after{font-size:12px}
+.overlay.gnav-on.gnav-sub .sh-sticky .kp-mini .kp-bubble{margin-top:40px}

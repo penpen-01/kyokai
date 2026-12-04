@@ -3401,6 +3401,7 @@ const GNav = {
         suppressClickUntil = Date.now() + 400; fab.classList.remove("dragging");
         const r = fab.getBoundingClientRect();
         try { localStorage.setItem(this.posKey, JSON.stringify({ x: r.left / innerWidth, y: r.top / innerHeight })); } catch (e) {}
+        if (typeof placePrGo === "function") placePrGo();   // 練習の「はじめる」をデッキボタンに合わせて置き直す
       }
       st = null;
     };
@@ -4050,12 +4051,19 @@ function showPractice() {
 }
 /* 「はじめる」は下のメニューのすぐ上。左下のデッキボタンが元の場所にあれば、その上（12-04 オーナー：デッキボタンを動かしていると高すぎた） */
 function placePrGo() {
+  // 「はじめる」は下のメニューのすぐ上。デッキボタンが下のメニューのすぐ上にあるときは、同じ段の空いている側に並べる
+  // （12-04 オーナー：デッキボタンの上に積むと、はじめるが高く浮いて見えた）
   requestAnimationFrame(() => {
     const g = document.querySelector(".pr-go"); if (!g) return;
-    const nav = document.getElementById("gnav"), fab = document.getElementById("gfab");
-    let top = nav && !nav.hidden ? nav.getBoundingClientRect().top : innerHeight;
-    if (fab && !fab.hidden) { const r = fab.getBoundingClientRect(); if (r.bottom > top - 80 && r.top < top) top = Math.min(top, r.top); }   // デッキボタンが下のメニューのすぐ上にあるときだけ避ける
-    g.style.bottom = `${Math.round(innerHeight - top + 10)}px`;
+    const nav = document.getElementById("gnav"), fab = document.getElementById("gfab"), W = innerWidth, pad = 12;
+    const top = nav && !nav.hidden ? nav.getBoundingClientRect().top : innerHeight;
+    g.style.left = g.style.right = ""; g.style.bottom = `${Math.round(innerHeight - top + 10)}px`;
+    if (!fab || fab.hidden) return;
+    const r = fab.getBoundingClientRect(); if (!(r.bottom > top - 90 && r.top < top)) return;   // デッキボタンは別の高さ
+    const L = r.left - pad - 8, R = W - r.right - pad - 8;
+    g.style.bottom = `${Math.round(innerHeight - r.bottom + (r.height - 52) / 2)}px`;   // デッキボタンと高さをそろえる
+    if (Math.max(L, R) >= 170) { if (R >= L) { g.style.left = `${Math.round(r.right + 8)}px`; g.style.right = `${pad}px`; } else { g.style.left = `${pad}px`; g.style.right = `${Math.round(W - r.left + 8)}px`; } }
+    else g.style.bottom = `${Math.round(innerHeight - r.top + 8)}px`;   // 横に入らなければ上に
   });
 }
 function startPractice() {
