@@ -4811,3 +4811,7 @@ body:has(#overlay:not([hidden])) .digp.peek .pick-back,body:has(#tkpop) .digp.pe
 .endbtn span{transform:none}
 .endbtn{width:88px;height:88px;font-size:12px;line-height:1.2;letter-spacing:-.02em}
 .endbtn[disabled]{font-size:10.5px}
+/* 押せるときは英語の飾り文字（12-04 オーナー）。真ん中の魔法陣の上でも読めるよう、黒い縁取り */
+.endbtn .eb-en{font-family:var(--f-display);font-size:15px;font-weight:800;line-height:1.05;letter-spacing:.06em;color:#fff1c4;
+  text-shadow:0 0 2px #000,0 0 2px #000,0 1px 3px #000,0 0 10px rgba(0,0,0,.9),0 0 8px rgba(255,200,90,.6)}
+.endbtn[disabled] span{text-shadow:0 0 2px #000,0 0 2px #000,0 1px 3px #000,0 0 8px rgba(0,0,0,.9)}

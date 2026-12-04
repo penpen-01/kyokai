@@ -2588,7 +2588,7 @@ function endButtonHTML() {
     return `<button type="button" class="endbtn" disabled aria-label="${label.replace("<br>", "")}"><span>${label}</span>${ttHTML()}</button>`;
   }
   if (typeof Online !== "undefined" && Online.blocked()) return `<button type="button" class="endbtn" disabled><span>送信中</span>${ttHTML()}</button>`;
-  return `<button type="button" class="endbtn" data-act="end" aria-label="ターン終了" ${canAct() ? "" : "disabled"}>${canAct() ? `<i class="eb-glow" aria-hidden="true"></i>` : ""}<span>ターン<br>終了</span>${ttHTML()}</button>`;
+  return `<button type="button" class="endbtn" data-act="end" aria-label="ターン終了" ${canAct() ? "" : "disabled"}>${canAct() ? `<i class="eb-glow" aria-hidden="true"></i>` : ""}<span class="eb-en">TURN<br>END</span>${ttHTML()}</button>`;
 }
 
 let renderDeferred = false;
