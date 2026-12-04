@@ -4692,3 +4692,30 @@ html:has(#app.sdmode),body:has(#app.sdmode){overflow:hidden;overscroll-behavior:
 .dkm-using{box-sizing:border-box;width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;
   font-size:14px;font-weight:800;color:#ffe7a3;background:rgba(227,182,79,.1);border:1px solid rgba(227,182,79,.65)}
 .dkm-using svg{width:18px;height:18px;fill:none;stroke:#e3b64f;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+
+/* =========================================================
+   10パックの結果：下に固定する帯（12-04 オーナー：下までスクロールしないと押せない・ボタンがダサい）
+   レアごとの枚数・NEW と、もう10パック／パック一覧へ。ボタンはデッキ編集の下と同じ枠（.deb-btn）
+   ========================================================= */
+.ms-panel{padding-bottom:calc(118px + env(safe-area-inset-bottom,0px))}
+.ms-bar{position:fixed;left:0;right:0;bottom:0;z-index:45;display:flex;flex-direction:column;gap:7px;
+  padding:8px max(12px,env(safe-area-inset-right,0px)) max(10px,calc(env(safe-area-inset-bottom,0px) - 10px)) max(12px,env(safe-area-inset-left,0px));
+  background:linear-gradient(180deg,rgba(9,11,24,.9),rgba(9,11,24,.98));border-top:1px solid rgba(232,195,106,.3)}
+.ms-bar>*{width:100%;max-width:640px;margin:0 auto}
+.ms-bar .ms-counts{gap:5px}
+.ms-bar .ms-counts span{font-size:13px;padding:2px 7px}
+.msb-btns{display:flex;gap:8px}
+.msb-btns .deb-btn{height:52px}
+.msb-again span{flex-direction:column;align-items:flex-start;gap:0;line-height:1.2}
+.msb-again small{display:flex;align-items:center;gap:3px;opacity:1}
+.msb-g img{width:15px;height:15px}
+.msb-ic{width:30px;height:30px;flex:none;object-fit:contain;margin:-4px 0;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.ms-bar.pop{animation:msbar .3s ease-out both}
+@keyframes msbar{from{transform:translateY(100%)}to{transform:none}}
+/* めくり終わってすぐの連打で押さないように、出てから1秒は押せない（だんだん明るくなる） */
+.ms-bar.arm .msb-btns{pointer-events:none}
+.ms-bar.arm .deb-btn{opacity:.5}
+.ms-bar .deb-btn{transition:opacity .9s ease-out}
+.ms-bar .deb-btn:disabled{opacity:.42}
+.ms-sum .ms-best{margin:0}
+.ms-panel .topbar{z-index:8}   /* カードの NEW の札（z-index 6）が上の帯に重なっていた */

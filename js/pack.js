@@ -461,17 +461,20 @@ const Packs = {
     let k = 0;
     const cell = x => { const c = DEF[x.id];
       return `<button type="button" class="mslot r-${c.rarity} ${x.para ? "para" : ""} ${play ? "wait" : ""}" data-n="${k++}" data-act="packDetail" data-id="${esc(c.id)}" aria-label="${esc(c.name)}${x.para ? "（パラレル）" : ""}">${x.isNew ? `<span class="newtag">NEW</span>` : ""}${x.para ? `<span class="newtag para">★</span>` : ""}${this.cardOf(x)}</button>`; };
-    const again = L.test ? `<button type="button" class="btn primary" data-act="packTest10" data-id="${esc(L.pack.id)}">もう10パック（テスト）</button>` : L.byTicket
-      ? `<button type="button" class="btn primary" data-act="packOpenTicket10" data-id="${esc(L.pack.id)}" ${Account.tickets >= 10 ? "" : "disabled"}>もう10パック（パック券 残り${Account.tickets}枚）</button>`
-      : `<button type="button" class="btn primary" data-act="packOpen10" data-id="${esc(L.pack.id)}" ${Account.gold >= L.pack.price * 10 ? "" : "disabled"}>もう10パック（${L.pack.price * 10}G）</button>`;
-    openOverlay(`<div class="panel wide">
+    // 下に固定する帯（12-04 オーナー：下までスクロールしないと押せない・ボタンがダサい）。枠はデッキ編集の下と同じ ui/tab-on・tab-off
+    const icPack = `<img class="msb-ic" src="ui/ic/packs.webp" alt="" draggable="false">`;
+    const price = L.test ? `<small>テスト</small>` : L.byTicket ? `<small>券 残り<b>${Account.tickets}</b></small>` : `<small class="msb-g"><img src="ui/cur-gold.webp" alt="" draggable="false"><b>${L.pack.price * 10}</b></small>`;
+    const can = L.test || (L.byTicket ? Account.tickets >= 10 : Account.gold >= L.pack.price * 10);
+    const again = `<button type="button" class="deb-btn main msb-again" data-act="${L.test ? "packTest10" : L.byTicket ? "packOpenTicket10" : "packOpen10"}" data-id="${esc(L.pack.id)}" ${can ? "" : "disabled"}>${icPack}<span>もう10パック${price}</span></button>`;
+    const back = `<button type="button" class="deb-btn" data-act="packs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></svg><span>パック一覧へ</span></button>`;
+    openOverlay(`<div class="panel wide ms-panel">
       <div class="topbar"><button type="button" class="btn sm" data-act="packs">← パック</button><b>${L.test ? "テスト10パック（運営）" : "10パック"}</b>${goldTag(Account.gold)}</div>
       <div class="ms-grid n${L.pack.size}">${L.rows.map((row, i) => `<div class="ms-row"><span class="ms-no">${i + 1}</span>${row.map(cell).join("")}</div>`).join("")}</div>
-      <div class="ms-sum ${play ? "hidden-until" : ""}">
+      ${best.length ? `<div class="ms-sum ${play ? "hidden-until" : ""}"><div class="ms-best"><small>SR以上</small><div>${best.map(x => `<button type="button" class="ms-b r-${DEF[x.id].rarity} ${x.para ? "para" : ""}" data-act="packDetail" data-id="${esc(x.id)}">${x.para ? "★" : ""}${esc(DEF[x.id].name)}</button>`).join("")}</div></div></div>` : ""}
+      <div class="ms-bar ${play ? "hidden-until" : ""}">
         <div class="ms-counts">${RARITY_ORDER.map(r => `<span class="r-${r}"><i class="rtag r-${r}">${RARITY_SHORT[r]}</i>${cnt(r)}</span>`).join("")}<span class="ms-new">NEW ${newN}</span></div>
-        ${best.length ? `<div class="ms-best"><small>SR以上</small><div>${best.map(x => `<button type="button" class="ms-b r-${DEF[x.id].rarity} ${x.para ? "para" : ""}" data-act="packDetail" data-id="${esc(x.id)}">${x.para ? "★" : ""}${esc(DEF[x.id].name)}</button>`).join("")}</div></div>` : ""}
+        <div class="msb-btns">${again}${back}</div>
       </div>
-      <div class="pre-btns ${play ? "hidden-until" : ""}">${again}<button type="button" class="btn" data-act="packs">パック一覧へ</button></div>
       ${this.detailHTML()}
     </div>`, "start", true);
     if (play) this.revealMulti(all);
@@ -484,17 +487,27 @@ const Packs = {
     const L = this.last, slots = [...document.querySelectorAll(".mslot.wait")];
     let i = 0, stop = false, t = null;
     // 全部めくり終わったら、当たりのまとめと「もう10パック」を出す（先に見せるとネタばれになる）
-    const done = () => { document.querySelectorAll(".hidden-until").forEach(el => { el.classList.remove("hidden-until"); el.classList.add("pop"); }); const k = $("#ms-skip"); if (k) k.remove(); };
-    const finish = () => { stop = true; clearTimeout(t); document.querySelectorAll(".mslot.wait").forEach(el => el.classList.remove("wait")); done(); };
-    this.finishMulti = () => { finish(); const k = $("#ms-skip"); if (k) k.remove(); };
+    // めくり終わった直後の連打で、カードの詳細が開いたり「もう10パック」を押したりしないよう、少しの間だけ押せなくする（12-04 オーナー：誤タップ）
+    const done = () => {
+      this.tapGuard = Date.now() + 800;
+      document.querySelectorAll(".hidden-until").forEach(el => { el.classList.remove("hidden-until"); el.classList.add("pop"); });
+      const bar = $(".ms-bar"); if (bar) { bar.classList.add("arm"); setTimeout(() => bar.classList.remove("arm"), 1000); }
+      const k = $("#ms-skip"); if (k) k.remove(); off();
+    };
+    // めくっている間は、どこを押しても（カットイン・パラレルの演出の上でも）「全部めくる」（12-04 オーナー：カットインで押せない）
+    const fxGone = () => ["cutin", "parafx"].forEach(n => { const e = document.getElementById(n); if (e) e.remove(); });
+    const finish = () => { if (stop) return; stop = true; clearTimeout(t); fxGone(); setTimeout(fxGone, 300); document.querySelectorAll(".mslot.wait").forEach(el => el.classList.remove("wait")); done(); };
+    const tap = e => { if (stop || this.last !== L) { off(); return; } e.preventDefault(); e.stopPropagation(); finish(); };
+    const off = () => window.removeEventListener("click", tap, true);
+    this.finishMulti = finish;
     document.body.insertAdjacentHTML("beforeend", `<button type="button" id="ms-skip" class="os-skip fixed" data-act="packMsSkip" aria-label="全部めくる">全部めくる<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M12 5l7 7-7 7"/></svg></button>`);
-    this.revealStop = () => { stop = true; clearTimeout(t); };
-    document.querySelector(".ms-grid").addEventListener("click", e => { if (document.querySelector(".mslot.wait")) { e.stopPropagation(); finish(); } }, { capture: true, once: true });
+    this.revealStop = () => { stop = true; clearTimeout(t); off(); };
+    window.addEventListener("click", tap, true);
     const ov = $("#overlay");
     const follow = el => { const r = el.getBoundingClientRect(), h = window.innerHeight; if (r.bottom > h * .82 || r.top < 60) ov.scrollBy({ top: r.top - h * .45, behavior: "smooth" }); };
     const step = () => {
       if (stop || this.last !== L) return;
-      if (i >= slots.length) { done(); return; }
+      if (i >= slots.length) { stop = true; done(); return; }
       const x = all[i], el = slots[i], c = DEF[x.id], r = x.para ? 4 : RARITY_ORDER.indexOf(c.rarity);
       // 行の始めで、めくっている行が画面に入るよう追いかける
       if (i % 5 === 0) follow(el);
@@ -684,7 +697,7 @@ const Packs = {
       case "packSkip": this.skip(); return true;
       case "packQuick": { const L = this.last; if (!L || L.stage !== "pack") return true; Sound.play("burst", 0); this.whenReady(L, () => { L.stage = "done"; if (L.multi) { L.shown = true; this.showMulti(false); } else this.showSummary(); }); return true; }
       case "packMsSkip": this.finishMulti && this.finishMulti(); return true;
-      case "packDetail": { this.detailId = el.dataset.id; const o = $("#overlay"), y = o.scrollTop; if (this.logOpen) this.showLog(); else if (this.listId) this.showList(this.listId); else this.showOpening(); o.scrollTop = y; return true; }
+      case "packDetail": { if (this.tapGuard && Date.now() < this.tapGuard) return true; this.detailId = el.dataset.id; const o = $("#overlay"), y = o.scrollTop; if (this.logOpen) this.showLog(); else if (this.listId) this.showList(this.listId); else this.showOpening(); o.scrollTop = y; return true; }
       case "packDetailClose": this.detailId = null; if (this.logOpen) this.showLog(); else if (this.listId) this.showList(this.listId); else this.showOpening(); return true;
       case "packList": this.listId = el.dataset.id; this.detailId = null; this.showList(this.listId); return true;
     }
