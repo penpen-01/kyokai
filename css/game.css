@@ -4801,3 +4801,13 @@ body:has(#overlay:not([hidden])) .digp.peek .pick-back,body:has(#tkpop) .digp.pe
 .overlay.gnav-on.gnav-sub .sh-sticky > .topbar > .btn.sm:first-child::before{width:15px;height:15px}
 .overlay.gnav-on.gnav-sub .sh-sticky > .topbar > .btn.sm:first-child::after{font-size:12px}
 .overlay.gnav-on.gnav-sub .sh-sticky .kp-mini .kp-bubble{margin-top:40px}
+
+/* ターン終了：Gemini のメダル（12-04。ui/bt/end-on＝押せる金・end-off＝押せない黒鉄）。真ん中の紺のくぼみに文字を乗せる */
+.endbtn{width:84px;height:84px;color:#ffe2a0;font-size:13px;text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.8);
+  background:url("../ui/bt/end-on.webp") center/contain no-repeat;box-shadow:none}
+.endbtn::before,.endbtn::after{display:none}
+.endbtn .eb-glow{inset:4px;box-shadow:0 0 18px 4px rgba(255,214,120,.55)}
+.endbtn[disabled]{color:#aeb3c8;font-size:11px;background:url("../ui/bt/end-off.webp") center/contain no-repeat;box-shadow:none}
+.endbtn span{transform:none}
+.endbtn{width:88px;height:88px;font-size:12px;line-height:1.2;letter-spacing:-.02em}
+.endbtn[disabled]{font-size:10.5px}
