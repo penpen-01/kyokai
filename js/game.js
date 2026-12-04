@@ -2461,6 +2461,9 @@ function nameMarquee(name) {
   return `<b class="mq" title="${esc(n)}"><span style="animation-duration:${dur.toFixed(1)}s;animation-delay:${d.toFixed(2)}s"><i>${esc(n)}</i><i>${esc(n)}</i></span></b>`;
 }
 const MENU_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>';
+/* 手札・山札の数のアイコン（12-04 オーナー：文字より小さくわかりやすく） */
+const HAND_IC = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="9" height="13" rx="1.5" transform="rotate(-14 8 12.5)"/><rect x="10.5" y="4.5" width="9" height="13" rx="1.5" transform="rotate(10 15 11)"/></svg>`;
+const DECK_IC = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="15" rx="1.5"/><path d="M4.5 6.5v13a1.5 1.5 0 0 0 1.5 1.5h10.5"/><path d="M12 7.5l2.2 3-2.2 3-2.2-3z"/></svg>`;
 function pbarHTML(pi) {
   const p = S.players[pi];
   const tgt = (ui.mode === "attack" && pi === OP && canAttackPlayer(ME, selectedUnit())) || (ui.mode === "target" && pi === OP && curRole() === "enemyF" && faceOK(DEF[S.players[ME].hand[ui.sel.idx]], ui.gear));
@@ -2479,8 +2482,8 @@ function pbarHTML(pi) {
       <span class="bp-card" ${bpRec && DEF[bpRec] && DEF[bpRec].art ? `style="background-image:url('${esc(DEF[bpRec].art)}')"` : ""}>${bpRec ? "" : "？"}</span><small>設計図</small></button>` : "";
   const extra = `${p.ward ? `<i class="cnt-ward">結界</i>` : ""}${gearN ? `<i class="cnt-gear">歯車 ${gearN}</i>` : ""}${usedN ? `<i class="cnt-used">使用 ${usedN}枚</i>` : ""}`;
   const left = pi === OP
-    ? `<button type="button" class="menubtn" data-act="menu" aria-label="メニュー">${MENU_ICON}</button><span class="counts"><i><span class="mback" aria-hidden="true"></span>手札 ${p.hand.length}</i><i><span class="mback" aria-hidden="true"></span>山札 ${p.deck.length}</i>${extra}</span>`
-    : `${DATA_INFO.draft ? '<span class="draftbadge">試遊中</span>' : ""}${typeof Stamps !== "undefined" ? Stamps.btnHTML() : ""}<span class="counts"><i>手札 ${p.hand.length}/${CONFIG.HAND_MAX}</i>${extra}</span>`;
+    ? `<button type="button" class="menubtn" data-act="menu" aria-label="メニュー">${MENU_ICON}</button><span class="counts"><span class="cnt-row"><i class="cnt-h" aria-label="手札 ${p.hand.length}枚">${HAND_IC}<b>${p.hand.length}</b></i><i class="cnt-d" aria-label="山札 ${p.deck.length}枚">${DECK_IC}<b>${p.deck.length}</b></i></span>${extra}</span>`
+    : `${DATA_INFO.draft ? '<span class="draftbadge">試遊中</span>' : ""}${typeof Stamps !== "undefined" ? Stamps.btnHTML() : ""}<span class="counts"><span class="cnt-row"><i class="cnt-h" aria-label="手札 ${p.hand.length}枚（${CONFIG.HAND_MAX}枚まで）">${HAND_IC}<b>${p.hand.length}</b><small>/${CONFIG.HAND_MAX}</small></i></span>${extra}</span>`;
   const hp = Math.max(0, p.hp);
   // スキン：その人のスリーブ（手札の裏）とアイコンの枠
   // 相手は相手のスリーブ（CPU は付けていないので初期の裏面）。変数の url は css/ 基準になるので絶対パスにする
@@ -2580,15 +2583,13 @@ function ttHTML() {
   return sec == null ? "" : `<b class="ttimer ${sec <= 15 ? "warn" : ""}" data-tt role="timer">残り${sec}秒</b>`;
 }
 function endButtonHTML() {
-  if (S.over && resultShown) return `<button type="button" class="endbtn" data-act="showResult"><i class="eb-glow" aria-hidden="true"></i><span>結果<br>画面へ</span></button>`;
-  if (S.over) return `<button type="button" class="endbtn" disabled><span>決着</span></button>`;
-  if (S.phase !== "play") return `<button type="button" class="endbtn" disabled><span>準備中</span></button>`;
-  if (S.turn !== ME) {
-    const label = MODE === "cpu" ? "CPU<br>行動中" : "相手の<br>ターン";
-    return `<button type="button" class="endbtn" disabled aria-label="${label.replace("<br>", "")}"><span>${label}</span>${ttHTML()}</button>`;
-  }
-  if (typeof Online !== "undefined" && Online.blocked()) return `<button type="button" class="endbtn" disabled><span>送信中</span>${ttHTML()}</button>`;
-  return `<button type="button" class="endbtn" data-act="end" aria-label="ターン終了" ${canAct() ? "" : "disabled"}>${canAct() ? `<i class="eb-glow" aria-hidden="true"></i>` : ""}<span class="eb-en">TURN<br>END</span>${ttHTML()}</button>`;
+  // 12-04 オーナー：色で誰の番かがわかるように（自分＝金・相手＝赤）。文字は英語にそろえる
+  if (S.over && resultShown) return `<button type="button" class="endbtn eb-me" data-act="showResult" aria-label="結果画面へ"><i class="eb-glow" aria-hidden="true"></i><span>RESULT</span></button>`;
+  if (S.over) return `<button type="button" class="endbtn eb-wait" disabled aria-label="決着"><span>FINISH</span></button>`;
+  if (S.phase !== "play") return `<button type="button" class="endbtn eb-wait" disabled aria-label="準備中"><span>WAIT</span></button>`;
+  if (S.turn !== ME) return `<button type="button" class="endbtn eb-op" disabled aria-label="${MODE === "cpu" ? "CPU行動中" : "相手のターン"}"><span>ENEMY<br>TURN</span>${ttHTML()}</button>`;
+  if (typeof Online !== "undefined" && Online.blocked()) return `<button type="button" class="endbtn eb-wait" disabled aria-label="送信中"><span>WAIT</span>${ttHTML()}</button>`;
+  return `<button type="button" class="endbtn eb-me" data-act="end" aria-label="ターン終了" ${canAct() ? "" : "disabled"}>${canAct() ? `<i class="eb-glow" aria-hidden="true"></i>` : ""}<span>TURN<br>END</span>${ttHTML()}</button>`;
 }
 
 let renderDeferred = false;

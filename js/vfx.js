@@ -38,10 +38,11 @@ const Vfx = {
   later(el, ms) { setTimeout(() => el.remove(), ms); },
   float(r, text, cls) {
     const t = document.createElement("span");
-    t.className = "float " + cls; t.textContent = text;
+    // 数字（ダメージ・回復）は太く大きく弾ませる（12-04 オーナー：ダメージのたびに、しっかりした数字が出てほしい）
+    t.className = "float " + cls + (/^[+-]?\d+$/.test(String(text)) ? " num" : ""); t.textContent = text;
     Object.assign(t.style, { left: r.left + r.width / 2 + "px", top: r.top + r.height / 2 + "px" });
     this.layer().appendChild(t);
-    setTimeout(() => t.remove(), 1000);
+    setTimeout(() => t.remove(), 1150);
   },
   /* 出どころ：キャラ（data-uid）・プレイヤー・"cast:pi"（魔法：相手は真ん中、自分は手札のあたり） */
   origin(src) {
