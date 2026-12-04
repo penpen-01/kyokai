@@ -114,7 +114,7 @@ const Sound = {
             this.bellVerb = b;
           }
           const out = c.createGain(), comp = c.createDynamicsCompressor(), cv = c.createConvolver(), wet = c.createGain();
-          out.gain.value = 1.3; comp.threshold.value = -12; comp.ratio.value = 5; cv.buffer = this.bellVerb; wet.gain.value = 0.6;   // 12-05：もっと大きく
+          out.gain.value = 1.0; comp.threshold.value = -12; comp.ratio.value = 5; cv.buffer = this.bellVerb; wet.gain.value = 0.6;   // 12-05：もっと大きく
           out.connect(comp); comp.connect(this.master); comp.connect(cv); cv.connect(wet); wet.connect(this.master);
           const part = (k, v, d) => { const o = c.createOscillator(), g = c.createGain(); o.type = "sine"; o.frequency.value = f * k;
             g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
