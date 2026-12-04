@@ -14,6 +14,7 @@ Gemini には「文字なし・緑背景」でスタンプの絵だけ描いて�
       --color 7a0e20 --out ui/stamp/s-scarlet.webp
   --text   : | で区切ると、そこで列（縦書き）・行（横書き）を分ける
   --face   : 顔の範囲 x,y,幅,高さ（元の絵の画素で）。Claude が絵を見て決める。目・口・あごを含める
+  --avoid  : ほかに隠したくない所（しぐさの手・持ち物など）。何回でも。顔と同じく文字を置かない
   --color  : 文字の色（キャラの服や髪の濃い色）。省略すると絵から選ぶ
   --font   : mplus（標準・太い丸ゴシック）/ mochiy（ぽってり・かわいい）/ フォントファイルのパス
   --layout : auto（標準）/ right / left / top / bottom / lr（右に縦＋下に横）/ tl（上に横＋左に縦）
@@ -166,6 +167,7 @@ def main():
     ap.add_argument("img"); ap.add_argument("--text", required=True); ap.add_argument("--face", required=True)
     ap.add_argument("--color"); ap.add_argument("--font", default="mplus"); ap.add_argument("--layout", default="auto")
     g = ap.add_mutually_exclusive_group(); g.add_argument("--vertical", action="store_true"); g.add_argument("--horizontal", action="store_true")
+    ap.add_argument("--avoid", action="append", default=[], help="ほかに隠したくない所（しぐさの手など） x,y,幅,高さ。何回でも");
     ap.add_argument("--out", required=True); ap.add_argument("--size", type=int, default=256)
     A = ap.parse_args()
 
@@ -179,6 +181,11 @@ def main():
     face = (fx * k + ox, fy * k + oy, (fx + fw) * k + ox, (fy + fh) * k + oy)
     pad = 0.12 * (face[2] - face[0])
     face = (face[0] - pad, face[1] - pad, face[2] + pad, face[3] + pad)
+    def box(t, padk):
+        x, y, w, h = [float(v) for v in t.split(",")]
+        b = (x * k + ox, y * k + oy, (x + w) * k + ox, (y + h) * k + oy); p = padk * (b[2] - b[0])
+        return (b[0] - p, b[1] - p, b[2] + p, b[3] + p)
+    avoid = [face] + [box(t, 0.05) for t in A.avoid]
     col = tuple(int(A.color[i:i + 2], 16) for i in (0, 2, 4)) if A.color else pick_color(src, face)
     fontpath = FONTS.get(A.font, A.font)
     if not os.path.isabs(fontpath) and not os.path.exists(fontpath):
@@ -194,7 +201,7 @@ def main():
             P = place(L, v, parts, size, fontpath, d, M)
             if not P:
                 continue
-            if any(overlap(p[6], face) > 0 for p in P):
+            if any(overlap(p[6], z) > 0 for p in P for z in avoid):
                 continue
             cover = sum(alpha[int(max(0, p[6][1])):int(p[6][3]), int(max(0, p[6][0])):int(p[6][2])].sum() for p in P)
             area = sum((p[6][2] - p[6][0]) * (p[6][3] - p[6][1]) for p in P)
@@ -213,7 +220,7 @@ def main():
     out = base.resize((A.size, A.size), Image.LANCZOS)
     out.save(A.out, quality=92)
     pv = Image.new("RGBA", (W, W), (0, 255, 0, 255)); pv.alpha_composite(base)
-    dr = ImageDraw.Draw(pv); dr.rectangle(face, outline=(255, 0, 255, 255), width=3)
+    dr = ImageDraw.Draw(pv); [dr.rectangle(z, outline=(255, 0, 255, 255), width=3) for z in avoid]
     pv.convert("RGB").resize((512, 512), Image.LANCZOS).save(os.path.splitext(A.out)[0] + ".preview.png")
     print(f"layout={L} size={size} color=#{col[0]:02x}{col[1]:02x}{col[2]:02x} -> {A.out}")
 
