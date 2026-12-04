@@ -3291,11 +3291,10 @@ function runFx(sel, text, cls) {
     if (el.classList.contains("avatar")) f.style.borderRadius = "50%";
     layer.appendChild(f);
     setTimeout(() => f.remove(), 500);
-    if (el.classList.contains("avatar")) Motion.shake();
-    else Motion.spark(r);
+    Motion.impact(r, el.classList.contains("avatar"));   // 攻撃の重さで光が変わる（12-04）
   }
   const t = document.createElement("span");
-  t.className = "float " + cls + (cls === "trig" || /^[+\-−]?\d/.test(text) ? "" : " word");   // 数字は大きく、言葉（解除・奪った など）は小さな札に
+  t.className = "float " + cls + (cls === "trig" || /^[+\-−]?\d/.test(text) ? "" : " word") + (/^[+\-−]?\d+$/.test(text) && (cls === "dmg" || cls === "heal") ? " num" : "");   // 数字は大きく、言葉（解除・奪った など）は小さな札に
   t.textContent = text;
   t.style.left = r.left + r.width / 2 + "px";
   t.style.top = r.top + r.height / 2 + "px";
@@ -3306,7 +3305,7 @@ function runFx(sel, text, cls) {
     t.style.left = Math.min(Math.max(r.left + r.width / 2, w / 2 + 6), vw - w / 2 - 6) + "px";
     t.style.top = Math.max(r.top + 4, 14) + "px";
   }
-  setTimeout(() => t.remove(), cls === "trig" ? 1350 : 1000);
+  setTimeout(() => t.remove(), cls === "trig" ? 1350 : 1150);
 }
 
 /* ---------- 画面（開始・メニュー・ルール・カード一覧・ログ・結果） ---------- */

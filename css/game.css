@@ -4843,3 +4843,18 @@ body:has(#overlay:not([hidden])) .digp.peek .pick-back,body:has(#tkpop) .digp.pe
 .counts .cnt-row b{font-family:var(--f-display);font-size:16px;font-weight:800;color:#fff3d6;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000}
 .counts .cnt-row small{font-size:11px;color:var(--muted);margin-left:1px}
 .pbar.has-bp .counts .cnt-row b{font-size:13px}
+
+/* 攻撃がぶつかった所の光（12-04。Motion.impact）。--hc＝攻撃したキャラの世界の色。transform と opacity だけ動かす */
+.hitfx{position:fixed;z-index:25;pointer-events:none;transform:translate(-50%,-50%)}
+.hf-ring{width:110px;height:110px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 16px var(--hc),inset 0 0 14px var(--hc);animation:hfring .45s ease-out forwards}
+.hf-ring.big{width:200px;height:200px;border-width:4px;animation-duration:.62s}
+@keyframes hfring{from{transform:translate(-50%,-50%) scale(.12);opacity:1}to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+.hf-slash{width:190px;height:12px;border-radius:99px;background:linear-gradient(90deg,transparent,var(--hc) 25%,#fff 50%,var(--hc) 75%,transparent);box-shadow:0 0 16px var(--hc);animation:hfslash .4s ease-out forwards}
+@keyframes hfslash{0%{transform:translate(-50%,-50%) rotate(var(--rot)) scaleX(0);opacity:1}35%{transform:translate(-50%,-50%) rotate(var(--rot)) scaleX(1);opacity:1}100%{transform:translate(-50%,-50%) rotate(var(--rot)) scale(1.15,.15);opacity:0}}
+.hf-burst{width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,#fff 0,#fff 10%,color-mix(in srgb,var(--hc) 85%,#fff) 22%,color-mix(in srgb,var(--hc) 45%,transparent) 45%,transparent 68%);animation:hfburst .6s ease-out forwards}
+@keyframes hfburst{0%{transform:translate(-50%,-50%) scale(.2);opacity:1}30%{opacity:1}100%{transform:translate(-50%,-50%) scale(1.25);opacity:0}}
+.hf-rays{width:280px;height:280px;border-radius:50%;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--hc) 80%,#fff) 0 3deg,transparent 3deg 20deg);
+  -webkit-mask:radial-gradient(circle,transparent 18%,#000 30%,transparent 70%);mask:radial-gradient(circle,transparent 18%,#000 30%,transparent 70%);animation:hfrays .6s ease-out forwards}
+@keyframes hfrays{0%{transform:translate(-50%,-50%) scale(.3) rotate(0);opacity:1}100%{transform:translate(-50%,-50%) scale(1.1) rotate(25deg);opacity:0}}
+.hf-p{width:8px;height:8px;background:#fff;box-shadow:0 0 8px var(--hc),0 0 2px var(--hc)}
+html.eco .hf-rays,html.eco .hf-burst{display:none}

@@ -52,24 +52,57 @@ const Motion = {
     this.until = 0; this.queue = []; this.renderPending = false; this.ret = null; this.pendDraw = 0;
   },
 
-  /* ---------- 攻撃 ---------- */
+  /* ---------- 攻撃 ----------
+     12-04 作り直し：攻撃の重さを3段に分ける（攻撃力・レア度）。重いほど、ためが長く、ぶつかった所の光が大きい。光の色はキャラの世界の色。
+     ぶつかった所の光は #fx に小さな板を重ねるだけ（画面全体に filter・transform はかけない＝軽く） */
+  hit: null,
+  HIT_COLOR: { myth: "#ffcf5a", fan: "#6ff0a8", mech: "#6cc4ff" },
+  tierOf(u) {
+    const c = u && DEF[u.id]; if (!c) return 1;
+    if (["ur", "legend"].includes(c.rarity) || u.atk >= 7) return 3;
+    return u.atk >= 4 ? 2 : 1;
+  },
   lunge(fromSel, toSel) {
     const el = document.querySelector("#app " + fromSel), tg = document.querySelector("#app " + toSel);
     if (!el || !tg) return;
+    const m = /data-uid="(\d+)"/.exec(fromSel), u = m && typeof findUnit === "function" ? findUnit(+m[1]) : null;
+    const tier = this.tierOf(u), c = u && DEF[u.id];
+    this.hit = { tier, color: (c && this.HIT_COLOR[c.world]) || "#ffd56a", t: Date.now() + 1400 };
     Sound.play("swing");
     if (this.reduced) return;
     const a = el.getBoundingClientRect(), b = tg.getBoundingClientRect();
     const dx = (b.left + b.width / 2 - (a.left + a.width / 2)) * 0.8;
     const dy = (b.top + b.height / 2 - (a.top + a.height / 2)) * 0.8;
     this.lift(el);
-    const OUT = 300;
+    const OUT = [0, 300, 360, 440][tier], back = [0, .07, .1, .15][tier], up = [0, 1.08, 1.13, 1.2][tier];
     el.animate([
       { transform: "none" },
-      { transform: `translate(${-dx * 0.07}px, ${-dy * 0.07}px) scale(1.08)`, offset: 0.4 },
-      { transform: `translate(${dx}px, ${dy}px) scale(1.12) rotate(${dx >= 0 ? 5 : -5}deg)` }
+      { transform: `translate(${-dx * back}px, ${-dy * back}px) scale(${up})`, offset: tier === 3 ? .55 : .4 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${up + .04}) rotate(${dx >= 0 ? 5 : -5}deg)` }
     ], { duration: OUT, easing: "cubic-bezier(.55,0,.85,.45)", fill: "forwards" });
-    this.ret = { sel: fromSel, dx, dy, end: Date.now() + OUT + 260 };
+    this.ret = { sel: fromSel, dx, dy, end: Date.now() + OUT + 260 + (tier === 3 ? 140 : 0) };
     this.hold(OUT);
+  },
+  /* ぶつかった所の光（ダメージを受けた所）。face：プレイヤーへの攻撃 */
+  impact(r, face) {
+    if (this.reduced || !r || !r.width) return;
+    const h = this.hit && Date.now() < this.hit.t ? this.hit : { tier: 1, color: "#ffd56a" };
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2, L = $("#fx");
+    const add = (cls, ms, st = {}) => { const e = document.createElement("i"); e.className = "hitfx " + cls; e.style.left = cx + "px"; e.style.top = cy + "px"; e.style.setProperty("--hc", h.color); Object.entries(st).forEach(([k, v]) => e.style.setProperty(k, v)); L.appendChild(e); setTimeout(() => e.remove(), ms); return e; };
+    add("hf-ring", 460);
+    if (h.tier >= 2) add("hf-slash", 400, { "--rot": `${-50 + Math.round(Math.random() * 30)}deg` });
+    if (h.tier >= 3) { add("hf-burst", 620); add("hf-rays", 620); add("hf-ring big", 640); }
+    // 火花（重いほど多く遠くへ）
+    const n = [0, 5, 8, 12][h.tier], far = [0, 46, 66, 96][h.tier];
+    for (let i = 0; i < n; i++) {
+      const p = add("hf-p", 700), ang = (i / n) * Math.PI * 2 + Math.random() * .5, d = far * (.6 + Math.random() * .5);
+      p.animate([{ transform: "translate(-50%,-50%) rotate(45deg) scale(1)", opacity: 1 },
+        { transform: `translate(calc(-50% + ${Math.cos(ang) * d}px), calc(-50% + ${Math.sin(ang) * d}px)) rotate(45deg) scale(.2)`, opacity: 0 }],
+        { duration: 420 + Math.random() * 200, easing: "cubic-bezier(.15,.8,.35,1)", fill: "forwards" });
+    }
+    // 重い攻撃：ぶつかった瞬間に少し止める（ヒットストップ）＋小さな揺れ
+    if (h.tier >= 3) { this.hold(Math.max(this.until - Date.now(), 150)); if (!face) this.shake(.5); }
+    if (face) this.shake(h.tier >= 3 ? 1.4 : h.tier >= 2 ? 1 : .7);
   },
   /* 他のカードより手前に出す */
   lift(el) {
@@ -251,12 +284,12 @@ const Motion = {
   },
 
   /* ---------- 直接攻撃で画面が揺れる ---------- */
-  shake() {
+  shake(k = 1) {
     if (this.reduced) return;
     app.animate([
-      { transform: "none" }, { transform: "translate(-7px, 3px)" }, { transform: "translate(6px, -4px)" },
-      { transform: "translate(-4px, 2px)" }, { transform: "translate(3px, 0)" }, { transform: "none" }
-    ], { duration: 340, easing: "ease-out" });
+      { transform: "none" }, { transform: `translate(${-7 * k}px, ${3 * k}px)` }, { transform: `translate(${6 * k}px, ${-4 * k}px)` },
+      { transform: `translate(${-4 * k}px, ${2 * k}px)` }, { transform: `translate(${3 * k}px, 0)` }, { transform: "none" }
+    ], { duration: 300 + 40 * k, easing: "ease-out" });
   },
 
   /* ---------- ターンの始めの帯 ---------- */
