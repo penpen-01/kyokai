@@ -1,5 +1,5 @@
 {
- "version": 339,
+ "version": 340,
  "updated": "2026-12-05",
  "config": {
   "PLAYER_HP": 20,
@@ -770,19 +770,22 @@
    "name": "神々の軍勢",
    "cards": {
     "bolt": 3,
-    "pegasus": 2,
-    "n-templeguard": 2,
+    "pegasus": 3,
+    "st-guard": 1,
     "m-shield": 3,
-    "n-blessing": 2,
     "m-phoenix": 2,
-    "m-oracle": 3,
+    "st-knight": 2,
+    "n-highpriest": 1,
     "n-oldknight": 2,
-    "m-hammer": 2,
+    "m-hammer": 1,
     "n-skypaladin": 2,
-    "m-anthem": 2,
+    "m-inferno": 1,
     "wargod": 2,
     "m-titan": 2,
-    "n-seraph": 1
+    "n-heroking": 1,
+    "endragon": 2,
+    "n-seraph": 1,
+    "m-sungod": 1
    },
    "level": "hard"
   },
