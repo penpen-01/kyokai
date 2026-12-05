@@ -1,5 +1,5 @@
 {
- "version": 338,
+ "version": 339,
  "updated": "2026-12-05",
  "config": {
   "PLAYER_HP": 20,
@@ -630,14 +630,13 @@
     "n-slinger": 3,
     "rally": 2,
     "pegasus": 3,
-    "st-guard": 2,
-    "n-templeguard": 2,
+    "st-guard": 3,
+    "n-templeguard": 3,
     "sage": 3,
-    "m-valkyrie": 2,
     "st-knight": 3,
     "st-giant": 2,
     "n-oldknight": 1,
-    "berserker": 1
+    "st-spark": 1
    },
    "level": "easy"
   },
@@ -666,17 +665,17 @@
    "cards": {
     "eye": 3,
     "n-workbot": 3,
-    "st-golem": 1,
-    "n-leechdrone": 2,
+    "st-golem": 3,
     "x-drone": 2,
-    "x-rush": 3,
     "n-assembly": 2,
     "x-repair": 2,
     "st-infantry": 3,
     "x-armored": 2,
     "n-scoutbike": 2,
-    "st-rockman": 3,
-    "turret": 2
+    "st-rockman": 2,
+    "n-mechanic": 2,
+    "n-autoturret": 2,
+    "sentinel": 2
    },
    "level": "easy"
   },
@@ -690,14 +689,14 @@
     "n-lightarrow": 1,
     "pegasus": 3,
     "bolt": 3,
-    "st-guard": 2,
-    "thunder": 3,
-    "sage": 2,
-    "berserker": 3,
-    "n-highpriest": 2,
-    "wargod": 2,
-    "n-heroking": 1,
-    "endragon": 1
+    "st-guard": 3,
+    "thunder": 1,
+    "sage": 3,
+    "n-highpriest": 3,
+    "st-knight": 2,
+    "n-oldknight": 1,
+    "n-swordpupil": 1,
+    "n-templeguard": 2
    },
    "level": "normal"
   },
@@ -719,7 +718,7 @@
     "garm": 2,
     "x-tank": 2,
     "x-executor": 2,
-    "omega": 1
+    "n-mechanic": 1
    },
    "level": "normal"
   },
@@ -738,11 +737,10 @@
     "n-moonwitch": 2,
     "priestess": 2,
     "dragon": 2,
-    "n-bear": 2,
+    "n-bear": 3,
     "cmvr35s2x5dv": 2,
-    "n-kitsune": 1,
     "n-ancienttree": 1,
-    "cmvr3jwcugk8": 1
+    "st-wolf": 1
    },
    "level": "normal"
   },
@@ -750,22 +748,20 @@
    "id": "n-guard",
    "name": "精霊と盾の砦",
    "cards": {
-    "st-recruit": 3,
-    "n-templeguard": 3,
-    "n-lightarrow": 2,
-    "bolt": 1,
-    "st-guard": 2,
-    "n-dwarf": 2,
-    "m-shield": 2,
-    "n-blessing": 2,
-    "n-spiritcaller": 2,
+    "st-recruit": 1,
+    "bolt": 3,
+    "m-shield": 1,
+    "n-spiritcaller": 3,
     "n-barkguard": 2,
     "n-oldknight": 2,
-    "st-wolf": 2,
-    "st-giant": 1,
-    "n-fairyking": 1,
-    "n-bear": 2,
-    "n-ancienttree": 1
+    "st-wolf": 3,
+    "st-giant": 3,
+    "n-fairyking": 2,
+    "n-bear": 3,
+    "n-ancienttree": 1,
+    "st-knight": 3,
+    "n-highpriest": 2,
+    "dragon": 1
    },
    "level": "normal"
   },
