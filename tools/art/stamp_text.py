@@ -17,7 +17,8 @@ Gemini には「文字なし・緑背景」でスタンプの絵だけ描いて�
   --avoid  : ほかに隠したくない所（しぐさの手・持ち物など）。何回でも。顔と同じく文字を置かない
   --color  : 文字の色（キャラの服や髪の濃い色）。省略すると絵から選ぶ
   --font   : mplus（標準・太い丸ゴシック）/ mochiy（ぽってり・かわいい）/ フォントファイルのパス
-  --layout : auto（標準）/ right / left / top / bottom / lr（右に縦＋下に横）/ tl（上に横＋左に縦）
+  --layout : col（標準。今までのスタンプと同じ、右の端に縦1列。顔にかかるなら左の端）/ auto（いろいろ試す）/ right / left / top / bottom / lr / tl
+  --max    : 文字の大きさの上限（絵の幅に対する割合。標準 0.2＝今までのスタンプと同じくらい）
   --vertical / --horizontal : 縦書き・横書きを固定（auto は両方試す）
 出力：256×256 透明 WebP。同じ名前の .preview.png（緑の上に置いた確認用・大きめ）も出す。
 """
@@ -80,6 +81,13 @@ def plan(parts, vertical, size, fontpath, d):
 
 
 def candidates(parts, layout, vmode):
+    if layout == "col":   # 12-05 オーナー：今までのスタンプのように、右の端に縦1列（大きすぎない）
+        yield "colR", True
+        yield "colL", True
+        if len("".join(parts)) > 5 or len(parts) > 1:   # 長いせりふは縦2列（右から読む）。上か下に寄せる
+            for L in ("c2Rt", "c2Rb", "c2Lt", "c2Lb"):
+                yield L, True
+        return
     lays = ["right", "left", "top", "bottom", "lr", "tl"] if layout == "auto" else [layout]
     for L in lays:
         if L in ("lr", "tl"):
@@ -98,6 +106,31 @@ def candidates(parts, layout, vmode):
 def place(L, v, parts, size, fontpath, d, M):
     """かたまりごとの (x, y, 文字, 縦?) を返す。入らなければ None"""
     out = []
+    if L in ("colR", "colL"):   # 全部を1列の縦書き（| は無視）。上下のまん中に
+        t = "".join(parts)
+        f, st, bx = plan([t], True, size, fontpath, d)
+        w, h, b = bx[0][2] - bx[0][0], bx[0][3] - bx[0][1], bx[0]
+        if h > W - 2 * M:
+            return None
+        x = W - M - w if L == "colR" else M
+        y = (W - h) / 2
+        return [(x - b[0], y - b[1], t, True, f, st, (x, y, x + w, y + h))]
+    if L.startswith("c2"):
+        t = "".join(parts)
+        two = parts if len(parts) == 2 else [t[:(len(t) + 1) // 2], t[(len(t) + 1) // 2:]]
+        f, st, bx = plan(two, True, size, fontpath, d)
+        ws = [b[2] - b[0] for b in bx]; hs = [b[3] - b[1] for b in bx]
+        gap = size * 0.06
+        tot = sum(ws) + gap
+        if max(hs) + size * 0.35 > W - 2 * M:
+            return None
+        cx = (W - M) if L[2] == "R" else (M + tot)
+        for i, p in enumerate(two):   # 右の列から
+            cx -= ws[i]
+            y = M + i * size * 0.35 if L[3] == "t" else W - M - hs[i] - (1 - i) * size * 0.35
+            out.append((cx - bx[i][0], y - bx[i][1], p, True, f, st, (cx, y, cx + ws[i], y + hs[i])))
+            cx -= gap
+        return out
     if L in ("right", "left", "top", "bottom"):
         f, st, bx = plan(parts, v, size, fontpath, d)
         ws = [b[2] - b[0] for b in bx]; hs = [b[3] - b[1] for b in bx]
@@ -165,7 +198,8 @@ def overlap(a, b):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("img"); ap.add_argument("--text", required=True); ap.add_argument("--face", required=True)
-    ap.add_argument("--color"); ap.add_argument("--font", default="mplus"); ap.add_argument("--layout", default="auto")
+    ap.add_argument("--color"); ap.add_argument("--font", default="mplus"); ap.add_argument("--layout", default="col")
+    ap.add_argument("--max", type=float, default=0.2)
     g = ap.add_mutually_exclusive_group(); g.add_argument("--vertical", action="store_true"); g.add_argument("--horizontal", action="store_true")
     ap.add_argument("--avoid", action="append", default=[], help="ほかに隠したくない所（しぐさの手など） x,y,幅,高さ。何回でも");
     ap.add_argument("--out", required=True); ap.add_argument("--size", type=int, default=256)
@@ -197,7 +231,7 @@ def main():
     M = 18
     best = None
     for L, v in candidates(parts, A.layout, vmode):
-        for size in range(260, 60, -6):
+        for size in range(min(260, int(W * A.max)), 40, -4):
             P = place(L, v, parts, size, fontpath, d, M)
             if not P:
                 continue
@@ -208,6 +242,8 @@ def main():
             score = size * (1 - 0.35 * cover / max(area, 1))  # 体に少しかぶるのはよい。大きく読めるほうを選ぶ
             if L == "lr":
                 score *= 1.04
+            if L in ("colL", "c2Lt", "c2Lb"):
+                score *= 0.9   # 右を優先
             if not best or score > best[0]:
                 best = (score, L, size, P)
             break
