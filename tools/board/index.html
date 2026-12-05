@@ -49,7 +49,7 @@ button,input,textarea{font:inherit;color:inherit}
 .stw-row>b{font-size:13px;min-width:4.5em}
 .stw textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:8px 10px;font-size:18px}
 .stw input[type=range]{flex:1;min-width:140px;accent-color:var(--gold)}
-.sw-c{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
+.sw-c{width:30px;height:30px;flex:none;border-radius:50%;border:2px solid var(--line);cursor:pointer}
 .sw-c[aria-pressed=true]{outline:3px solid var(--gold);outline-offset:2px}
 .stw-go{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent,var(--bg) 35%);padding:16px 14px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;justify-content:center}
 .stw-go .btn{flex:1;max-width:280px}
@@ -576,7 +576,6 @@ $("#hist").addEventListener("click", async e => {
    元の絵（Gemini の文字なしの絵・緑の背景）を緑抜きし、せりふを重ねる。決定すると 256×256 の PNG を assets に上げ、
    ideas の st（なければ今日の依頼の item.st）に {text, dir, size, x, y, color, font, src, out, at} を保存。毎朝の作業がそのまま入れる */
 const STW = 1024, FONTS = { mplus: ["StMplus", "fonts/MPLUSRounded1c-Black.ttf", "標準（太い丸文字）"], mochiy: ["StMochiy", "fonts/MochiyPopOne-Regular.ttf", "かわいい"] };
-const ST_COLORS = ["auto", "#6e0c24", "#1d2a55", "#5a4410", "#4a1d6e", "#0f5a3a", "#222222", "#b8002e"];
 let STE = null;
 const fontReady = {};
 function loadFont(k) {
@@ -612,39 +611,53 @@ function pickColor(cv) {
   return "#" + v.map(x => Math.round(x * 110 / m).toString(16).padStart(2, "0")).join("");
 }
 const ROT = /[ー〜～…‥―－\-—（）「」『』【】()\[\]<>＜＞＝=]/, SMALL = /[ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ]/, PUNC = /[、。，．,.]/;
-/* 文字の置き場所を計算（描くのと、押した場所が文字の上かの判定に使う） */
+/* 1つの文字のかたまりの置き場所（回す前）。box は [x, y, 幅, 高さ] */
 function stLayout(p, c) {
-  const lines = p.text.split("\n").map(t => t.trim()).filter(Boolean);
+  const lines = String(p.text || "").split("\n").map(t => t.trim()).filter(Boolean);
   c.font = `${p.size}px ${FONTS[p.font][0]}, sans-serif`;
   const out = [];
   if (p.dir === "v") {
     const cw = p.size * 1.1, adv = p.size * 1.02, stag = lines.length > 1 ? p.size * .35 : 0, n = lines.length;
     lines.forEach((ln, i) => { [...ln].forEach((ch, j) => out.push({ ch, x: p.x + (n - 1 - i) * cw + cw / 2, y: p.y + i * stag + j * adv + adv / 2, rot: ROT.test(ch), small: SMALL.test(ch), punc: PUNC.test(ch) })); });
-    const h = Math.max(0, ...lines.map((ln, i) => i * stag + [...ln].length * adv));
-    return { glyphs: out, box: [p.x, p.y, n * cw, h] };
+    const h = Math.max(p.size, ...lines.map((ln, i) => i * stag + [...ln].length * adv));
+    return { glyphs: out, box: [p.x, p.y, Math.max(1, n) * cw, h] };
   }
-  const lh = p.size * 1.18; let w = 0;
+  const lh = p.size * 1.18; let w = p.size;
   lines.forEach((ln, i) => { let x = p.x; [...ln].forEach(ch => { const cw2 = c.measureText(ch).width; out.push({ ch, x: x + cw2 / 2, y: p.y + i * lh + lh / 2 }); x += cw2; }); w = Math.max(w, x - p.x); });
-  return { glyphs: out, box: [p.x, p.y, w, lines.length * lh] };
+  return { glyphs: out, box: [p.x, p.y, w, Math.max(1, lines.length) * lh] };
 }
-function stDraw(c, p, base) {
+const boxCenter = b => [b[0] + b[2] / 2, b[1] + b[3] / 2];
+/* 全部のかたまりを描く。sel を渡すと、選んでいるかたまりに点線の枠（書き出しには入らない） */
+function stDraw(c, P, base, sel) {
   c.clearRect(0, 0, STW, STW); c.drawImage(base, 0, 0);
-  const L = stLayout(p, c);
-  c.font = `${p.size}px ${FONTS[p.font][0]}, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
-  const one = (g, fn) => { c.save(); let dx = 0, dy = 0; if (g.small) { dx = p.size * .1; dy = -p.size * .1; } if (g.punc) { dx = p.size * .32; dy = -p.size * .32; } c.translate(g.x + dx, g.y + dy); if (g.rot) c.rotate(Math.PI / 2); fn(); c.restore(); };
-  c.lineWidth = p.size * .26; c.strokeStyle = "#fff"; L.glyphs.forEach(g => one(g, () => c.strokeText(g.ch, 0, 0)));
-  c.fillStyle = p.color; L.glyphs.forEach(g => one(g, () => c.fillText(g.ch, 0, 0)));
-  return L;
+  const Ls = P.texts.map(t => {
+    const L = stLayout(t, c), [cx, cy] = boxCenter(L.box);
+    c.save(); c.translate(cx, cy); c.rotate((t.rot || 0) * Math.PI / 180); c.translate(-cx, -cy);
+    c.font = `${t.size}px ${FONTS[t.font][0]}, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
+    const one = (g, fn) => { c.save(); let dx = 0, dy = 0; if (g.small) { dx = t.size * .1; dy = -t.size * .1; } if (g.punc) { dx = t.size * .32; dy = -t.size * .32; } c.translate(g.x + dx, g.y + dy); if (g.rot) c.rotate(Math.PI / 2); fn(); c.restore(); };
+    if (t.edge !== "none") { c.lineWidth = t.size * .26; c.strokeStyle = t.edge === "black" ? "#111" : "#fff"; L.glyphs.forEach(g => one(g, () => c.strokeText(g.ch, 0, 0))); }
+    c.fillStyle = t.color; L.glyphs.forEach(g => one(g, () => c.fillText(g.ch, 0, 0)));
+    c.restore();
+    return L;
+  });
+  if (sel != null && Ls[sel]) {
+    const t = P.texts[sel], b = Ls[sel].box, [cx, cy] = boxCenter(b);
+    c.save(); c.translate(cx, cy); c.rotate((t.rot || 0) * Math.PI / 180);
+    c.setLineDash([18, 12]); c.lineWidth = 5; c.strokeStyle = "rgba(240,201,120,.95)"; c.strokeRect(-b[2] / 2 - 14, -b[3] / 2 - 14, b[2] + 28, b[3] + 28);
+    c.restore();
+  }
+  return Ls;
 }
 /* 最初の置き方：今までのスタンプと同じ、右の端に縦（長いせりふは2列）。大きさは幅の 0.2 まで */
 function stDefault(text, color, font) {
-  let t = text.replace(/\|/g, "\n").trim();
+  let t = String(text || "").replace(/\|/g, "\n").trim();
   if (!t.includes("\n") && [...t].length > 5) { const a = [...t], h = Math.ceil(a.length / 2); t = a.slice(0, h).join("") + "\n" + a.slice(h).join(""); }
-  const lines = t.split("\n"), n = lines.length, maxLen = Math.max(...lines.map(l => [...l].length));
+  const lines = t.split("\n"), n = lines.length, maxLen = Math.max(1, ...lines.map(l => [...l].length));
   const size = Math.max(60, Math.min(STW * .2, Math.floor((STW - 40) / (maxLen * 1.02 + (n > 1 ? .35 : 0)))));
   const w = n * size * 1.1, h = maxLen * size * 1.02 + (n > 1 ? size * .35 : 0);
-  return { text: t, dir: "v", size, x: STW - 20 - w, y: Math.max(20, (STW - h) / 2), color, font: font || "mplus" };
+  return { text: t, dir: "v", size, x: Math.round(STW - 20 - w), y: Math.round(Math.max(20, (STW - h) / 2)), rot: 0, color, font: font || "mplus", edge: "white" };
 }
+const ST_COLORS = ["auto", "#6e0c24", "#b8002e", "#e8432e", "#f08a1c", "#e8b81a", "#5a4410", "#7a4a1c", "#0f5a3a", "#2e9a4a", "#0e6e7a", "#2a8ad8", "#1d2a55", "#3a2a8a", "#4a1d6e", "#a0307a", "#e85a9a", "#222222", "#ffffff"];
 async function openStamp(key, forceSrc) {
   // key：i<今日の依頼の番号> か d<案の id>
   let item = null, idea = null;
@@ -654,7 +667,7 @@ async function openStamp(key, forceSrc) {
   const ups = (item && item.up) || [];
   const src = forceSrc || (st ? st.src : ups.length ? ups[ups.length - 1].id : "");
   if (!src) return warn("元の絵が見つかりません。");
-  const line = (st && st.text) || ((idea && idea.f && idea.f.line) || ((((item && item.title) || (idea && idea.t) || "").match(/[『「](.+?)[』」]/) || [])[1]) || "");
+  const line = (st && (st.text || (st.texts && st.texts[0] && st.texts[0].text))) || ((idea && idea.f && idea.f.line) || ((((item && item.title) || (idea && idea.t) || "").match(/[『「](.+?)[』」]/) || [])[1]) || "");
   document.body.insertAdjacentHTML("beforeend", `<div class="stw" id="stw" role="dialog" aria-label="スタンプの文字入れ">
     <div class="stw-h"><h3>スタンプの文字入れ</h3><button class="btn" type="button" id="stw-x">閉じる</button></div>
     <div class="stw-b">
@@ -662,13 +675,17 @@ async function openStamp(key, forceSrc) {
       <div class="stw-cv"><canvas id="stw-cv" width="${STW}" height="${STW}"></canvas></div>
       <div class="stw-mini"><figure><canvas id="stw-m1" width="128" height="128" style="width:128px;height:128px"></canvas>実際の大きさ</figure><figure><canvas id="stw-m2" width="64" height="64" style="width:64px;height:64px"></canvas>小さく出たとき</figure>
         ${ups.length > 1 ? `<figure style="margin-left:auto">${ups.map(u => `<img src="/_blob/${esc(u.id)}" data-stsrc="${esc(u.id)}" style="width:44px;height:44px;border-radius:6px;cursor:pointer;border:2px solid ${u.id === src ? "var(--gold)" : "transparent"}" alt="">`).join("")}使う絵</figure>` : ""}</div>
-      <label for="stw-t"><b>せりふ</b> <small class="note">改行で列（横書きなら行）を分けます</small></label>
+      <p class="note" style="margin:0">文字を押すと選べます。1本の指でずらす・2本の指で広げると大きく、ひねると傾きます。</p>
+      <div class="stw-row"><b>文字</b><span id="stw-tabs" class="stw-row" style="flex:1"></span></div>
+      <label for="stw-t"><b>せりふ</b> <small class="note">改行で列（横書きなら行）を分けます。別の場所に置きたい文字は「＋文字を足す」で</small></label>
       <textarea id="stw-t"></textarea>
-      <div class="stw-row"><b>大きさ</b><input type="range" id="stw-s" min="50" max="320" step="2"></div>
+      <div class="stw-row"><b>大きさ</b><input type="range" id="stw-s" min="40" max="360" step="2"></div>
+      <div class="stw-row"><b>傾き</b><input type="range" id="stw-r" min="-45" max="45" step="1"><span id="stw-rv" style="min-width:3em;text-align:right;font-size:13px"></span></div>
       <div class="stw-row"><b>向き</b><button class="chip" data-dir="v">縦書き</button><button class="chip" data-dir="h">横書き</button><button class="chip" id="stw-reset">最初の置き方に戻す</button></div>
-      <div class="stw-row"><b>色</b>${ST_COLORS.map(c => `<button class="sw-c" data-col="${c}" title="${c === "auto" ? "キャラに合わせる" : c}" style="background:${c === "auto" ? "conic-gradient(#e33,#fd3,#3c6,#39f,#a3f,#e33)" : c}"></button>`).join("")}</div>
+      <div class="stw-row"><b>色</b>${ST_COLORS.map(c => `<button class="sw-c" data-col="${c}" title="${c === "auto" ? "キャラに合わせる" : c}" style="background:${c === "auto" ? "conic-gradient(#e33,#fd3,#3c6,#39f,#a3f,#e33)" : c}"></button>`).join("")}<label class="sw-c" title="好きな色" style="position:relative;overflow:hidden;background:linear-gradient(135deg,#fff,#888)"><input type="color" id="stw-pick" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer" aria-label="好きな色"></label></div>
+      <div class="stw-row"><b>ふち</b><button class="chip" data-edge="white">白</button><button class="chip" data-edge="black">黒</button><button class="chip" data-edge="none">なし</button></div>
       <div class="stw-row"><b>字体</b>${Object.entries(FONTS).map(([k, v]) => `<button class="chip" data-font="${k}">${v[2]}</button>`).join("")}</div>
-      <p class="note" style="margin:0">文字は指でずらせます。顔にかからないように置いてください（体にはかかってもOK）。</p>
+      <p class="note" style="margin:0">顔にかからないように置いてください（体にはかかってもOK）。</p>
     </div>
     <div class="stw-go"><button class="btn gold" type="button" id="stw-ok">これで決定</button></div></div>`);
   const cv = $("#stw-cv"), c = cv.getContext("2d");
@@ -678,35 +695,86 @@ async function openStamp(key, forceSrc) {
   let base;
   try { base = await keyedImage(src); } catch (e) { $("#stw-msg").textContent = "元の絵を読み込めませんでした。"; return; }
   const auto = pickColor(base);
-  const P = st && st.size ? { text: st.text || "", dir: st.dir || "v", size: st.size, x: st.x, y: st.y, color: st.color || auto, font: st.font || "mplus" } : stDefault((st && st.text) || line || "せりふ", auto, "mplus");
-  STE = { P, base, src, auto, colKey: st && st.color && st.color !== auto ? st.color : "auto", idea, item, key };
+  // 前の形（1つだけの古い形・複数の新しい形のどちらも開ける）
+  let texts;
+  if (st && st.texts && st.texts.length) texts = st.texts.map(t => ({ rot: 0, edge: "white", font: "mplus", ...t, color: t.color || auto }));
+  else if (st && st.size) texts = [{ text: st.text || "", dir: st.dir || "v", size: st.size, x: st.x, y: st.y, rot: 0, color: st.color || auto, font: st.font || "mplus", edge: "white" }];
+  else texts = [stDefault((st && st.text) || line || "せりふ", auto, "mplus")];
+  const P = { texts };
+  let sel = 0;
+  STE = { P, base, src, auto, idea, item, key };
+  const T = () => P.texts[sel];
   const sync = () => {
-    $("#stw-t").value = P.text; $("#stw-s").value = P.size;
-    document.querySelectorAll("#stw [data-dir]").forEach(b => b.setAttribute("aria-pressed", b.dataset.dir === P.dir));
-    document.querySelectorAll("#stw [data-font]").forEach(b => b.setAttribute("aria-pressed", b.dataset.font === P.font));
-    document.querySelectorAll("#stw [data-col]").forEach(b => b.setAttribute("aria-pressed", b.dataset.col === STE.colKey));
+    const t = T();
+    $("#stw-tabs").innerHTML = P.texts.map((x, i) => `<button class="chip" data-tab="${i}" aria-pressed="${i === sel}">${esc((x.text || "").replace(/\n/g, "").slice(0, 6) || "（空）")}</button>`).join("") + `<button class="chip" id="stw-add">＋文字を足す</button>${P.texts.length > 1 ? `<button class="chip" id="stw-del" style="color:var(--no)">この文字を消す</button>` : ""}`;
+    $("#stw-t").value = t.text; $("#stw-s").value = t.size; $("#stw-r").value = t.rot || 0; $("#stw-rv").textContent = (t.rot || 0) + "°";
+    document.querySelectorAll("#stw [data-dir]").forEach(b => b.setAttribute("aria-pressed", b.dataset.dir === t.dir));
+    document.querySelectorAll("#stw [data-font]").forEach(b => b.setAttribute("aria-pressed", b.dataset.font === t.font));
+    document.querySelectorAll("#stw [data-edge]").forEach(b => b.setAttribute("aria-pressed", b.dataset.edge === (t.edge || "white")));
+    document.querySelectorAll("#stw [data-col]").forEach(b => b.setAttribute("aria-pressed", b.dataset.col === "auto" ? t.color === auto : b.dataset.col === t.color));
   };
-  const paint = () => { STE.L = stDraw(c, P, base); [["#stw-m1", 128], ["#stw-m2", 64]].forEach(([id, n]) => { const m = $(id).getContext("2d"); m.clearRect(0, 0, n, n); m.imageSmoothingQuality = "high"; m.drawImage(cv, 0, 0, n, n); }); };
-  sync(); paint(); $("#stw-msg").textContent = st ? "前に決めた形を開きました。直して「これで決定」を押してください。" : "最初は今までのスタンプと同じ置き方（右の端に縦）にしてあります。";
-  $("#stw-t").addEventListener("input", e => { P.text = e.target.value; paint(); });
-  $("#stw-s").addEventListener("input", e => { P.size = +e.target.value; paint(); });
+  const paint = () => {
+    STE.Ls = stDraw(c, P, base, sel);
+    const clean = document.createElement("canvas"); clean.width = STW; clean.height = STW; stDraw(clean.getContext("2d"), P, base);
+    [["#stw-m1", 128], ["#stw-m2", 64]].forEach(([id, n]) => { const m = $(id).getContext("2d"); m.clearRect(0, 0, n, n); m.imageSmoothingQuality = "high"; m.drawImage(clean, 0, 0, n, n); });
+  };
+  sync(); paint(); $("#stw-msg").textContent = st && (st.size || st.texts) ? "前に決めた形を開きました。直して「これで決定」を押してください。" : "最初は今までのスタンプと同じ置き方（右の端に縦）にしてあります。";
+  $("#stw-t").addEventListener("input", e => { T().text = e.target.value; paint(); const tb = document.querySelector(`#stw [data-tab="${sel}"]`); if (tb) tb.textContent = e.target.value.replace(/\n/g, "").slice(0, 6) || "（空）"; });
+  $("#stw-s").addEventListener("input", e => { T().size = +e.target.value; paint(); });
+  $("#stw-r").addEventListener("input", e => { T().rot = +e.target.value; $("#stw-rv").textContent = T().rot + "°"; paint(); });
+  $("#stw-pick").addEventListener("input", e => { T().color = e.target.value; sync(); paint(); });
   $("#stw").addEventListener("click", async e => {
-    const b = e.target.closest("[data-dir],[data-col],[data-font],[data-stsrc],#stw-reset,#stw-ok"); if (!b) return;
-    if (b.dataset.dir) P.dir = b.dataset.dir;
-    if (b.dataset.col) { STE.colKey = b.dataset.col; P.color = b.dataset.col === "auto" ? auto : b.dataset.col; }
-    if (b.dataset.font) P.font = b.dataset.font;
+    const b = e.target.closest("[data-dir],[data-col],[data-font],[data-edge],[data-tab],[data-stsrc],#stw-add,#stw-del,#stw-reset,#stw-ok"); if (!b) return;
+    const t = T();
+    if (b.dataset.dir) t.dir = b.dataset.dir;
+    if (b.dataset.col) t.color = b.dataset.col === "auto" ? auto : b.dataset.col;
+    if (b.dataset.font) t.font = b.dataset.font;
+    if (b.dataset.edge) t.edge = b.dataset.edge;
+    if (b.dataset.tab) sel = +b.dataset.tab;
     if (b.dataset.stsrc) { close(); return openStamp(key, b.dataset.stsrc); }
-    if (b.id === "stw-reset") Object.assign(P, stDefault(P.text.replace(/\n/g, ""), P.color, P.font));
+    if (b.id === "stw-add") { P.texts.push({ text: "", dir: "h", size: 120, x: 80, y: 80, rot: 0, color: t.color, font: t.font, edge: t.edge || "white" }); sel = P.texts.length - 1; sync(); paint(); $("#stw-t").focus(); return; }
+    if (b.id === "stw-del") { P.texts.splice(sel, 1); sel = Math.max(0, sel - 1); }
+    if (b.id === "stw-reset") { const d = stDefault(P.texts.map(x => x.text.replace(/\n/g, "")).join(""), t.color, t.font); P.texts = [d]; sel = 0; }
     if (b.id === "stw-ok") return stSave(b);
     sync(); paint();
   });
-  // 指で文字をずらす
-  let drag = null;
+  // 指の操作：1本でずらす・2本で大きさと傾き。押した文字を選ぶ
   const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * STW / r.width, (e.clientY - r.top) * STW / r.height]; };
-  cv.addEventListener("pointerdown", e => { const [x, y] = pt(e), [bx, by, bw, bh] = STE.L.box; const pad = 40; if (x < bx - pad || x > bx + bw + pad || y < by - pad || y > by + bh + pad) return; drag = [x - P.x, y - P.y]; cv.setPointerCapture(e.pointerId); cv.style.cursor = "grabbing"; });
-  cv.addEventListener("pointermove", e => { if (!drag) return; const [x, y] = pt(e); P.x = Math.round(x - drag[0]); P.y = Math.round(y - drag[1]); paint(); });
-  const up = () => { drag = null; cv.style.cursor = "grab"; };
-  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  const hit = (x, y) => {
+    for (let i = P.texts.length - 1; i >= 0; i--) {
+      const b = STE.Ls[i].box, [cx, cy] = boxCenter(b), a = -(P.texts[i].rot || 0) * Math.PI / 180;
+      const lx = Math.cos(a) * (x - cx) - Math.sin(a) * (y - cy), ly = Math.sin(a) * (x - cx) + Math.cos(a) * (y - cy);
+      if (Math.abs(lx) <= b[2] / 2 + 40 && Math.abs(ly) <= b[3] / 2 + 40) return i;
+    }
+    return -1;
+  };
+  const ptrs = new Map(); let g = null;
+  const begin = () => {
+    const t = T(), ps = [...ptrs.values()];
+    if (ps.length === 1) g = { mode: "move", sx: ps[0][0], sy: ps[0][1], x: t.x, y: t.y };
+    else if (ps.length >= 2) { const [a, b] = ps; g = { mode: "pinch", d: Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ang: Math.atan2(b[1] - a[1], b[0] - a[0]), size: t.size, rot: t.rot || 0, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2, x: t.x, y: t.y, box: STE.Ls[sel].box }; }
+  };
+  cv.addEventListener("pointerdown", e => {
+    const p = pt(e);
+    if (!ptrs.size) { const h = hit(p[0], p[1]); if (h < 0) return; if (h !== sel) { sel = h; sync(); paint(); } }
+    ptrs.set(e.pointerId, p); cv.setPointerCapture(e.pointerId); begin();
+  });
+  cv.addEventListener("pointermove", e => {
+    if (!ptrs.has(e.pointerId) || !g) return;
+    ptrs.set(e.pointerId, pt(e)); const t = T(), ps = [...ptrs.values()];
+    if (g.mode === "move" && ps.length === 1) { t.x = Math.round(g.x + ps[0][0] - g.sx); t.y = Math.round(g.y + ps[0][1] - g.sy); }
+    else if (g.mode === "pinch" && ps.length >= 2) {
+      const [a, b] = ps, d = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      const k = d / g.d; t.size = Math.max(30, Math.min(420, Math.round(g.size * k)));
+      let r = g.rot + (ang - g.ang) * 180 / Math.PI; r = Math.max(-60, Math.min(60, Math.round(r))); t.rot = r;
+      // 大きさが変わっても真ん中が指の真ん中についてくるように
+      const [ocx, ocy] = boxCenter(g.box), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      const nb = stLayout({ ...t, x: 0, y: 0 }, c).box; t.x = Math.round(ocx + (mx - g.mx) - nb[2] / 2); t.y = Math.round(ocy + (my - g.my) - nb[3] / 2);
+    }
+    paint();
+  });
+  const end = e => { if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId); if (ptrs.size) begin(); else { g = null; sync(); } };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
 }
 async function stSave(btn) {
   if (!db || !assets_) return warn("保存先につながっていません。開き直してください。");
@@ -718,7 +786,7 @@ async function stSave(btn) {
     const fin = document.createElement("canvas"); fin.width = 256; fin.height = 256; const f = fin.getContext("2d"); f.imageSmoothingQuality = "high"; f.drawImage(half, 0, 0, 256, 256);
     const blob = await new Promise(r => fin.toBlob(r, "image/png"));
     const r = await assets_.upload(new File([blob], "stamp.png", { type: "image/png" }));
-    const st = { ...P, src, out: r.id, at: Date.now(), inst: false, instAt: 0 };
+    const st = { texts: P.texts.map(t => ({ ...t })), text: P.texts.map(t => t.text.replace(/\n/g, "")).join(""), src, out: r.id, at: Date.now(), inst: false, instAt: 0 };
     if (idea) await db.doc("ideas/" + idea.id).update({ st });
     else if (item) { const i = +key.slice(1); today = { ...today, items: today.items.map((x, k) => k === i ? { ...x, st } : x) }; await saveToday(); }
     const w = $("#stw"); if (w) w.remove(); STE = null;
