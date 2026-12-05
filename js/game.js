@@ -3704,7 +3704,7 @@ function graveBtnHTML(pi) {
   const top = n ? DEF[all[n - 1]] : null;
   return `<button type="button" class="grave ${pi === OP ? "op" : "me"}" data-act="grave" data-p="${pi}" aria-label="${pi === OP ? "相手" : "自分"}の墓地 ${n}枚">
     <span class="gv-top ${n ? "" : "empty"}" ${top && top.art ? `style="background-image:url('${esc(top.art)}')"` : ""}></span>
-    <span class="gv-l"><small><img class="gv-ic" src="ui/bt/ic-grave.webp" alt="" aria-hidden="true">${pi === OP ? "相手" : "自分"}の墓地</small><b>${n}</b></span></button>`;
+    <img class="gv-ic" src="ui/bt/ic-grave.webp" alt="" aria-hidden="true"><b class="gv-n">${n}</b></button>`;   // 12-05 オーナー：墓地は絵でわかるので文字は出さない（相手は赤・自分は金の縁で見分ける）
 }
 let GRAVE_TAB = null;
 function showGrave(pi) {
