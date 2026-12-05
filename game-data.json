@@ -1,5 +1,5 @@
 {
- "version": 333,
+ "version": 334,
  "updated": "2026-12-05",
  "config": {
   "PLAYER_HP": 20,
@@ -36,6 +36,10 @@
   "BOSS_EX_RATE": 10,
   "BOSS_EX_PITY": 15,
   "BOSS_EX_HP": 25,
+  "BOSS_KY_RATE": 10,
+  "BOSS_KY_PITY": 15,
+  "BOSS_KY_HP": 15,
+  "BOSS_KY_HP2": 10,
   "SAMPLE_ONLINE_DAY": 5,
   "SAMPLE_CPU": 0,
   "SAMPLE_SET3": 0,
@@ -52,6 +56,7 @@
   "STONE_COST_LEGEND": 2500,
   "STONE_TICKET": 500,
   "TICKET_DAY": 99,
+  "KYOKU_ON": 1,
   "SHOP_FEATURE_OFF": 20,
   "STONE_PER_GOLD": 10,
   "MAKO_U": 5000,
@@ -65,7 +70,10 @@
   "INFO_HOURS": 24,
   "CHARM_HARD": 3000,
   "CHARM_EX": 5000,
+  "CHARM_KYOKU": 5500,
+  "BCHAL_KYOKU": 11000,
   "CHARM_HP": 20,
+  "CHARM_KY_HP": 10,
   "BCHAL_HARD": 6000,
   "BCHAL_EX": 10000,
   "BCHAL_WEEK": 3,
@@ -73,16 +81,10 @@
   "STARTER_DECK": "starter",
   "MAINT_NOTE": "対戦の演出を作り直しています。終了時間は決まり次第お知らせします。",
   "ADMINS": [
-   "b5738afee77a9fd7f6df6f279fc12cee0cc1631b9d154a3fdb46e3e5710ac266"
+   "b5738afee77a9fd7f6df6f279fc12cee0cc1631b9d154a3fdb46e3e5710ac266",
+   "164e9bbb8f869f12c68490b579bcdf6ddfba6a9d3e14af7cd0d5e14b02c55990"
   ],
-  "SAMPLE_DECKS": true,
-  "BOSS_KY_RATE": 10,
-  "BOSS_KY_PITY": 15,
-  "CHARM_KYOKU": 5500,
-  "BCHAL_KYOKU": 11000,
-  "CHARM_KY_HP": 10,
-  "BOSS_KY_HP": 15,
-  "KYOKU_ON": 1
+  "SAMPLE_DECKS": true
  },
  "packs": [
   {
@@ -3502,15 +3504,15 @@
    "id": "s-scarlet",
    "text": "ひれ伏しなさい！",
    "art": "ui/stamp/s-scarlet.webp",
-   "price": 1000,
-   "admin": true
+   "admin": true,
+   "price": 1000
   },
   {
    "id": "s-yomimaru",
    "text": "見事なり",
    "art": "ui/stamp/s-yomimaru.webp",
-   "price": 1000,
-   "admin": true
+   "admin": true,
+   "price": 1000
   }
  ],
  "skins": [
@@ -4049,6 +4051,99 @@
      "tickets": 1
     }
    ]
+  }
+ },
+ "tower": {
+  "floors": 30,
+  "tiers": [
+   {
+    "to": 4,
+    "level": "normal",
+    "pool": "normal",
+    "mods": 0
+   },
+   {
+    "to": 9,
+    "level": "normal",
+    "pool": "normal",
+    "mods": 1
+   },
+   {
+    "to": 10,
+    "level": "hard",
+    "pool": "gate",
+    "mods": 1,
+    "guard": true
+   },
+   {
+    "to": 16,
+    "level": "hard",
+    "pool": "hard",
+    "mods": 1
+   },
+   {
+    "to": 19,
+    "level": "hard",
+    "pool": "hard",
+    "mods": 2
+   },
+   {
+    "to": 20,
+    "level": "hard",
+    "pool": "boss-nezal",
+    "mods": 1,
+    "guard": true,
+    "hp": 25
+   },
+   {
+    "to": 26,
+    "level": "ex",
+    "pool": "ex",
+    "mods": 2
+   },
+   {
+    "to": 29,
+    "level": "ex",
+    "pool": "ex",
+    "mods": 3
+   },
+   {
+    "to": 30,
+    "level": "ex",
+    "pool": "boss-yomi",
+    "mods": 2,
+    "guard": true,
+    "hp": 30
+   }
+  ],
+  "mods": {
+   "hp5": {
+    "min": 3
+   },
+   "hp10": {
+    "min": 16
+   },
+   "mana": {
+    "min": 6
+   },
+   "wound": {
+    "min": 8
+   },
+   "gate": {
+    "min": 5
+   },
+   "spirit": {
+    "min": 3
+   },
+   "drone": {
+    "min": 4
+   },
+   "wyrm": {
+    "min": 7
+   },
+   "angel": {
+    "min": 10
+   }
   }
  },
  "cards": [
@@ -10731,8 +10826,8 @@
     {
      "kind": "unit",
      "n": 9,
-     "act": "eatKw",
      "when": "strike",
+     "act": "eatKw",
      "to": "foe"
     }
    ],
@@ -12359,8 +12454,8 @@
    "aura": {
     "kind": "cost",
     "spell": true,
-    "n": 2,
-    "once": true
+    "once": true,
+    "n": 2
    },
    "art": "art/f3-octa-671c1bee1f.webp"
   },
