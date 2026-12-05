@@ -7,7 +7,8 @@
 
 使い方：
   python3 tools/art/frame_fit.py 生成した絵.png --out ui/frame/fr-xxx.webp
-    → 緑（#00FF00）を抜き、穴の半径が 0.24 になるように拡大・縮小して真ん中に置く。外側の大きさを表示し、大きすぎなら知らせる
+    → 緑（#00FF00）を抜き、穴の半径が 0.24 になるように拡大・縮小して真ん中に置く。
+      外側が 0.44 を超えたら自動で 0.43 まで縮める（穴が 0.21 より小さくなるなら止めて、作り直しを知らせる）
   python3 tools/art/frame_fit.py 生成した絵.png --outer 0.42 --out …
     → 外側を 0.42 に合わせる（穴もいっしょに小さくなる。顔が少し隠れる）。大きすぎた枠を直すときに
   --preview 比較.png … アルビオンの枠と並べた確認用の画像（アイコンに重ねた見た目）も出す
@@ -75,8 +76,13 @@ def main():
     ap.add_argument("--outer", type=float); ap.add_argument("--preview")
     A = ap.parse_args()
     out, h, o = fit(A.img, A.outer)
+    if not A.outer and o > 0.44:   # 12-05 オーナー：大きいものは白翼のときのように自動で縮める
+        out, h, o = fit(A.img, 0.43)
+        if h < 0.21:
+            sys.exit(f"外側が大きすぎて、縮めると顔の穴が小さくなりすぎます（穴 {h:.3f}）。作り直してください")
+        print("外側が大きかったので 0.43 に縮めました")
     out.save(A.out, quality=92)
-    msg = "ちょうどいい" if o <= 0.44 else "大きすぎ（--outer 0.42 で縮めるか、作り直す）"
+    msg = "ちょうどいい" if o <= 0.44 else "大きすぎ"
     print(f"穴の半径 {h:.3f}・外側の半径 {o:.3f}（アルビオン 0.416）→ {msg}  {A.out}")
     if A.preview:
         alb = Image.open(os.path.join(REPO, "ui/frame/fr-albion.webp")).convert("RGBA")
