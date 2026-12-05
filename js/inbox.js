@@ -44,6 +44,7 @@ const Inbox = {
     this.markSeen(list.map(n => n.id));
     openOverlay(`<div class="panel wide">
       <div class="topbar"><button type="button" class="btn sm" data-act="back">← 戻る</button><b>お知らせ</b></div>
+      <div class="news-head" aria-hidden="true"><img src="ui/news-head.webp" alt="" draggable="false"></div>
       ${list.length ? list.map((n, i) => `<details class="ib-item" ${openId === n.id || (!openId && i === 0) ? "open" : ""}>
           <summary><span class="ib-date">${esc(n.date)}</span><b>${esc(n.title)}</b></summary>
           <div class="ib-body">${this.body(n.body)}</div></details>`).join("")

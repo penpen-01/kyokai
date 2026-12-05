@@ -5002,3 +5002,6 @@ html.eco .hf-rays,html.eco .hf-burst{display:none}
 .acct-nm small{white-space:nowrap}
 /* タイトルが右に寄っていた（12-05 オーナー）：.sp-center の左右の余白でタイトル（画面幅の96%）が画面からはみ出し、右にずれていた → 余白を外して真ん中に */
 .sp-center{padding:0;width:100%;box-sizing:border-box}
+/* お知らせの見出しの絵（12-05 Gemini：三つの世界の門） */
+.news-head{margin:0 0 10px;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px rgba(232,195,106,.35),0 4px 12px rgba(0,0,0,.5);aspect-ratio:1200/396;background:#0c1024}
+.news-head img{display:block;width:100%;height:100%;object-fit:cover}

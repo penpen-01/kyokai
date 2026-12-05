@@ -1,5 +1,5 @@
 {
- "version": 335,
+ "version": 336,
  "updated": "2026-12-05",
  "config": {
   "PLAYER_HP": 20,
@@ -3513,6 +3513,41 @@
    "art": "ui/stamp/s-yomimaru.webp",
    "admin": true,
    "price": 1000
+  },
+  {
+   "id": "s-hotaru",
+   "text": "見えてるよ…",
+   "art": "ui/stamp/s-hotaru.webp",
+   "price": 1000,
+   "admin": true
+  },
+  {
+   "id": "s-leviathan",
+   "text": "リヴァイアサン",
+   "art": "ui/stamp/s-leviathan.webp",
+   "price": 1000,
+   "admin": true
+  },
+  {
+   "id": "s-azuria",
+   "text": "おつかれさま",
+   "art": "ui/stamp/s-azuria.webp",
+   "price": 1000,
+   "admin": true
+  },
+  {
+   "id": "s-gaikotsu",
+   "text": "骨折り損…",
+   "art": "ui/stamp/s-gaikotsu.webp",
+   "price": 1000,
+   "admin": true
+  },
+  {
+   "id": "s-octa",
+   "text": "実験成功！",
+   "art": "ui/stamp/s-octa.webp",
+   "price": 1000,
+   "admin": true
   }
  ],
  "skins": [
@@ -3556,6 +3591,15 @@
    "desc": "朱に金の松と梅。おめでたい年明けの紋章。",
    "price": 10000,
    "art": "ui/sleeve/sl-shinshun.webp",
+   "admin": true
+  },
+  {
+   "id": "sl-albion",
+   "kind": "sleeve",
+   "name": "白き創造主の紋章",
+   "desc": "白い陶器の板に、花びらの冠と竜の尾。",
+   "price": 15000,
+   "art": "ui/sleeve/sl-albion.webp",
    "admin": true
   },
   {
@@ -3656,6 +3700,24 @@
    "desc": "紫と紅の亀裂が走る、境界王の黒い環。",
    "price": 15000,
    "art": "ui/frame/fr-nezal.webp",
+   "admin": true
+  },
+  {
+   "id": "fr-kaiju",
+   "kind": "frame",
+   "name": "海獣の環",
+   "desc": "竜のうろこと大波がめぐる、深い海の獣の環。",
+   "price": 10000,
+   "art": "ui/frame/fr-kaiju.webp",
+   "admin": true
+  },
+  {
+   "id": "fr-bourei",
+   "kind": "frame",
+   "name": "亡霊船の環",
+   "desc": "朽ちた船の木と花嫁のヴェール、青白い霊火。",
+   "price": 10000,
+   "art": "ui/frame/fr-bourei.webp",
    "admin": true
   },
   {
