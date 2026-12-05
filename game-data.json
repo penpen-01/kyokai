@@ -1,5 +1,5 @@
 {
- "version": 336,
+ "version": 337,
  "updated": "2026-12-05",
  "config": {
   "PLAYER_HP": 20,
@@ -3718,6 +3718,15 @@
    "desc": "朽ちた船の木と花嫁のヴェール、青白い霊火。",
    "price": 10000,
    "art": "ui/frame/fr-bourei.webp",
+   "admin": true
+  },
+  {
+   "id": "fr-kurage",
+   "kind": "frame",
+   "name": "機巧クラゲの環",
+   "desc": "白い機械の環に、光る深海のクラゲたち。",
+   "price": 10000,
+   "art": "ui/frame/fr-kurage.webp",
    "admin": true
   },
   {

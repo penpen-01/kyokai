@@ -104,7 +104,7 @@ Gemini は日本語の文字が苦手（「ひれ伏しなさ さい!」「ひ�
 ## 12-05 の日課で入れたもの・待っているもの
 - 運営のみで入れた：枠 fr-yuki・fr-albion・fr-yomimaru・fr-nezal（後の2つはボードの「今すぐ」から）・fr-kaiju・fr-bourei／スリーブ sl-albion／スタンプ s-hotaru・s-leviathan（せりふなし）・s-azuria・s-gaikotsu・s-octa（12-05 夜の前倒し分。元の絵は tools/art/stamp-src）
 - お知らせの見出しの絵 ui/news-head.webp を入れた（js/inbox.js の showNews。オーナーの「入れてみて」）
-- クラゲの枠は外側が大きく、frame_fit.py が止まった（縮めると穴 0.206）。入れるか作り直すかオーナーに確認中／スリーブ sl-shinshun／対戦の背景 bg-kooriko／ホーム hm-fuyu（冬の大広間）／スタンプ s-yomimaru『見事なり』
+- クラゲの枠 fr-kurage：外側が大きく frame_fit.py が止まった。オーナーが比較を見て「縮めて入れる」を選んだ（--outer 0.43、穴 0.206）／スリーブ sl-shinshun／対戦の背景 bg-kooriko／ホーム hm-fuyu（冬の大広間）／スタンプ s-yomimaru『見事なり』
 - オーナーの「入れて」で本番に入れた（v563）：不死鳥の騎士の描き直し（art/m-phoenix-ff609862b6.webp）／スタンプのボタン（ui/bt/stamp-ic.webp。js/titles.js の STAMP_IC）／手札・山札のアイコン（ui/bt/ic-hand・ic-deck.webp。js/game.js の HAND_IC・DECK_IC）／墓地の札の小さな墓標（ui/bt/ic-grave.webp）／結果画面のボタンの板（ui/bt/btn-big・btn-small.webp を border-image で。大きい板の写り込みは塗りつぶした）
   - ホームの冬（hm-fuyu）は今の大広間に合わせたので、季節限定でホームの標準と入れ替える案もある
 
