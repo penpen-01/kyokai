@@ -4790,6 +4790,9 @@ body:has(#overlay:not([hidden])) .digp.peek .pick-back,body:has(#tkpop) .digp.pe
    光らせず、細い縁と暗い札で、顔の横の情報と同じくらいの強さに */
 .stamp-btn{position:relative;width:36px;height:36px;margin-right:8px;border-radius:50%;overflow:visible;background:#1a1d33;box-shadow:0 0 0 1px rgba(232,195,106,.45)}
 .stamp-btn img{width:100%;height:100%;border-radius:50%;object-fit:cover;opacity:.85}
+/* 12-05：ボタンの中身はメダルの絵（ui/bt/stamp-ic.webp）。丸い板と縁はいらない */
+.stamp-btn:has(.stamp-ic){background:none;box-shadow:none}
+.stamp-btn .stamp-ic{width:38px;height:38px;border-radius:0;object-fit:contain;opacity:1;margin:-1px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
 .stamp-btn svg{width:22px;height:22px;color:#e3c07a;margin-top:-2px}
 .stamp-btn b{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);white-space:nowrap;font-size:10px;font-weight:700;line-height:1;padding:2px 5px;border-radius:99px;
   color:#e8d6a8;background:rgba(12,14,28,.92);border:1px solid rgba(232,195,106,.35)}
@@ -4840,11 +4843,7 @@ body:has(#overlay:not([hidden])) .digp.peek .pick-back,body:has(#tkpop) .digp.pe
 .counts .cnt-row{display:flex;align-items:center;gap:10px}
 .counts .cnt-row i{display:inline-flex;align-items:center;gap:3px;font-size:inherit}
 /* アイコンは小さなカードの裏（スリーブの絵）。手札は2枚を扇に、山札は重ねて（12-04：線の絵だと不自然だった） */
-.ic-hand,.ic-deck{position:relative;flex:none;display:inline-block;width:18px;height:17px}
-.ic-hand i,.ic-deck i{position:absolute;width:10px;height:14px;border-radius:2px;background:#14183a url("../ui/card-back.webp") center/cover;box-shadow:0 0 0 1px #c9a24e,0 1px 2px rgba(0,0,0,.6)}
-.ic-hand i:first-child{left:1px;top:2px;transform:rotate(-14deg)}
-.ic-hand i:last-child{left:7px;top:1px;transform:rotate(12deg)}
-.ic-deck i{left:3px;top:1px;box-shadow:0 0 0 1px #c9a24e,1.5px 1.5px 0 #0c0f1f,2.5px 2.5px 0 #b08a3e,0 2px 3px rgba(0,0,0,.6)}
+.ic-hand,.ic-deck{flex:none;display:inline-block;width:20px;height:20px;object-fit:contain;filter:drop-shadow(0 1px 1px rgba(0,0,0,.7))}  /* 12-05：Gemini の絵（ui/bt）に */
 .counts .cnt-row b{font-family:var(--f-display);font-size:16px;font-weight:800;color:#fff3d6;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000}
 .counts .cnt-row small{font-size:11px;color:var(--muted);margin-left:1px}
 .pbar.has-bp .counts .cnt-row b{font-size:13px}
@@ -4873,7 +4872,7 @@ html.eco .hf-rays,html.eco .hf-burst{display:none}
 /* 設計図の札があるボス戦：手札と山札を縦に2段にして、札とぶつからないように */
 .pbar.has-bp .counts .cnt-row{flex-direction:column;align-items:flex-start;gap:0}
 .pbar.has-bp .counts .cnt-row b{font-size:13px}
-.pbar.has-bp .counts .cnt-row .ic-hand,.pbar.has-bp .counts .cnt-row .ic-deck{transform:scale(.8);transform-origin:left center;width:15px}
+.pbar.has-bp .counts .cnt-row .ic-hand,.pbar.has-bp .counts .cnt-row .ic-deck{width:16px;height:16px}
 
 /* =========================================================
    カード一覧の詳しい表示（12-05 作り直し）
@@ -4967,3 +4966,12 @@ html.eco .hf-rays,html.eco .hf-burst{display:none}
 .hb-left .goldtag>span::after,.hb-left .stonetag>span::after{font-family:var(--f-body);font-size:.55em;font-weight:700;margin-left:4px;letter-spacing:.02em}
 .hb-left .goldtag>span::after{content:"G";color:#d8c48e}
 .hb-left .stonetag>span::after{content:"個";color:#c8b8ff}
+
+/* 墓地の札：小さな墓標の絵（12-05） */
+.gv-l small .gv-ic{width:13px;height:13px;object-fit:contain;vertical-align:-2px;margin-right:2px}
+/* 結果画面のボタン：Gemini の板の絵（12-05。ui/bt/btn-big・btn-small）。端の飾りを伸ばさないよう border-image で */
+.btn.primary.res-main,.res-main{background:none!important;box-shadow:none!important;border:solid transparent;border-width:14px 26px;border-image:url("../ui/bt/btn-big.webp") 56 120 fill / 14px 30px stretch;
+  padding:6px 4px;color:#fff3cf!important;text-shadow:0 1px 2px #000,0 0 8px rgba(120,190,255,.45);border-radius:0}
+.res-sub{background:none;border:solid transparent;border-width:9px;border-image:url("../ui/bt/btn-small.webp") 48 fill / 10px stretch;border-radius:0;padding:4px 2px}
+.res-sub:hover{background:none;filter:brightness(1.12)}
+.res-main:active,.res-sub:active{transform:scale(.97)}

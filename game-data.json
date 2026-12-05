@@ -1,5 +1,5 @@
 {
- "version": 332,
+ "version": 333,
  "updated": "2026-12-05",
  "config": {
   "PLAYER_HP": 20,
@@ -4871,7 +4871,7 @@
     "trample"
    ],
    "effects": [],
-   "art": "art/m-phoenix-3161d989ce.webp"
+   "art": "art/m-phoenix-ff609862b6.webp"
   },
   {
    "id": "m-oracle",

@@ -2462,8 +2462,8 @@ function nameMarquee(name) {
 }
 const MENU_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>';
 /* 手札・山札の数のアイコン（12-04 オーナー：文字より小さくわかりやすく） */
-const HAND_IC = `<span class="ic-hand" aria-hidden="true"><i></i><i></i></span>`;   // 扇に開いた2枚のカードの裏
-const DECK_IC = `<span class="ic-deck" aria-hidden="true"><i></i></span>`;   // 重なったカードの裏
+const HAND_IC = `<img class="ic-img ic-hand" src="ui/bt/ic-hand.webp" alt="" aria-hidden="true">`;   // 扇に開いたカードの裏（12-05 Gemini の絵）
+const DECK_IC = `<img class="ic-img ic-deck" src="ui/bt/ic-deck.webp" alt="" aria-hidden="true">`;   // 重なったカードの裏（12-05 Gemini の絵）
 function pbarHTML(pi) {
   const p = S.players[pi];
   const tgt = (ui.mode === "attack" && pi === OP && canAttackPlayer(ME, selectedUnit())) || (ui.mode === "target" && pi === OP && curRole() === "enemyF" && faceOK(DEF[S.players[ME].hand[ui.sel.idx]], ui.gear));
@@ -3704,7 +3704,7 @@ function graveBtnHTML(pi) {
   const top = n ? DEF[all[n - 1]] : null;
   return `<button type="button" class="grave ${pi === OP ? "op" : "me"}" data-act="grave" data-p="${pi}" aria-label="${pi === OP ? "相手" : "自分"}の墓地 ${n}枚">
     <span class="gv-top ${n ? "" : "empty"}" ${top && top.art ? `style="background-image:url('${esc(top.art)}')"` : ""}></span>
-    <span class="gv-l"><small>${pi === OP ? "相手" : "自分"}の墓地</small><b>${n}</b></span></button>`;
+    <span class="gv-l"><small><img class="gv-ic" src="ui/bt/ic-grave.webp" alt="" aria-hidden="true">${pi === OP ? "相手" : "自分"}の墓地</small><b>${n}</b></span></button>`;
 }
 let GRAVE_TAB = null;
 function showGrave(pi) {

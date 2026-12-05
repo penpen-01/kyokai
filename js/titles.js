@@ -195,7 +195,7 @@ const Stamps = {
     setTimeout(() => el.remove(), 2700);
   }
 };
-const STAMP_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c-4.7 0-8.5 3.2-8.5 7.2 0 2.2 1.2 4.2 3 5.5L5.8 20l4.1-2.2c.7.1 1.4.2 2.1.2 4.7 0 8.5-3.2 8.5-7.3S16.7 3.5 12 3.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="9" cy="9.8" r="1.1" fill="currentColor"/><circle cx="15" cy="9.8" r="1.1" fill="currentColor"/><path d="M8.8 12.6c.8 1 1.9 1.5 3.2 1.5s2.4-.5 3.2-1.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+const STAMP_IC = '<img class="stamp-ic" src="ui/bt/stamp-ic.webp" alt="" aria-hidden="true">';   // 笑顔のふきだしのメダル（12-05 Gemini の絵）
 
 /* ---------- プロフィール ---------- */
 const Profile = {

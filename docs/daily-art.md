@@ -101,9 +101,7 @@ Gemini は日本語の文字が苦手（「ひれ伏しなさ さい!」「ひ�
 
 ## 12-05 の日課で入れたもの・待っているもの
 - 運営のみで入れた：枠 fr-yuki・fr-albion／スリーブ sl-shinshun／対戦の背景 bg-kooriko／ホーム hm-fuyu（冬の大広間）／スタンプ s-yomimaru『見事なり』
-- **オーナーの「入れて」待ち**（今ある物の差し替えなので、並べて見せた）：
-  - 不死鳥の騎士の描き直し：tools/art/cand/m-phoenix-fix.webp（OK なら `python3 tools/art/put.py m-phoenix=tools/art/cand/m-phoenix-fix.webp`）
-  - 画面の部品（絵だけ ui/bt に置いた。まだどこからも使っていない）：スタンプのボタン ui/bt/stamp-ic.webp／手札・山札・墓地 ui/bt/ic-hand・ic-deck・ic-grave.webp／結果画面のボタンの板 ui/bt/btn-big・btn-small.webp（大きい板の真ん中に、うっすらカードの影が写り込んでいる）
+- オーナーの「入れて」で本番に入れた（v563）：不死鳥の騎士の描き直し（art/m-phoenix-ff609862b6.webp）／スタンプのボタン（ui/bt/stamp-ic.webp。js/titles.js の STAMP_IC）／手札・山札のアイコン（ui/bt/ic-hand・ic-deck.webp。js/game.js の HAND_IC・DECK_IC）／墓地の札の小さな墓標（ui/bt/ic-grave.webp）／結果画面のボタンの板（ui/bt/btn-big・btn-small.webp を border-image で。大きい板の写り込みは塗りつぶした）
   - ホームの冬（hm-fuyu）は今の大広間に合わせたので、季節限定でホームの標準と入れ替える案もある
 
 ## スタンプの待ちリスト
