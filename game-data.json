@@ -1,5 +1,5 @@
 {
- "version": 331,
+ "version": 332,
  "updated": "2026-12-05",
  "config": {
   "PLAYER_HP": 20,
@@ -3504,6 +3504,13 @@
    "art": "ui/stamp/s-scarlet.webp",
    "price": 1000,
    "admin": true
+  },
+  {
+   "id": "s-yomimaru",
+   "text": "見事なり",
+   "art": "ui/stamp/s-yomimaru.webp",
+   "price": 1000,
+   "admin": true
   }
  ],
  "skins": [
@@ -3539,6 +3546,15 @@
    "desc": "三つの世界を見下ろす魔王の紋章。",
    "price": 15000,
    "art": "ui/sleeve/sl-maou.webp"
+  },
+  {
+   "id": "sl-shinshun",
+   "kind": "sleeve",
+   "name": "新春の紋章",
+   "desc": "朱に金の松と梅。おめでたい年明けの紋章。",
+   "price": 10000,
+   "art": "ui/sleeve/sl-shinshun.webp",
+   "admin": true
   },
   {
    "id": "fr-default",
@@ -3605,6 +3621,24 @@
    "art": "ui/frame/fr-nem.webp"
   },
   {
+   "id": "fr-yuki",
+   "kind": "frame",
+   "name": "雪の結晶の環",
+   "desc": "つららの垂れる銀の環と、六つの雪の結晶。",
+   "price": 10000,
+   "art": "ui/frame/fr-yuki.webp",
+   "admin": true
+  },
+  {
+   "id": "fr-albion",
+   "kind": "frame",
+   "name": "白き創造主の環",
+   "desc": "アルビオンの冠と竜の尾がめぐる白い環。",
+   "price": 15000,
+   "art": "ui/frame/fr-albion.webp",
+   "admin": true
+  },
+  {
    "id": "bg-default",
    "kind": "bg",
    "name": "境界の戦場",
@@ -3662,6 +3696,15 @@
    "art": "ui/bg/bg-ryu2.webp"
   },
   {
+   "id": "bg-kooriko",
+   "kind": "bg",
+   "name": "凍てつく湖",
+   "desc": "月明かりの下、凍りついた湖の上で戦う。",
+   "price": 10000,
+   "art": "ui/bg/bg-kooriko.webp",
+   "admin": true
+  },
+  {
    "id": "hm-default",
    "kind": "home",
    "name": "境界の大広間",
@@ -3693,6 +3736,15 @@
    "desc": "煙突の町を見下ろす工場の制御室。",
    "price": 15000,
    "art": "ui/home/hm-kishin2.webp"
+  },
+  {
+   "id": "hm-fuyu",
+   "kind": "home",
+   "name": "冬の大広間",
+   "desc": "窓の外は雪。暖炉に火の灯る大広間。",
+   "price": 15000,
+   "art": "ui/home/hm-fuyu.webp",
+   "admin": true
   },
   {
    "id": "kp-dorgan",
