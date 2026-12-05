@@ -1,5 +1,5 @@
 {
- "version": 337,
+ "version": 338,
  "updated": "2026-12-05",
  "config": {
   "PLAYER_HP": 20,
@@ -3502,7 +3502,7 @@
   },
   {
    "id": "s-scarlet",
-   "text": "ひれ伏しなさい！",
+   "text": "それいただくわね",
    "art": "ui/stamp/s-scarlet.webp",
    "admin": true,
    "price": 1000
@@ -3516,7 +3516,7 @@
   },
   {
    "id": "s-hotaru",
-   "text": "見えてるよ…",
+   "text": "見えてるよ",
    "art": "ui/stamp/s-hotaru.webp",
    "price": 1000,
    "admin": true
@@ -3544,7 +3544,7 @@
   },
   {
    "id": "s-octa",
-   "text": "実験成功！",
+   "text": "実験完了",
    "art": "ui/stamp/s-octa.webp",
    "price": 1000,
    "admin": true
