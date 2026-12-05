@@ -35,6 +35,32 @@ const Account = {
   fmt(code) { return (code || "").replace(/(.{4})(?=.)/g, "$1-"); },
   normCode(s) { return String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); },
 
+  /* この端末で使ったアカウントの一覧（切り替え用。12-05 オーナー：同じスマホで自分用と運営用を切り替えたい）
+     [{ code, name, at }]。今のアカウントは読み込むたびに足す・名前を新しくする */
+  listKey() { return `kyokai-acct-list-${CONFIG.SEASON}`; },
+  savedList() { try { const L = JSON.parse(localStorage.getItem(this.listKey()) || "[]"); return Array.isArray(L) ? L.filter(x => x && /^[A-Z0-9]{16}$/.test(x.code)) : []; } catch { return []; } },
+  remember() {
+    if (!this.code || this.status === "free") return;
+    const L = this.savedList().filter(x => x.code !== this.code);
+    L.unshift({ code: this.code, name: (this.data && this.data.name) || "", at: Date.now() });
+    try { localStorage.setItem(this.listKey(), JSON.stringify(L.slice(0, 6))); } catch {}
+  },
+  forget(code) { try { localStorage.setItem(this.listKey(), JSON.stringify(this.savedList().filter(x => x.code !== code))); } catch {} },
+  maskCode(code) { return `${code.slice(0, 4)}-••••-••••-${code.slice(12)}`; },
+  /* 切り替え：保存待ちを書き込んでから、端末の「今のコード」を入れ替えて読み込み直す（運営かどうかの判定もやり直される） */
+  async switchTo(code) {
+    if (typeof BattleSave !== "undefined" && BattleSave.has()) return { ok: false, msg: "途中の対戦が残っているので、今は切り替えられません。対戦を終えてからにしてください。" };
+    if (typeof S !== "undefined" && S && !S.over) return { ok: false, msg: "対戦中は切り替えられません。" };
+    try { await Net.init(); const d = await Net.get(this.path(code)); if (!d) return { ok: false, msg: "そのアカウントのデータが見つかりませんでした（シーズンが変わったかもしれません）。" }; }
+    catch { return { ok: false, msg: "サーバーに接続できませんでした。通信できるときに切り替えてください。" }; }
+    if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null; }
+    try { await this.saveNow(); } catch {}
+    this.remember();
+    try { localStorage.setItem(this.key(), code); localStorage.removeItem(this.cacheKey()); localStorage.removeItem(DECK_SEL_KEY); } catch {}
+    location.reload();
+    return { ok: true };
+  },
+
   /* 所持数（試遊中はすべて上限まで持っている扱い） */
   // お気に入りは3つに分けられる（11-30 オーナー：用途別に）。1＝cardFav（前からの分）、2＝cardFav2、3＝cardFav3。g を省くと「どれかに入っている」
   // お気に入りの名前（11-30。空なら「お気に入り1」など）
@@ -80,7 +106,7 @@ const Account = {
         this.code = code;
         // 前回、保存が届かないまま閉じた（通信が切れていた・オフラインで遊んだ）変更が端末に残っていれば、それを保存する
         const keep = this.unsaved(cache, d);
-        this.data = this.fix(keep ? cache : d); this.status = "ready"; this.writeCache(); this.watch(); if (!(typeof BattleSave !== "undefined" && BattleSave.has())) this.streakAbandon();
+        this.data = this.fix(keep ? cache : d); this.status = "ready"; this.writeCache(); this.remember(); this.watch(); if (!(typeof BattleSave !== "undefined" && BattleSave.has())) this.streakAbandon();
         if (keep) { this.saveNow(); this.recovered = true; }
         this.watchNet();
         return;
@@ -347,7 +373,8 @@ const Account = {
     try { d = await Net.get(this.path(code)); } catch { return { ok: false, msg: "読み込みに失敗しました。" }; }
     if (!d) return { ok: false, msg: "そのコードのデータは見つかりませんでした。シーズンが変わったか、コードが違います。" };
     if (this.unwatch) { this.unwatch(); this.unwatch = null; }
-    this.code = code; this.data = this.fix(d); this.status = "ready"; this.isNew = false;
+    this.remember();   // 今のアカウントを一覧に残す（あとで戻れるように）
+    this.code = code; this.data = this.fix(d); this.status = "ready"; this.isNew = false; this.remember();
     try { localStorage.setItem(this.key(), code); localStorage.removeItem(DECK_SEL_KEY); } catch {}
     this.writeCache();
     this.watch();
@@ -379,14 +406,32 @@ const Account = {
         : `${this.codeBoxHTML()}
            <p class="lead small">所持G：<b>${this.gold}G</b> ・ 所持カード：<b>${Object.values(this.data.cards).reduce((a, b) => a + b, 0)}</b>枚${st}</p>
            <p class="lead small">機種変更のときは、新しい端末でこのコードを入力してください。他の人には教えないでください。</p>`}
+      ${this.status === "free" || !this.code ? "" : this.switchHTML()}
       ${this.status === "free" ? "" : `
-      <h3 class="sec">別の端末のデータを読み込む</h3>
-      <p class="lead small">今のデータから、入力したコードのデータに切り替わります。今のコードを控えていないと、今のデータには戻れません。</p>
+      <h3 class="sec">別のアカウントを読み込む</h3>
+      <p class="lead small">入力したコードのアカウントに切り替わります。今のアカウントは上の「この端末のアカウント」に残るので、あとで戻れます（念のため、今のコードも控えておいてください）。</p>
       <div class="joinrow"><input class="otxt" id="acct-in" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
         <button type="button" class="btn primary" data-act="acctLoad">読み込む</button></div>`}
       <p class="onl-msg" id="acct-msg" role="status">${msg ? esc(msg) : ""}</p>
       <p class="datainfo">シーズン：${esc(CONFIG.SEASON)}</p>
     </div>`, null, true);
+    this.markAdmins();
+  },
+
+  /* この端末のアカウント（切り替え） */
+  switchHTML() {
+    const L = this.savedList();
+    if (L.length < 2) return `<h3 class="sec">この端末のアカウント</h3><p class="lead small">下で別のアカウントを読み込むと、ここに並び、押すだけで切り替えられるようになります（自分用と運営用など）。</p>`;
+    return `<h3 class="sec">この端末のアカウント</h3>
+      <p class="lead small">押すと切り替えて読み込み直します。カードやGはアカウントごとに別々です（音量などの設定はこの端末で共通）。</p>
+      <div class="acct-list">${L.map(x => { const cur = x.code === this.code;
+        return `<div class="acct-row ${cur ? "cur" : ""}"><span class="acct-nm"><b>${esc(x.name || "名前なし")}</b><small>${esc(this.maskCode(x.code))}</small><i class="adm-tag" data-admchk="${esc(x.code)}" hidden>運営</i></span>
+          ${cur ? `<span class="acct-now">使用中</span>` : `<button type="button" class="btn sm primary" data-act="acctSwitch" data-code="${esc(x.code)}">切り替える</button><button type="button" class="btn sm" data-act="acctForget" data-code="${esc(x.code)}" aria-label="一覧から外す">外す</button>`}</div>`; }).join("")}</div>`;
+  },
+  // 一覧の「運営」の印（引き継ぎコードの照合は非同期なので、描いたあとに付ける）
+  markAdmins() {
+    if (!(CONFIG.ADMINS || []).length) return;
+    document.querySelectorAll("[data-admchk]").forEach(async el => { try { if (CONFIG.ADMINS.includes(await adminHash(el.dataset.admchk))) el.hidden = false; } catch {} });
   },
 
   /* ---------- プレイヤーアイコン ---------- */
@@ -439,6 +484,17 @@ const Account = {
       case "acctCopy":
         copyText(this.fmt(this.code)).then(ok => toast(ok ? "コピーしました" : "コピーできませんでした。手で控えてください"));
         return true;
+      case "acctSwitch": {
+        const code = el.dataset.code;
+        if (!el.dataset.sure) { el.dataset.sure = "1"; el.textContent = "もう一度押すと切り替え"; return true; }   // 押し間違い防止：2回押し
+        const m = $("#acct-msg"); if (m) m.textContent = "切り替えています…";
+        this.switchTo(code).then(r => { if (!r.ok && m) m.textContent = r.msg; });
+        return true;
+      }
+      case "acctForget": {
+        if (!el.dataset.sure) { el.dataset.sure = "1"; el.textContent = "もう一度で外す"; return true; }   // アカウント自体は消えない（戻すにはコードを入れ直す）
+        this.forget(el.dataset.code); this.showScreen("一覧から外しました"); return true;
+      }
       case "acctLoad": {
         const v = $("#acct-in") ? $("#acct-in").value : "";
         const m = $("#acct-msg"); if (m) m.textContent = "読み込み中…";
