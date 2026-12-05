@@ -674,8 +674,8 @@ async function openStamp(key, forceSrc) {
   let base;
   try { base = await keyedImage(src); } catch (e) { $("#stw-msg").textContent = "元の絵を読み込めませんでした。"; return; }
   const auto = pickColor(base);
-  const P = st ? { text: st.text, dir: st.dir, size: st.size, x: st.x, y: st.y, color: st.color, font: st.font || "mplus" } : stDefault(line || "せりふ", auto, "mplus");
-  STE = { P, base, src, auto, colKey: st ? (st.color === auto ? "auto" : st.color) : "auto", idea, item, key };
+  const P = st && st.size ? { text: st.text || "", dir: st.dir || "v", size: st.size, x: st.x, y: st.y, color: st.color || auto, font: st.font || "mplus" } : stDefault((st && st.text) || line || "せりふ", auto, "mplus");
+  STE = { P, base, src, auto, colKey: st && st.color && st.color !== auto ? st.color : "auto", idea, item, key };
   const sync = () => {
     $("#stw-t").value = P.text; $("#stw-s").value = P.size;
     document.querySelectorAll("#stw [data-dir]").forEach(b => b.setAttribute("aria-pressed", b.dataset.dir === P.dir));
