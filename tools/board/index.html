@@ -10,8 +10,8 @@
    IDEA: 召喚士の作業机の上の「依頼の札」と「絵の棚」。依頼は札を選んで、絵を指でさして頼む
    PICTURE: 「依頼する」の大きな種類の札（実際のゲームの絵が入る）と、絵の棚から選ぶ小窓
    COLOUR/TYPE: 夜の紺に金の縁。見出しは Shippori Mincho、本文は Zen Kaku Gothic
-   LAYOUT: 上にタブ（今日の依頼・依頼する・ストック）。スマホ1列、広い画面は札を2〜4列 */
-:root{color-scheme:dark;--bg:#0c0e1c;--panel:#161a2e;--panel2:#1d2240;--line:#2c3256;--ink:#ece6d6;--muted:#9a96ab;--gold:#e3c07a;--ok:#6fd39a;--no:#e2675a;--re:#ffb454}
+   LAYOUT: 上にタブ（今日の依頼・依頼する・ストック・作ったもの）。スマホ1列、広い画面は札を2〜4列 */
+:root{color-scheme:dark;--bg:#0b0d1a;--panel:#1a1f3a;--panel2:#262c52;--line:#3b4374;--ink:#f3eee2;--muted:#bdb8cf;--gold:#f0c978;--ok:#6fe0a0;--no:#ff7d6e;--re:#ffb454;--info:#7cc4ff}
 :root[data-theme=light]{color-scheme:light;--bg:#f3eee2;--panel:#fffdf6;--panel2:#f6efdf;--line:#dccfb2;--ink:#1d1a24;--muted:#6d6878;--gold:#8a6420;--ok:#2f8a5a;--no:#b8402f;--re:#b06a00}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;overflow-x:clip}
@@ -22,12 +22,17 @@ button,input,textarea{font:inherit;color:inherit}
 </head>
 <body>
 <style>
-.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 94%,transparent);border-bottom:1px solid var(--line);padding:10px max(4vw,14px) 0}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(4vw,14px) 0}
 .top h1{font-size:21px;color:var(--gold)}
 .tabs{display:flex;gap:2px;overflow-x:auto}
-.tabs button{flex:none;border:0;background:none;padding:10px 12px;min-height:44px;font-weight:700;color:var(--muted);border-bottom:3px solid transparent;cursor:pointer}
+.tabs button{flex:1 0 auto;border:0;background:none;padding:10px 6px;min-height:44px;font-weight:700;font-size:14.5px;color:var(--muted);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
 .tabs button[aria-selected=true]{color:var(--gold);border-color:var(--gold)}
 .tabs b{font-size:12px;margin-left:4px;padding:1px 7px;border-radius:99px;background:var(--panel2);color:var(--ink)}
+.tabs b.hot{background:var(--re);color:#1a1408}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;border:1px solid currentColor;line-height:1.5}
+.s-new{color:var(--muted)}.s-yes{color:var(--ok)}.s-req{color:var(--re)}.s-made{color:var(--info)}.s-wait{color:var(--re)}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;background:var(--panel2);border:1px solid var(--gold);border-radius:12px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.5);max-width:92vw}
+.toast .btn{min-height:38px}
 main{padding:16px max(4vw,14px) 80px;max-width:1100px;margin:0 auto}
 .view[hidden]{display:none}
 .note{font-size:13px;color:var(--muted);margin:0 0 12px}
@@ -48,6 +53,7 @@ main{padding:16px max(4vw,14px) 80px;max-width:1100px;margin:0 auto}
     <button role="tab" data-v="today" aria-selected="true">今日の依頼<b id="n-today">0</b></button>
     <button role="tab" data-v="req" aria-selected="false">依頼する</button>
     <button role="tab" data-v="ideas" aria-selected="false">ストック<b id="n-ideas">0</b></button>
+    <button role="tab" data-v="hist" aria-selected="false">作ったもの<b id="n-hist">0</b></button>
   </nav>
 </header>
 <main>
@@ -56,7 +62,14 @@ main{padding:16px max(4vw,14px) 80px;max-width:1100px;margin:0 auto}
 <style>
 .req{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr))}
 .rq{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
-.rq.done{opacity:.55}
+.rq.cut{border-color:var(--no)}
+.rq .info{background:color-mix(in srgb,var(--info) 14%,transparent);border:1px solid color-mix(in srgb,var(--info) 50%,transparent);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--ink)}
+.pastebox{border:2px dashed var(--gold);border-radius:10px;padding:14px;text-align:center;color:var(--gold);font-weight:700;min-height:56px;outline:none}
+.pastebox[hidden]{display:none}
+.cutbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--no);border-radius:10px;padding:10px}
+.cutbox[hidden]{display:none}
+.btn.ghost{background:none;color:var(--muted);border-style:dashed}
+.btn.red{color:var(--no);border-color:var(--no);background:none}
 .rq-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .kind{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--panel2);color:var(--gold);border:1px solid var(--line)}
 .kind.now{color:#1a1408;background:var(--re);border-color:var(--re)}
@@ -78,7 +91,7 @@ main{padding:16px max(4vw,14px) 80px;max-width:1100px;margin:0 auto}
 .zoom p{color:#ddd;font-size:13px;margin:0}
 </style>
 <section class="view" id="v-today" aria-label="今日の依頼">
-  <p class="note">手順：①元の絵があれば保存して Gemini に添付 → ②依頼文をコピーして Gemini に貼る → ③できた絵をこのページの「できた絵をここに載せる」から載せる。載せた絵は Claude が毎朝見てゲームに入れます（急ぐときはチャットで「載せた」と言ってください）。</p>
+  <p class="note">手順：①元の絵があれば保存かコピーして Gemini に添付 → ②依頼文をコピーして Gemini に貼る → ③できた絵を Gemini で長押し→コピーして「コピーした絵を貼る」（または写真から選ぶ）。載せた依頼は「作ったもの」に移り、毎朝 Claude がゲームに入れます（急ぐときはチャットで「載せた」）。</p>
   <div class="req" id="today"></div>
 </section>
 
@@ -123,14 +136,17 @@ main{padding:16px max(4vw,14px) 80px;max-width:1100px;margin:0 auto}
 
 <style>
 .ilist{display:grid;gap:8px}
-.it{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.it{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:10px 12px}
+.it.s-yes{border-left-color:var(--ok)}.it.s-new{border-left-color:var(--muted)}.it.s-made{border-left-color:var(--info)}.it.s-wait{border-left-color:var(--re)}
+.it .no{font-weight:800;color:var(--gold);margin-right:6px}
+.it .ups{grid-column:2}
 .it .sp{width:44px;grid-row:1/span 3}
 .it .t{font-weight:700}
 .it .m,.it .d{font-size:12.5px;color:var(--muted);grid-column:2}
 .it .d{color:var(--ink);font-size:13px}
-.it .acts{grid-row:1/span 3;grid-column:3;display:flex;gap:6px}
+.it .acts{grid-row:1/span 4;grid-column:3;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .it.noimg{grid-template-columns:minmax(0,1fr) auto}.it.noimg .m,.it.noimg .d{grid-column:1}.it.noimg .acts{grid-column:2}
-.vote{min-width:60px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:700;font-size:13px;cursor:pointer}
+.vote{min-width:64px;padding:0 10px;color:var(--ink);min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:700;font-size:13px;cursor:pointer}
 .vote.yes[aria-pressed=true]{background:color-mix(in srgb,var(--ok) 25%,transparent);border-color:var(--ok);color:var(--ok)}
 .vote.no[aria-pressed=true]{background:color-mix(in srgb,var(--no) 22%,transparent);border-color:var(--no);color:var(--no)}
 @media(max-width:600px){.it{grid-template-columns:auto minmax(0,1fr)}.it.noimg{grid-template-columns:1fr}.it .acts{grid-row:auto;grid-column:1/-1}.it.noimg .m,.it.noimg .d{grid-column:1}}
@@ -139,10 +155,13 @@ main{padding:16px max(4vw,14px) 80px;max-width:1100px;margin:0 auto}
 .showold input{width:20px;height:20px}
 </style>
 <section class="view" id="v-ideas" aria-label="ストック" hidden>
-  <p class="note">毎朝の依頼で使うのは「賛成」だけです。Claude の案で中身がよくわからないものは、押さずに置けば使われません。</p>
+  <p class="note">上から順に、毎朝の依頼で使います（緑＝使う）。「先頭へ」で次の依頼に回せます。「今すぐ」でその場で依頼文を作れます。灰色は Claude の案で、「使う」を押すまで使われません。却下したものは消えます。</p>
   <div class="filters" id="if"></div>
   <div class="ilist" id="ideas"></div>
-  <label class="showold"><input type="checkbox" id="old"> 却下したもの・作ったものも見る（<span id="n-old">0</span>）</label>
+</section>
+<section class="view" id="v-hist" aria-label="作ったもの" hidden>
+  <p class="note">作ったもの・載せた絵の記録です。作ったものは3日たつと自動で消えます。</p>
+  <div class="ilist" id="hist"></div>
 </section>
 </main>
 
@@ -173,30 +192,37 @@ const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${Stri
 const show = v => { document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.v === v)); document.querySelectorAll(".view").forEach(x => x.hidden = x.id !== "v-" + v); scrollTo(0, 0); };
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => show(b.dataset.v)));
 
-/* ---------- 今日の依頼 ---------- */
+/* ---------- 今日の依頼（まだ作っていないものだけ） ---------- */
 function drawToday() {
-  const el = $("#today"), items = (today && today.items) || [];
-  $("#n-today").textContent = items.filter(x => !x.done).length;
-  if (!items.length) { el.innerHTML = `<div class="empty">まだ依頼はありません。毎朝8時ごろ届きます。今すぐ作りたいときは「依頼する」から。</div>`; return; }
-  el.innerHTML = items.map((x, i) => `<article class="rq ${x.done ? "done" : ""}">
+  const el = $("#today"), all = (today && today.items) || [];
+  const act = all.map((x, i) => [x, i]).filter(([x]) => !x.done);
+  $("#n-today").textContent = act.length;
+  $("#n-today").classList.toggle("hot", act.length > 0);
+  if (!act.length) { el.innerHTML = `<div class="empty">今日の依頼は全部すみました${all.length ? "（載せた絵は「作ったもの」にあります）" : ""}。次は毎朝8時ごろ届きます。今すぐ作りたいときは「依頼する」か「ストック」の「今すぐ」から。</div>`; return; }
+  el.innerHTML = act.map(([x, i]) => { const src = srcOf(x), stamp = x.kind === "スタンプ";
+    return `<article class="rq">
     <div class="rq-h"><span class="kind ${x.now ? "now" : ""}">${esc(x.now ? "今すぐ・" + x.kind : x.kind)}</span><h2>${esc(x.title)}</h2></div>
     ${x.how ? `<small>${esc(x.how)}</small>` : ""}
+    ${stamp ? `<div class="info">せりふの文字は Gemini に描かせません。載せた絵に、毎朝の作業で Claude が文字を入れて、運営用アカウントのスタンプ売り場に並べます（急ぐときはチャットで「載せた」）。</div>` : ""}
     <pre>${esc(x.prompt)}</pre>
-    ${srcOf(x) ? `<div class="box"><img alt="" data-orig="${esc(srcOf(x))}" data-zoom="${esc(srcOf(x))}"><div class="bt"><b>① 元の絵（Gemini に添付する用）</b><div class="row"><button class="btn" data-save="${i}">保存する</button><button class="btn" data-cimg="${i}">画像をコピー</button></div></div></div>` : ""}
-    <div class="row"><button class="btn gold" data-copy="${i}">${srcOf(x) ? "② " : ""}依頼文をコピー</button><button class="btn" data-redo="${i}">依頼文を作り直す</button></div>
+    ${src ? `<div class="box"><img alt="" data-orig="${esc(src)}" data-zoom="${esc(src)}"><div class="bt"><b>① 元の絵（Gemini に添付する用）</b><div class="row"><button class="btn" data-save="${i}">保存する</button><button class="btn" data-cimg="${i}">画像をコピー</button></div></div></div>` : ""}
+    <div class="row"><button class="btn gold" data-copy="${i}">${src ? "② " : ""}依頼文をコピー</button><button class="btn" data-redo="${i}">依頼文を作り直す</button></div>
     ${(x.prev || []).length ? `<small>作り直し ${x.prev.length} 回目（前回の指摘：${esc(x.prev[x.prev.length - 1].fb)}）</small>` : ""}
     ${x.fb && !x.fbDone ? `<small>指摘を受け付けました。次の朝に Claude が作り直します：${esc(x.fb)}</small>` : ""}
     <div class="redo" id="redo-${i}" hidden><label for="fb-${i}"><b>どこが悪かった？</b></label><textarea id="fb-${i}" placeholder="例：文字が崩れた・せりふが2回出た／表情がもっと強気がいい／キャラの帽子が違う"></textarea><div class="row"><button class="btn gold" data-redogo="${i}">この指摘で作り直す</button></div></div>
-    <div class="box"><div class="bt"><b>${srcOf(x) ? "③" : "②"} できた絵をここに載せる</b>
-      ${(x.up || []).length ? `<div class="ups">${x.up.map(u => `<img src="/_blob/${esc(u.id)}" alt="" data-zoom="/_blob/${esc(u.id)}">`).join("")}</div><small>${x.got ? "Claude がゲームに入れました" : "載せました。Claude が次に見たとき（毎朝の依頼か、チャットで「載せた」と言ったとき）ゲームに入れます"}</small>` : ""}
-      <div class="row"><button class="btn" data-up="${i}" ${assets_ ? "" : "disabled"}>${(x.up || []).length ? "もっと載せる" : "絵を選んで載せる"}</button><button class="btn" data-done="${i}">${x.done ? "作った（取り消す）" : "作った"}</button></div></div></div>
-  </article>`).join("");
+    <div class="box"><div class="bt"><b>${src ? "③" : "②"} できた絵を載せる（載せると「作ったもの」へ移ります）</b>
+      <div class="row"><button class="btn gold" data-paste="${i}" ${assets_ ? "" : "disabled"}>コピーした絵を貼る</button><button class="btn" data-up="${i}" ${assets_ ? "" : "disabled"}>写真から選ぶ</button></div>
+      <div class="pastebox" id="pb-${i}" data-pb="${i}" contenteditable="true" hidden>ここを長押しして「ペースト」</div></div></div>
+    <div class="row"><button class="btn ghost" data-cut="${i}">作るのをやめる</button></div>
+    <div class="cutbox" id="cut-${i}" hidden><span>この依頼を</span><button class="btn" data-cutgo="${i}" data-to="stock">ストックに戻す</button><button class="btn red" data-cutgo="${i}" data-to="drop">やめる（消す）</button></div>
+  </article>`; }).join("");
   fillOrig(el);
 }
+const saveToday = async () => { drawToday(); drawHist(); try { await db.doc("board/today").set(today); } catch (er) { warn("保存できませんでした。もう一度押してください。"); } };
 $("#today").addEventListener("click", async e => {
-  const c = e.target.closest("[data-copy]"), d = e.target.closest("[data-done]");
-  if (c) { const x = today.items[+c.dataset.copy]; try { await navigator.clipboard.writeText(x.prompt); c.textContent = "コピーしました"; setTimeout(() => c.textContent = "依頼文をコピー", 1500); } catch (er) { c.textContent = "長押しで選んでコピーしてください"; } }
-  const sv = e.target.closest("[data-save]"), ci = e.target.closest("[data-cimg]"), up = e.target.closest("[data-up]"), z = e.target.closest("[data-zoom]");
+  const c = e.target.closest("[data-copy]");
+  if (c) { const x = today.items[+c.dataset.copy]; const t0 = c.textContent; try { await navigator.clipboard.writeText(x.prompt); c.textContent = "コピーしました"; setTimeout(() => c.textContent = t0, 1500); } catch (er) { c.textContent = "長押しで選んでコピーしてください"; } return; }
+  const sv = e.target.closest("[data-save]"), ci = e.target.closest("[data-cimg]"), up = e.target.closest("[data-up]"), z = e.target.closest("[data-zoom]"), ps = e.target.closest("[data-paste]");
   if (z) return zoom(z.dataset.zoom);
   const rd = e.target.closest("[data-redo]"), rg = e.target.closest("[data-redogo]");
   if (rd) { const f = $("#redo-" + rd.dataset.redo); f.hidden = !f.hidden; if (!f.hidden) f.querySelector("textarea").focus(); return; }
@@ -206,10 +232,68 @@ $("#today").addEventListener("click", async e => {
     return zoom(srcOf(x)); }
   if (ci) { const x = today.items[+ci.dataset.cimg]; try { const b = pngOf(srcOf(x)); await navigator.clipboard.write([new ClipboardItem({ "image/png": b })]); ci.textContent = "コピーしました"; setTimeout(() => ci.textContent = "画像をコピー", 1500); } catch (er) { ci.textContent = "コピーできません：保存を使ってください"; } return; }
   if (up) { upIdx = +up.dataset.up; $("#upf").value = ""; $("#upf").click(); return; }
-  if (d && db) { const i = +d.dataset.done; const items = today.items.map((x, k) => k === i ? { ...x, done: !x.done } : x); today = { ...today, items }; drawToday(); try { await db.doc("board/today").set(today); } catch (er) { warn("保存できませんでした。もう一度押してください。"); } }
+  if (ps) return pasteFromClipboard(+ps.dataset.paste, ps);
+  const ct = e.target.closest("[data-cut]"), cg = e.target.closest("[data-cutgo]");
+  if (ct) { const f = $("#cut-" + ct.dataset.cut); f.hidden = !f.hidden; return; }
+  if (cg && db) {
+    const i = +cg.dataset.cutgo, x = today.items[i], idea = x.ref && ideas.find(d => d.id === x.ref);
+    today = { ...today, items: today.items.filter((_, k) => k !== i) }; await saveToday();
+    if (idea) { try { if (cg.dataset.to === "stock") await db.doc("ideas/" + idea.id).update({ s: "賛成" }); else await dropIdea(idea); } catch (er) {} }
+    toast(cg.dataset.to === "stock" ? "ストックに戻しました" : "やめました", async () => { today = { ...today, items: [...today.items.slice(0, i), x, ...today.items.slice(i)] }; await saveToday(); if (idea) { try { const cur = await db.doc("ideas/" + idea.id).get(); await db.doc("ideas/" + idea.id).set({ ...(cur.exists ? cur.data() : idea), s: "依頼中" }); } catch (er) {} } });
+  }
 });
 
-const srcOf = x => x.src || (x.ref && ((ideas.find(i => i.id === x.ref) || {}).f || {}).src) || "";
+/* コピーした絵を貼る：まずクリップボードを読む。だめなら「長押し→ペースト」の枠を出す */
+async function pasteFromClipboard(i, btn) {
+  try {
+    const its = await navigator.clipboard.read(), files = [];
+    for (const it of its) { const t = it.types.find(t => t.startsWith("image/")); if (t) { const b = await it.getType(t); files.push(new File([b], "paste." + (t.split("/")[1] || "png"), { type: t })); } }
+    if (!files.length) throw new Error("no image");
+    await uploadFiles(i, files);
+  } catch (er) { const pb = $("#pb-" + i); if (pb) { pb.hidden = false; pb.focus(); } }
+}
+document.addEventListener("paste", e => {
+  const pb = e.target.closest && e.target.closest("[data-pb]"); if (!pb) return;
+  e.preventDefault();
+  const files = [...(e.clipboardData && e.clipboardData.files || [])].filter(f => f.type.startsWith("image/"));
+  if (!files.length) { pb.textContent = "絵が見つかりません。Gemini の絵を長押し→「コピー」してから、ここを長押し→「ペースト」"; return; }
+  pb.textContent = "載せています…"; uploadFiles(+pb.dataset.pb, files);
+});
+async function uploadFiles(i, fs) {
+  if (!assets_ || !db) return warn("載せる場所につながっていません。開き直してください。");
+  try {
+    const got = [];
+    for (const f of fs) { const r = await assets_.upload(f); got.push({ id: r.id, at: Date.now() }); }
+    today = { ...today, items: today.items.map((x, k) => k === i ? { ...x, up: [...(x.up || []), ...got], got: false, done: true, doneAt: Date.now() } : x) };
+    await saveToday();
+    toast(`載せました（${got.length}枚）。「作ったもの」に移しました`);
+  } catch (er) { warn("載せられませんでした（" + ((er && er.code) || "エラー") + "）。もう一度試すか、チャットに貼ってください。"); drawToday(); }
+}
+
+/* 下に出る短いお知らせ（取り消しつき） */
+let toastT = 0;
+function toast(msg, undo) {
+  const old = $("#toast"); if (old) old.remove(); clearTimeout(toastT);
+  document.body.insertAdjacentHTML("beforeend", `<div class="toast" id="toast" role="status"><span>${esc(msg)}</span>${undo ? `<button class="btn" type="button" id="toast-u">取り消す</button>` : ""}</div>`);
+  if (undo) $("#toast-u").addEventListener("click", () => { $("#toast").remove(); undo(); });
+  toastT = setTimeout(() => { const t = $("#toast"); if (t) t.remove(); }, 6000);
+}
+
+/* 却下：案を消す（似た案を出さないよう、見出しだけ board/rejected に残す） */
+async function dropIdea(x) {
+  try { const r = await db.doc("board/rejected").get(); const L = (r.exists ? r.data().list : []) || [];
+    await db.doc("board/rejected").set({ list: [...L, { k: x.k, t: x.t, d: x.d || "", at: Date.now() }].slice(-80) }); } catch (er) {}
+  await db.doc("ideas/" + x.id).delete();
+}
+
+/* 元の絵のパス。古いパス（差し替え前の絵）なら、同じ名前の今の絵に読み替える */
+function fixSrc(src, aid) {
+  if (aid && byId[aid]) return byId[aid].src;
+  if (!src || !assets.length || assets.some(a => a.src === src)) return src || "";
+  const stem = src.replace(/-[0-9a-f]{8,}\.webp$/, "");
+  const a = assets.find(a => a.src.startsWith(stem + "-")); return a ? a.src : src;
+}
+const srcOf = x => { const f = (x.ref && (ideas.find(i => i.id === x.ref) || {}).f) || {}; return fixSrc(x.src || f.src, !x.src || !assets.some(a => a.src === x.src) ? f.aid : ""); };
 /* 元の絵：カードの絵は o{n}.webp（4×4 のまとめ絵）から切り出す。ほかは src のファイル */
 const ORIG = {};
 async function pngOf(src) {
@@ -233,16 +317,7 @@ async function zoom(src) {
 }
 let upIdx = -1;
 document.body.insertAdjacentHTML("beforeend", `<input type="file" id="upf" accept="image/*" multiple hidden>`);
-$("#upf").addEventListener("change", async e => {
-  const fs = [...e.target.files]; if (!fs.length || !assets_ || !db || upIdx < 0) return;
-  const btn = document.querySelector(`[data-up="${upIdx}"]`); if (btn) { btn.disabled = true; btn.textContent = "載せています…"; }
-  try {
-    const got = [];
-    for (const f of fs) { const r = await assets_.upload(f); got.push({ id: r.id, at: Date.now() }); }
-    const i = upIdx; today = { ...today, items: today.items.map((x, k) => k === i ? { ...x, up: [...(x.up || []), ...got], got: false, done: true } : x) };
-    drawToday(); await db.doc("board/today").set(today);
-  } catch (er) { warn("載せられませんでした（" + ((er && er.code) || "エラー") + "）。もう一度試すか、チャットに貼ってください。"); drawToday(); }
-});
+$("#upf").addEventListener("change", e => { const fs = [...e.target.files]; if (fs.length && upIdx >= 0) uploadFiles(upIdx, fs); });
 
 async function redo(i, btn) {
   const x = today.items[i], fb = ($("#fb-" + i).value || "").trim();
@@ -329,7 +404,7 @@ function gather() {
 $("#stock").addEventListener("click", async () => {
   if (!db) return warn("保存先につながっていません。開き直してください。");
   const x = { ...gather(), s: "賛成" }, id = "o" + Date.now().toString(36);
-  try { await db.doc("ideas/" + id).set(x); $("#out").innerHTML = `<div class="out"><b>ストックに入れました</b><span class="note" style="margin:0">${esc(x.t)}。毎朝の依頼で順に使います。</span></div>`; picked = null; drawReq(); }
+  try { await db.doc("ideas/" + id).set(x); $("#out").innerHTML = `<div class="out"><b>ストックに入れました</b><span class="note" style="margin:0">${esc(x.t)}。ストックの一番下に入りました。「先頭へ」で先に回せます。</span></div>`; picked = null; drawReq(); }
   catch (er) { warn("保存できませんでした。もう一度押してください。"); }
 });
 
@@ -362,72 +437,126 @@ async function cropBlob(a) {
     return await pngOf(a.src);
   } catch (e) { return null; }
 }
+/* 今すぐ：Claude が依頼文を書いて今日の依頼に足す。ideaId があればその案を「依頼中」に、なければ新しい案として残す */
+async function makeNow(x, pic, ideaId, out) {
+  const ask = `${RULES}\n\n今回の依頼：\n種類：${x.k}\n${x.d ? "どんな絵：" + x.d + "\n" : ""}${Object.entries(x.f || {}).filter(([k]) => LAB[k]).map(([k, v]) => `${LAB[k]}：${v}`).join("\n") || "（全部おまかせ）"}${x.n ? "\nメモ：" + x.n : ""}${pic ? "\n添付の画像は、選んだ絵です。見た目の参考にしてください。" : ""}`;
+  let images;
+  try { const lim = await sample.limits(); if (lim.images && pic) { const b = await pngOf(pic.src); if (b) images = [b]; } } catch (e) {}
+  const r = await sample.json(ask, images ? { images } : {});
+  if (!r || !r.prompt) throw { code: "invalid_json" };
+  const item = { kind: x.k, title: String(r.title || x.t), how: String(r.how || ""), prompt: String(r.prompt), done: false, now: true, ref: ideaId || "", src: pic ? pic.src : "" };
+  if (db) {
+    if (ideaId) await db.doc("ideas/" + ideaId).update({ s: "依頼中" });
+    else { const id = "o" + Date.now().toString(36); await db.doc("ideas/" + id).set({ ...x, s: "依頼中" }); item.ref = id; }
+    const base = today && today.date ? today : { date: todayStr(), note: "", items: [] };
+    today = { ...base, items: [...(base.items || []), item] };
+    await db.doc("board/today").set(today);
+  }
+  return item;
+}
+const nowErr = e => ({ not_granted: "Claude を使うのが許可されませんでした。ストックのままにしてください。", rate_limited: "今は Claude を呼べません（利用の上限）。少し待つか、毎朝の依頼を待ってください。", refused: "この内容では書けませんでした。内容を変えてください。" }[e && e.code] || "うまく作れませんでした。もう一度押してください。");
 $("#now").addEventListener("click", async () => {
   if (!sample) return warn("この画面からは Claude を呼べません。ストックに入れて、毎朝の依頼を待ってください。");
   const x = gather(), btn = $("#now"), pic = picked;
   btn.disabled = true; $("#out").innerHTML = `<div class="out"><b>Claude が依頼文を書いています…</b><span class="note" style="margin:0">30秒〜1分ほどかかります。</span></div>`;
-  const ask = `${RULES}\n\n今回の依頼：\n種類：${x.k}\n${Object.entries(x.f).filter(([k]) => LAB[k]).map(([k, v]) => `${LAB[k]}：${v}`).join("\n") || "（全部おまかせ）"}${pic ? "\n添付の画像は、選んだ絵です。見た目の参考にしてください。" : ""}`;
   try {
-    let images;
-    try { const lim = await sample.limits(); if (lim.images && pic) { const b = await cropBlob(pic); if (b) images = [b]; } } catch (e) {}
-    const r = await sample.json(ask, images ? { images } : {});
-    if (!r || !r.prompt) throw { code: "invalid_json" };
-    const item = { kind: x.k, title: String(r.title || x.t), how: String(r.how || ""), prompt: String(r.prompt), done: false, now: true, ref: "", src: pic ? pic.src : "" };
-    if (db) {
-      const id = "o" + Date.now().toString(36);
-      await db.doc("ideas/" + id).set({ ...x, s: "依頼中" }); item.ref = id;
-      const base = today && today.date ? today : { date: todayStr(), note: "", items: [] };
-      today = { ...base, items: [...(base.items || []), item] };
-      await db.doc("board/today").set(today);
-    }
+    const item = await makeNow(x, pic, "", $("#out"));
     $("#out").innerHTML = `<div class="out"><b>「今日の依頼」に入れました</b><span class="note" style="margin:0">${esc(item.title)}</span><pre>${esc(item.prompt)}</pre><div class="row"><button type="button" class="btn gold" id="go-today">今日の依頼を開く</button></div></div>`;
     $("#go-today").addEventListener("click", () => show("today"));
     picked = null; drawReq(); drawToday();
-  } catch (e) {
-    const m = { not_granted: "Claude を使うのが許可されませんでした。ストックに入れてください。", rate_limited: "今は Claude を呼べません（利用の上限）。少し待つか、ストックに入れてください。", refused: "この内容では書けませんでした。内容を変えてください。" }[e && e.code] || "うまく作れませんでした。もう一度押すか、ストックに入れてください。";
-    $("#out").innerHTML = `<div class="out"><b>${esc(m)}</b></div>`;
-  } finally { btn.disabled = false; }
+  } catch (e) { $("#out").innerHTML = `<div class="out"><b>${esc(nowErr(e))}</b></div>`; }
+  finally { btn.disabled = false; }
 });
 
-/* ---------- ストック ---------- */
+/* ---------- ストック（これから作るもの） ---------- */
 const KINDS = ["すべて", ...Object.keys(KIND)];
 let ik = "すべて";
+const queue = () => ideas.filter(x => x.s === "賛成" || !x.s).sort((a, b) => (+b.p || 0) - (+a.p || 0) || (a.s === "賛成" ? 0 : 1) - (b.s === "賛成" ? 0 : 1) || (a.at || 0) - (b.at || 0));
 function drawIdeas() {
-  $("#n-ideas").textContent = ideas.filter(x => !x.s).length;
+  const Q = queue();
+  $("#n-ideas").textContent = Q.length;
   $("#if").innerHTML = KINDS.map(k => `<button class="chip" data-k="${esc(k)}" aria-pressed="${k === ik}">${esc(k)}</button>`).join("");
-  const old = x => x.s === "却下" || x.s === "作った";
-  $("#n-old").textContent = ideas.filter(old).length;
-  const list = ideas.filter(x => (ik === "すべて" || x.k === ik) && ($("#old").checked || !old(x))).sort((a, b) => (a.s === "" ? 0 : 1) - (b.s === "" ? 0 : 1) || (b.at || 0) - (a.at || 0));
-  $("#ideas").innerHTML = list.length ? list.map(x => { const a = x.f && byId[x.f.aid];
-    return `<div class="it ${a ? "" : "noimg"}">${a ? spr(a, 44) : ""}
-      <div class="t">${esc(x.t)}</div>
+  let no = 0;
+  const list = Q.map(x => [x, x.s === "賛成" ? ++no : 0]).filter(([x]) => ik === "すべて" || x.k === ik);
+  $("#ideas").innerHTML = list.length ? list.map(([x, n]) => { const a = x.f && byId[x.f.aid], yes = x.s === "賛成";
+    return `<div class="it ${yes ? "s-yes" : "s-new"} ${a ? "" : "noimg"}">${a ? spr(a, 44) : ""}
+      <div class="t">${yes ? `<span class="no">${n}番目</span>` : `<span class="pill s-new">Claude の案・まだ</span> `}${esc(x.t)}</div>
       ${x.d ? `<div class="d">どんな絵：${esc(x.d)}</div>` : ""}
-      <div class="m">${esc(x.k)} ・ ${x.by === "owner" ? "あなた" : "Claude の案"}${x.s === "依頼中" ? " ・ 依頼中" : x.s === "作った" ? " ・ 作った" : ""}${x.n ? " ・ " + esc(x.n) : ""}</div>
-      <div class="acts"><button class="vote yes" data-id="${esc(x.id)}" data-v="賛成" aria-pressed="${x.s === "賛成"}">賛成</button><button class="vote no" data-id="${esc(x.id)}" data-v="却下" aria-pressed="${x.s === "却下"}">却下</button></div>
-    </div>`; }).join("") : `<div class="empty">この種類の案はまだありません。「依頼する」から足せます。</div>`;
+      <div class="m">${esc(x.k)} ・ ${x.by === "owner" ? "あなた" : "Claude の案"}${x.p ? " ・ 先頭に回した" : ""}${x.n ? " ・ " + esc(x.n) : ""}</div>
+      <div class="acts">${yes
+        ? `<button class="vote" data-act="top" data-id="${esc(x.id)}">先頭へ</button><button class="vote" data-act="now" data-id="${esc(x.id)}" ${sample ? "" : "disabled"}>今すぐ</button><button class="vote no" data-act="no" data-id="${esc(x.id)}">却下</button>`
+        : `<button class="vote yes" data-act="yes" data-id="${esc(x.id)}">使う</button><button class="vote no" data-act="no" data-id="${esc(x.id)}">却下</button>`}</div>
+    </div>`; }).join("") : `<div class="empty">ストックは空です。「依頼する」から足せます。</div>`;
 }
-$("#old").addEventListener("change", () => drawIdeas());
 $("#if").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b) { ik = b.dataset.k; drawIdeas(); } });
 $("#ideas").addEventListener("click", async e => {
-  const b = e.target.closest(".vote"); if (!b || !db) return;
+  const b = e.target.closest("[data-act]"); if (!b || !db) return;
   const x = ideas.find(i => i.id === b.dataset.id); if (!x) return;
-  const v = x.s === b.dataset.v ? "" : b.dataset.v;
-  try { await db.doc("ideas/" + x.id).update({ s: v }); } catch (er) { warn("保存できませんでした。もう一度押してください。"); }
+  try {
+    if (b.dataset.act === "yes") await db.doc("ideas/" + x.id).update({ s: "賛成" });
+    if (b.dataset.act === "top") { await db.doc("ideas/" + x.id).update({ p: Date.now() }); toast("先頭に回しました。次の朝の依頼で最初に使います"); }
+    if (b.dataset.act === "no") { await dropIdea(x); toast("却下して消しました", async () => { const { id, ...rest } = x; await db.doc("ideas/" + id).set(rest); }); }
+    if (b.dataset.act === "now") {
+      b.disabled = true; b.textContent = "書いています…";
+      try { const it = await makeNow(x, x.f && byId[x.f.aid], x.id); toast("「今日の依頼」に入れました：" + it.title); drawToday(); }
+      catch (er) { warn(nowErr(er)); b.disabled = false; b.textContent = "今すぐ"; }
+    }
+  } catch (er) { warn("保存できませんでした。もう一度押してください。"); }
 });
+
+/* ---------- 作ったもの（載せた絵・作った案。3日で消える） ---------- */
+const DAY = 864e5;
+function drawHist() {
+  const done = ((today && today.items) || []).map((x, i) => [x, i]).filter(([x]) => x.done);
+  const refs = new Set(done.map(([x]) => x.ref).filter(Boolean));
+  const made = ideas.filter(x => x.s === "作った" && !refs.has(x.id)).sort((a, b) => (b.fin || 0) - (a.fin || 0));
+  $("#n-hist").textContent = done.length + made.length;
+  const rows = done.map(([x, i]) => { const wait = (x.up || []).length && !x.got;
+    return `<div class="it ${wait ? "s-wait" : "s-made"} noimg">
+      <div class="t"><span class="pill ${wait ? "s-wait" : "s-made"}">${wait ? "載せた・Claude が入れるのを待っています" : x.got ? "ゲームに入れた ✓" : "作った ✓"}</span> ${esc(x.title)}</div>
+      ${(x.up || []).length ? `<div class="ups">${x.up.map(u => `<img src="/_blob/${esc(u.id)}" alt="" data-zoom="/_blob/${esc(u.id)}">`).join("")}</div>` : ""}
+      <div class="m">${esc(x.kind)}${x.kind === "スタンプ" && wait ? " ・ 文字は Claude が入れます" : ""}</div>
+      <div class="acts"><button class="vote" data-back="${i}">今日の依頼に戻す</button></div></div>`; });
+  rows.push(...made.map(x => { const a = x.f && byId[x.f.aid], left = x.fin ? Math.max(0, Math.ceil((x.fin + 3 * DAY - Date.now()) / DAY)) : 3;
+    return `<div class="it s-made ${a ? "" : "noimg"}">${a ? spr(a, 44) : ""}
+      <div class="t"><span class="pill s-made">作った ✓</span> ${esc(x.t)}</div>
+      <div class="m">${esc(x.k)} ・ あと${left}日で消えます</div>
+      <div class="acts"><button class="vote" data-again="${esc(x.id)}">もう一度作る</button></div></div>`; }));
+  $("#hist").innerHTML = rows.length ? rows.join("") : `<div class="empty">まだありません。今日の依頼で絵を載せると、ここに移ります。</div>`;
+}
+$("#hist").addEventListener("click", async e => {
+  const z = e.target.closest("[data-zoom]"); if (z) return zoom(z.dataset.zoom);
+  const bk = e.target.closest("[data-back]"), ag = e.target.closest("[data-again]"); if (!db) return;
+  if (bk) { const i = +bk.dataset.back; today = { ...today, items: today.items.map((x, k) => k === i ? { ...x, done: false } : x) }; await saveToday(); toast("今日の依頼に戻しました"); }
+  if (ag) { try { await db.doc("ideas/" + ag.dataset.again).update({ s: "賛成", fin: 0 }); toast("ストックに戻しました"); } catch (er) { warn("保存できませんでした。もう一度押してください。"); } }
+});
+
+/* 片付け：却下は消す（前の版で残っていた分）。作ったものは作った日を記録し、3日で消す */
+let tidied = false;
+async function tidy() {
+  if (tidied || !db) return; tidied = true;
+  for (const x of ideas) {
+    try {
+      if (x.s === "却下") await dropIdea(x);
+      else if (x.s === "作った" && !x.fin) await db.doc("ideas/" + x.id).update({ fin: Date.now() });
+      else if (x.s === "作った" && Date.now() - x.fin > 3 * DAY) await db.doc("ideas/" + x.id).delete();
+    } catch (er) {}
+  }
+}
 
 /* ---------- 読み込み ---------- */
 (async () => {
   try { assets = await (await fetch("assets.json")).json(); } catch (e) { assets = []; }
   assets.forEach(a => byId[a.id] = a);
-  drawReq(); drawIdeas(); drawToday();
+  drawReq(); drawIdeas(); drawToday(); drawHist();
   const timer = setTimeout(() => warn("保存先につながりません。開き直してください。"), 10000);
   db = await claude.use("db");
   sample = await claude.use("sample");
   assets_ = await claude.use("assets"); dl = await claude.use("downloads");
   if (!db) { clearTimeout(timer); warn("保存先につながりません。claude.ai にログインして開いてください。"); return; }
   let n = 0; const ready = () => { if (++n >= 2) { clearTimeout(timer); warn(""); } };
-  db.collection("ideas").onSnapshot(s => { ideas = s.docs.map(d => ({ id: d.id, ...d.data() })); drawIdeas(); drawToday(); ready(); }, () => ready());
-  db.doc("board/today").onSnapshot(d => { today = d.exists ? d.data() : null; drawToday(); ready(); }, () => ready());
+  db.collection("ideas").onSnapshot(s => { ideas = s.docs.map(d => ({ id: d.id, ...d.data() })); drawIdeas(); drawToday(); drawHist(); ready(); tidy(); }, () => ready());
+  db.doc("board/today").onSnapshot(d => { today = d.exists ? d.data() : null; drawToday(); drawHist(); ready(); }, () => ready());
 })();
 }
 </script>
