@@ -153,6 +153,10 @@ def main():
     json.dump(items, open(os.path.join(OUT, "assets.json"), "w"), ensure_ascii=False, separators=(",", ":"))
     shutil.copy(os.path.join(HERE, "index.html"), os.path.join(OUT, "index.html"))
     files = ["index.html", "assets.json"] + [f"s{i}.webp" for i in range(n)] + [f"o{i}.webp" for i in range(na)]
+    os.makedirs(os.path.join(OUT, "fonts"), exist_ok=True)   # スタンプの文字入れで使う字体（12-05）
+    for fn in ("MPLUSRounded1c-Black.ttf", "MochiyPopOne-Regular.ttf"):
+        shutil.copy(os.path.join(REPO, "tools", "art", "fonts", fn), os.path.join(OUT, "fonts", fn))
+        files.append("fonts/" + fn)
     for it in items:
         if "a" in it:
             continue

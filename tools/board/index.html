@@ -33,6 +33,26 @@ button,input,textarea{font:inherit;color:inherit}
 .s-new{color:var(--muted)}.s-yes{color:var(--ok)}.s-req{color:var(--re)}.s-made{color:var(--info)}.s-wait{color:var(--re)}
 .toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;background:var(--panel2);border:1px solid var(--gold);border-radius:12px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.5);max-width:92vw}
 .toast .btn{min-height:38px}
+.vote.gold{background:linear-gradient(180deg,#f2d690,#c9973c);color:#1a1408;border-color:#f6e2a8}
+.ups img.st-out{border-color:var(--gold);background:#2a3050}
+/* スタンプの文字入れ（12-05） */
+.stw{position:fixed;inset:0;z-index:25;background:var(--bg);display:flex;flex-direction:column;overflow:auto}
+.stw-h{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.stw-h h3{flex:1;font-size:17px}
+.stw-b{padding:12px 14px calc(90px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;max-width:560px;width:100%;margin:0 auto}
+.stw-cv{position:relative;width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;background:repeating-conic-gradient(#2a3050 0 25%,#222846 0 50%) 0 0/24px 24px;touch-action:none}
+.stw-cv canvas{width:100%;height:100%;display:block;cursor:grab}
+.stw-mini{display:flex;gap:10px;align-items:flex-end}
+.stw-mini figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--muted)}
+.stw-mini canvas{border-radius:8px;background:#2a3050}
+.stw-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.stw-row>b{font-size:13px;min-width:4.5em}
+.stw textarea{width:100%;min-height:64px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:8px 10px;font-size:18px}
+.stw input[type=range]{flex:1;min-width:140px;accent-color:var(--gold)}
+.sw-c{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
+.sw-c[aria-pressed=true]{outline:3px solid var(--gold);outline-offset:2px}
+.stw-go{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent,var(--bg) 35%);padding:16px 14px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;justify-content:center}
+.stw-go .btn{flex:1;max-width:280px}
 main{padding:16px max(4vw,14px) 80px;max-width:1100px;margin:0 auto}
 .view[hidden]{display:none}
 .note{font-size:13px;color:var(--muted);margin:0 0 12px}
@@ -511,25 +531,182 @@ function drawHist() {
   const refs = new Set(done.map(([x]) => x.ref).filter(Boolean));
   const made = ideas.filter(x => x.s === "作った" && !refs.has(x.id)).sort((a, b) => (b.fin || 0) - (a.fin || 0));
   $("#n-hist").textContent = done.length + made.length;
-  const rows = done.map(([x, i]) => { const wait = (x.up || []).length && !x.got;
+  const rows = done.map(([x, i]) => { const wait = (x.up || []).length && !x.got, idea = x.ref && ideas.find(d => d.id === x.ref), st = (idea && idea.st) || x.st, stamp = x.kind === "スタンプ" && (x.up || []).length;
     return `<div class="it ${wait ? "s-wait" : "s-made"} noimg">
       <div class="t"><span class="pill ${wait ? "s-wait" : "s-made"}">${wait ? "載せた・Claude が入れるのを待っています" : x.got ? "ゲームに入れた ✓" : "作った ✓"}</span> ${esc(x.title)}</div>
-      ${(x.up || []).length ? `<div class="ups">${x.up.map(u => `<img src="/_blob/${esc(u.id)}" alt="" data-zoom="/_blob/${esc(u.id)}">`).join("")}</div>` : ""}
-      <div class="m">${esc(x.kind)}${x.kind === "スタンプ" && wait ? " ・ 文字は Claude が入れます" : ""}</div>
-      <div class="acts"><button class="vote" data-back="${i}">今日の依頼に戻す</button></div></div>`; });
+      ${(x.up || []).length ? `<div class="ups">${x.up.map(u => `<img src="/_blob/${esc(u.id)}" alt="" data-zoom="/_blob/${esc(u.id)}">`).join("")}${st && st.out ? `<img class="st-out" src="/_blob/${esc(st.out)}" alt="文字入り" data-zoom="/_blob/${esc(st.out)}">` : ""}</div>` : ""}
+      <div class="m">${esc(x.kind)}${stamp ? (st ? (st.inst && st.instAt >= st.at ? " ・ 文字入りをゲームに入れた" : " ・ 文字を決定済み（Claude が入れます）") : " ・ 文字を入れてください（入れなければ Claude がおまかせで入れます）") : ""}</div>
+      <div class="acts">${stamp ? `<button class="vote gold" data-st="i${i}">${st ? "文字を直す" : "文字を入れる"}</button>` : ""}<button class="vote" data-back="${i}">今日の依頼に戻す</button></div></div>`; });
   rows.push(...made.map(x => { const a = x.f && byId[x.f.aid], left = x.fin ? Math.max(0, Math.ceil((x.fin + 3 * DAY - Date.now()) / DAY)) : 3;
     return `<div class="it s-made ${a ? "" : "noimg"}">${a ? spr(a, 44) : ""}
       <div class="t"><span class="pill s-made">作った ✓</span> ${esc(x.t)}</div>
-      <div class="m">${esc(x.k)} ・ あと${left}日で消えます</div>
-      <div class="acts"><button class="vote" data-again="${esc(x.id)}">もう一度作る</button></div></div>`; }));
+      ${x.st && x.st.out ? `<div class="ups"><img class="st-out" src="/_blob/${esc(x.st.out)}" alt="文字入り" data-zoom="/_blob/${esc(x.st.out)}"></div>` : ""}
+      <div class="m">${esc(x.k)}${x.st ? (x.st.inst && x.st.instAt >= x.st.at ? " ・ 文字入りをゲームに入れた" : " ・ 文字を決定済み（Claude が入れます）") : ""} ・ あと${left}日で消えます</div>
+      <div class="acts">${x.st && x.st.src ? `<button class="vote gold" data-st="d${esc(x.id)}">文字を直す</button>` : ""}<button class="vote" data-again="${esc(x.id)}">もう一度作る</button></div></div>`; }));
   $("#hist").innerHTML = rows.length ? rows.join("") : `<div class="empty">まだありません。今日の依頼で絵を載せると、ここに移ります。</div>`;
 }
 $("#hist").addEventListener("click", async e => {
   const z = e.target.closest("[data-zoom]"); if (z) return zoom(z.dataset.zoom);
+  const sb = e.target.closest("[data-st]"); if (sb) return openStamp(sb.dataset.st);
   const bk = e.target.closest("[data-back]"), ag = e.target.closest("[data-again]"); if (!db) return;
   if (bk) { const i = +bk.dataset.back; today = { ...today, items: today.items.map((x, k) => k === i ? { ...x, done: false } : x) }; await saveToday(); toast("今日の依頼に戻しました"); }
   if (ag) { try { await db.doc("ideas/" + ag.dataset.again).update({ s: "賛成", fin: 0 }); toast("ストックに戻しました"); } catch (er) { warn("保存できませんでした。もう一度押してください。"); } }
 });
+
+/* ---------- スタンプの文字入れ（12-05 オーナー：直しを重ねる前提。ボードの上で見ながら自分で決める） ----------
+   元の絵（Gemini の文字なしの絵・緑の背景）を緑抜きし、せりふを重ねる。決定すると 256×256 の PNG を assets に上げ、
+   ideas の st（なければ今日の依頼の item.st）に {text, dir, size, x, y, color, font, src, out, at} を保存。毎朝の作業がそのまま入れる */
+const STW = 1024, FONTS = { mplus: ["StMplus", "fonts/MPLUSRounded1c-Black.ttf", "標準（太い丸文字）"], mochiy: ["StMochiy", "fonts/MochiyPopOne-Regular.ttf", "かわいい"] };
+const ST_COLORS = ["auto", "#6e0c24", "#1d2a55", "#5a4410", "#4a1d6e", "#0f5a3a", "#222222", "#b8002e"];
+let STE = null;
+const fontReady = {};
+function loadFont(k) {
+  if (!fontReady[k]) fontReady[k] = (async () => { try { const [fam, url] = FONTS[k]; const ff = new FontFace(fam, `url(${url})`); await ff.load(); document.fonts.add(ff); } catch (e) {} })();
+  return fontReady[k];
+}
+async function keyedImage(id) {
+  const img = new Image(); img.crossOrigin = "anonymous"; img.src = "/_blob/" + id; await img.decode();
+  const k = STW / Math.max(img.naturalWidth, img.naturalHeight), w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+  const cv = document.createElement("canvas"); cv.width = STW; cv.height = STW;
+  const c = cv.getContext("2d"); c.drawImage(img, (STW - w) / 2, (STW - h) / 2, w, h);
+  const d = c.getImageData(0, 0, STW, STW), a = d.data;
+  for (let i = 0; i < a.length; i += 4) {
+    const r = a[i], g = a[i + 1], b = a[i + 2], mx = Math.max(r, b);
+    if (g > 140 && g - mx > 60) a[i + 3] = 0;
+    else if (g > 110 && g - mx > 30) a[i + 3] = 110;
+    if (g - mx > 10) a[i + 1] = Math.min(g, mx + 10);
+  }
+  c.putImageData(d, 0, 0);
+  return cv;
+}
+function pickColor(cv) {
+  const a = cv.getContext("2d").getImageData(0, 0, STW, STW).data, cnt = {};
+  for (let i = 0; i < a.length; i += 4 * 7) {
+    if (a[i + 3] < 200) continue;
+    const r = a[i], g = a[i + 1], b = a[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    if (mx < 60 || mx > 200 || (mx - mn) / mx < .45) continue;
+    const key = [r, g, b].map(v => (v >> 5) * 32 + 16).join(","); cnt[key] = (cnt[key] || 0) + 1;
+  }
+  const best = Object.entries(cnt).sort((x, y) => y[1] - x[1])[0];
+  if (!best) return "#3c1e28";
+  const v = best[0].split(",").map(Number), m = Math.max(...v);
+  return "#" + v.map(x => Math.round(x * 110 / m).toString(16).padStart(2, "0")).join("");
+}
+const ROT = /[ー〜～…‥―－\-—（）「」『』【】()\[\]<>＜＞＝=]/, SMALL = /[ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ]/, PUNC = /[、。，．,.]/;
+/* 文字の置き場所を計算（描くのと、押した場所が文字の上かの判定に使う） */
+function stLayout(p, c) {
+  const lines = p.text.split("\n").map(t => t.trim()).filter(Boolean);
+  c.font = `${p.size}px ${FONTS[p.font][0]}, sans-serif`;
+  const out = [];
+  if (p.dir === "v") {
+    const cw = p.size * 1.1, adv = p.size * 1.02, stag = lines.length > 1 ? p.size * .35 : 0, n = lines.length;
+    lines.forEach((ln, i) => { [...ln].forEach((ch, j) => out.push({ ch, x: p.x + (n - 1 - i) * cw + cw / 2, y: p.y + i * stag + j * adv + adv / 2, rot: ROT.test(ch), small: SMALL.test(ch), punc: PUNC.test(ch) })); });
+    const h = Math.max(0, ...lines.map((ln, i) => i * stag + [...ln].length * adv));
+    return { glyphs: out, box: [p.x, p.y, n * cw, h] };
+  }
+  const lh = p.size * 1.18; let w = 0;
+  lines.forEach((ln, i) => { let x = p.x; [...ln].forEach(ch => { const cw2 = c.measureText(ch).width; out.push({ ch, x: x + cw2 / 2, y: p.y + i * lh + lh / 2 }); x += cw2; }); w = Math.max(w, x - p.x); });
+  return { glyphs: out, box: [p.x, p.y, w, lines.length * lh] };
+}
+function stDraw(c, p, base) {
+  c.clearRect(0, 0, STW, STW); c.drawImage(base, 0, 0);
+  const L = stLayout(p, c);
+  c.font = `${p.size}px ${FONTS[p.font][0]}, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
+  const one = (g, fn) => { c.save(); let dx = 0, dy = 0; if (g.small) { dx = p.size * .1; dy = -p.size * .1; } if (g.punc) { dx = p.size * .32; dy = -p.size * .32; } c.translate(g.x + dx, g.y + dy); if (g.rot) c.rotate(Math.PI / 2); fn(); c.restore(); };
+  c.lineWidth = p.size * .26; c.strokeStyle = "#fff"; L.glyphs.forEach(g => one(g, () => c.strokeText(g.ch, 0, 0)));
+  c.fillStyle = p.color; L.glyphs.forEach(g => one(g, () => c.fillText(g.ch, 0, 0)));
+  return L;
+}
+/* 最初の置き方：今までのスタンプと同じ、右の端に縦（長いせりふは2列）。大きさは幅の 0.2 まで */
+function stDefault(text, color, font) {
+  let t = text.replace(/\|/g, "\n").trim();
+  if (!t.includes("\n") && [...t].length > 5) { const a = [...t], h = Math.ceil(a.length / 2); t = a.slice(0, h).join("") + "\n" + a.slice(h).join(""); }
+  const lines = t.split("\n"), n = lines.length, maxLen = Math.max(...lines.map(l => [...l].length));
+  const size = Math.max(60, Math.min(STW * .2, Math.floor((STW - 40) / (maxLen * 1.02 + (n > 1 ? .35 : 0)))));
+  const w = n * size * 1.1, h = maxLen * size * 1.02 + (n > 1 ? size * .35 : 0);
+  return { text: t, dir: "v", size, x: STW - 20 - w, y: Math.max(20, (STW - h) / 2), color, font: font || "mplus" };
+}
+async function openStamp(key, forceSrc) {
+  // key：i<今日の依頼の番号> か d<案の id>
+  let item = null, idea = null;
+  if (key[0] === "i") { item = today.items[+key.slice(1)]; idea = item.ref && ideas.find(d => d.id === item.ref); }
+  else idea = ideas.find(d => d.id === key.slice(1));
+  const st = (idea && idea.st) || (item && item.st) || null;
+  const ups = (item && item.up) || [];
+  const src = forceSrc || (st ? st.src : ups.length ? ups[ups.length - 1].id : "");
+  if (!src) return warn("元の絵が見つかりません。");
+  const line = (st && st.text) || ((idea && idea.f && idea.f.line) || ((((item && item.title) || (idea && idea.t) || "").match(/[『「](.+?)[』」]/) || [])[1]) || "");
+  document.body.insertAdjacentHTML("beforeend", `<div class="stw" id="stw" role="dialog" aria-label="スタンプの文字入れ">
+    <div class="stw-h"><h3>スタンプの文字入れ</h3><button class="btn" type="button" id="stw-x">閉じる</button></div>
+    <div class="stw-b">
+      <p class="note" style="margin:0" id="stw-msg">読み込んでいます…</p>
+      <div class="stw-cv"><canvas id="stw-cv" width="${STW}" height="${STW}"></canvas></div>
+      <div class="stw-mini"><figure><canvas id="stw-m1" width="128" height="128" style="width:128px;height:128px"></canvas>実際の大きさ</figure><figure><canvas id="stw-m2" width="64" height="64" style="width:64px;height:64px"></canvas>小さく出たとき</figure>
+        ${ups.length > 1 ? `<figure style="margin-left:auto">${ups.map(u => `<img src="/_blob/${esc(u.id)}" data-stsrc="${esc(u.id)}" style="width:44px;height:44px;border-radius:6px;cursor:pointer;border:2px solid ${u.id === src ? "var(--gold)" : "transparent"}" alt="">`).join("")}使う絵</figure>` : ""}</div>
+      <label for="stw-t"><b>せりふ</b> <small class="note">改行で列（横書きなら行）を分けます</small></label>
+      <textarea id="stw-t"></textarea>
+      <div class="stw-row"><b>大きさ</b><input type="range" id="stw-s" min="50" max="320" step="2"></div>
+      <div class="stw-row"><b>向き</b><button class="chip" data-dir="v">縦書き</button><button class="chip" data-dir="h">横書き</button><button class="chip" id="stw-reset">最初の置き方に戻す</button></div>
+      <div class="stw-row"><b>色</b>${ST_COLORS.map(c => `<button class="sw-c" data-col="${c}" title="${c === "auto" ? "キャラに合わせる" : c}" style="background:${c === "auto" ? "conic-gradient(#e33,#fd3,#3c6,#39f,#a3f,#e33)" : c}"></button>`).join("")}</div>
+      <div class="stw-row"><b>字体</b>${Object.entries(FONTS).map(([k, v]) => `<button class="chip" data-font="${k}">${v[2]}</button>`).join("")}</div>
+      <p class="note" style="margin:0">文字は指でずらせます。顔にかからないように置いてください（体にはかかってもOK）。</p>
+    </div>
+    <div class="stw-go"><button class="btn gold" type="button" id="stw-ok">これで決定</button></div></div>`);
+  const cv = $("#stw-cv"), c = cv.getContext("2d");
+  const close = () => { const w = $("#stw"); if (w) w.remove(); STE = null; };
+  $("#stw-x").addEventListener("click", close);
+  await Promise.all([loadFont("mplus"), loadFont("mochiy")]);
+  let base;
+  try { base = await keyedImage(src); } catch (e) { $("#stw-msg").textContent = "元の絵を読み込めませんでした。"; return; }
+  const auto = pickColor(base);
+  const P = st ? { text: st.text, dir: st.dir, size: st.size, x: st.x, y: st.y, color: st.color, font: st.font || "mplus" } : stDefault(line || "せりふ", auto, "mplus");
+  STE = { P, base, src, auto, colKey: st ? (st.color === auto ? "auto" : st.color) : "auto", idea, item, key };
+  const sync = () => {
+    $("#stw-t").value = P.text; $("#stw-s").value = P.size;
+    document.querySelectorAll("#stw [data-dir]").forEach(b => b.setAttribute("aria-pressed", b.dataset.dir === P.dir));
+    document.querySelectorAll("#stw [data-font]").forEach(b => b.setAttribute("aria-pressed", b.dataset.font === P.font));
+    document.querySelectorAll("#stw [data-col]").forEach(b => b.setAttribute("aria-pressed", b.dataset.col === STE.colKey));
+  };
+  const paint = () => { STE.L = stDraw(c, P, base); [["#stw-m1", 128], ["#stw-m2", 64]].forEach(([id, n]) => { const m = $(id).getContext("2d"); m.clearRect(0, 0, n, n); m.imageSmoothingQuality = "high"; m.drawImage(cv, 0, 0, n, n); }); };
+  sync(); paint(); $("#stw-msg").textContent = st ? "前に決めた形を開きました。直して「これで決定」を押してください。" : "最初は今までのスタンプと同じ置き方（右の端に縦）にしてあります。";
+  $("#stw-t").addEventListener("input", e => { P.text = e.target.value; paint(); });
+  $("#stw-s").addEventListener("input", e => { P.size = +e.target.value; paint(); });
+  $("#stw").addEventListener("click", async e => {
+    const b = e.target.closest("[data-dir],[data-col],[data-font],[data-stsrc],#stw-reset,#stw-ok"); if (!b) return;
+    if (b.dataset.dir) P.dir = b.dataset.dir;
+    if (b.dataset.col) { STE.colKey = b.dataset.col; P.color = b.dataset.col === "auto" ? auto : b.dataset.col; }
+    if (b.dataset.font) P.font = b.dataset.font;
+    if (b.dataset.stsrc) { close(); return openStamp(key, b.dataset.stsrc); }
+    if (b.id === "stw-reset") Object.assign(P, stDefault(P.text.replace(/\n/g, ""), P.color, P.font));
+    if (b.id === "stw-ok") return stSave(b);
+    sync(); paint();
+  });
+  // 指で文字をずらす
+  let drag = null;
+  const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * STW / r.width, (e.clientY - r.top) * STW / r.height]; };
+  cv.addEventListener("pointerdown", e => { const [x, y] = pt(e), [bx, by, bw, bh] = STE.L.box; const pad = 40; if (x < bx - pad || x > bx + bw + pad || y < by - pad || y > by + bh + pad) return; drag = [x - P.x, y - P.y]; cv.setPointerCapture(e.pointerId); cv.style.cursor = "grabbing"; });
+  cv.addEventListener("pointermove", e => { if (!drag) return; const [x, y] = pt(e); P.x = Math.round(x - drag[0]); P.y = Math.round(y - drag[1]); paint(); });
+  const up = () => { drag = null; cv.style.cursor = "grab"; };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+}
+async function stSave(btn) {
+  if (!db || !assets_) return warn("保存先につながっていません。開き直してください。");
+  const { P, base, src, idea, item, key } = STE;
+  btn.disabled = true; btn.textContent = "保存しています…";
+  try {
+    const big = document.createElement("canvas"); big.width = STW; big.height = STW; stDraw(big.getContext("2d"), P, base);
+    const half = document.createElement("canvas"); half.width = 512; half.height = 512; const h = half.getContext("2d"); h.imageSmoothingQuality = "high"; h.drawImage(big, 0, 0, 512, 512);
+    const fin = document.createElement("canvas"); fin.width = 256; fin.height = 256; const f = fin.getContext("2d"); f.imageSmoothingQuality = "high"; f.drawImage(half, 0, 0, 256, 256);
+    const blob = await new Promise(r => fin.toBlob(r, "image/png"));
+    const r = await assets_.upload(new File([blob], "stamp.png", { type: "image/png" }));
+    const st = { ...P, src, out: r.id, at: Date.now(), inst: false, instAt: 0 };
+    if (idea) await db.doc("ideas/" + idea.id).update({ st });
+    else if (item) { const i = +key.slice(1); today = { ...today, items: today.items.map((x, k) => k === i ? { ...x, st } : x) }; await saveToday(); }
+    const w = $("#stw"); if (w) w.remove(); STE = null;
+    toast("決定しました。毎朝の作業でゲームに入れます（急ぐときはチャットで「決定した」）");
+    drawHist();
+  } catch (e) { warn("保存できませんでした（" + ((e && e.code) || "エラー") + "）。もう一度押してください。"); btn.disabled = false; btn.textContent = "これで決定"; }
+}
 
 /* 片付け：却下は消す（前の版で残っていた分）。作ったものは作った日を記録し、3日で消す */
 let tidied = false;
@@ -539,7 +716,7 @@ async function tidy() {
     try {
       if (x.s === "却下") await dropIdea(x);
       else if (x.s === "作った" && !x.fin) await db.doc("ideas/" + x.id).update({ fin: Date.now() });
-      else if (x.s === "作った" && Date.now() - x.fin > 3 * DAY) await db.doc("ideas/" + x.id).delete();
+      else if (x.s === "作った" && Date.now() - Math.max(x.fin, (x.st && x.st.at) || 0) > 3 * DAY) await db.doc("ideas/" + x.id).delete();
     } catch (er) {}
   }
 }
