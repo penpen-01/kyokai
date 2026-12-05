@@ -74,15 +74,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("img"); ap.add_argument("--out", required=True)
     ap.add_argument("--outer", type=float); ap.add_argument("--preview")
+    ap.add_argument("--lux", action="store_true", help="豪華（レジェンド級）の枠：はみ出す飾りを許して、外側 0.47 まではそのまま（狐の鳥居 0.442）")
     A = ap.parse_args()
     out, h, o = fit(A.img, A.outer)
-    if not A.outer and o > 0.44:   # 12-05 オーナー：大きいものは白翼のときのように自動で縮める
-        out, h, o = fit(A.img, 0.43)
+    lim, to = (0.47, 0.46) if A.lux else (0.44, 0.43)
+    if not A.outer and o > lim:   # 12-05 オーナー：大きいものは白翼のときのように自動で縮める
+        out, h, o = fit(A.img, to)
         if h < 0.21:
             sys.exit(f"外側が大きすぎて、縮めると顔の穴が小さくなりすぎます（穴 {h:.3f}）。作り直してください")
         print("外側が大きかったので 0.43 に縮めました")
     out.save(A.out, quality=92)
-    msg = "ちょうどいい" if o <= 0.44 else "大きすぎ"
+    msg = "ちょうどいい" if o <= lim else "大きすぎ"
     print(f"穴の半径 {h:.3f}・外側の半径 {o:.3f}（アルビオン 0.416）→ {msg}  {A.out}")
     if A.preview:
         alb = Image.open(os.path.join(REPO, "ui/frame/fr-albion.webp")).convert("RGBA")

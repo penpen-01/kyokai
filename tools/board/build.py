@@ -66,7 +66,7 @@ def collect():
             g = "カード・トークン"
         else:
             g = "カード・" + (setname.get(c.get("set")) or "第1弾")
-        items.append({"id": "c-" + c["id"], "g": g, "n": c["name"], "src": a})
+        items.append({"id": "c-" + c["id"], "g": g, "n": c["name"], "src": a, "ra": c.get("rarity", "")})   # ra：レア度（legend・ur なら枠を豪華に）
     rank = lambda it: 2 if it["g"] == "カード・トークン" else 1 if it["g"] == "カード・ボス" else 0
     items.sort(key=rank)   # パックのカード → ボス → トークン の順（安定ソートなのでパックの中の順はそのまま）
     for root, _, files in os.walk(os.path.join(REPO, "ui")):
