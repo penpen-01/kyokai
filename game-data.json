@@ -1,5 +1,5 @@
 {
- "version": 334,
+ "version": 335,
  "updated": "2026-12-05",
  "config": {
   "PLAYER_HP": 20,
@@ -3638,6 +3638,24 @@
    "desc": "アルビオンの冠と竜の尾がめぐる白い環。",
    "price": 15000,
    "art": "ui/frame/fr-albion.webp",
+   "admin": true
+  },
+  {
+   "id": "fr-yomimaru",
+   "kind": "frame",
+   "name": "冥府の剣鬼の環",
+   "desc": "青い鬼火と彼岸花、黒い鎧の環。",
+   "price": 15000,
+   "art": "ui/frame/fr-yomimaru.webp",
+   "admin": true
+  },
+  {
+   "id": "fr-nezal",
+   "kind": "frame",
+   "name": "虚ろなる境界の環",
+   "desc": "紫と紅の亀裂が走る、境界王の黒い環。",
+   "price": 15000,
+   "art": "ui/frame/fr-nezal.webp",
    "admin": true
   },
   {
