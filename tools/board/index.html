@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>境界の召喚士 日課ボード</title>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ゲームの工房の作業台。毎朝見る、静かで手早い道具
+   IDEA: 召喚士の作業机の上の「依頼の札」と「絵の棚」。依頼は札を選んで、絵を指でさして頼む
+   PICTURE: 「依頼する」の大きな種類の札（実際のゲームの絵が入る）と、絵の棚から選ぶ小窓
+   COLOUR/TYPE: 夜の紺に金の縁。見出しは Shippori Mincho、本文は Zen Kaku Gothic
+   LAYOUT: 上にタブ（今日の依頼・依頼する・ストック）。スマホ1列、広い画面は札を2〜4列 */
+:root{color-scheme:dark;--bg:#0c0e1c;--panel:#161a2e;--panel2:#1d2240;--line:#2c3256;--ink:#ece6d6;--muted:#9a96ab;--gold:#e3c07a;--ok:#6fd39a;--no:#e2675a;--re:#ffb454}
+:root[data-theme=light]{color-scheme:light;--bg:#f3eee2;--panel:#fffdf6;--panel2:#f6efdf;--line:#dccfb2;--ink:#1d1a24;--muted:#6d6878;--gold:#8a6420;--ok:#2f8a5a;--no:#b8402f;--re:#b06a00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Shippori Mincho B1","Hiragino Mincho ProN",serif;font-weight:800;margin:0;text-wrap:balance;line-height:1.2}
+button,input,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 94%,transparent);border-bottom:1px solid var(--line);padding:10px max(4vw,14px) 0}
+.top h1{font-size:21px;color:var(--gold)}
+.tabs{display:flex;gap:2px;overflow-x:auto}
+.tabs button{flex:none;border:0;background:none;padding:10px 12px;min-height:44px;font-weight:700;color:var(--muted);border-bottom:3px solid transparent;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--gold);border-color:var(--gold)}
+.tabs b{font-size:12px;margin-left:4px;padding:1px 7px;border-radius:99px;background:var(--panel2);color:var(--ink)}
+main{padding:16px max(4vw,14px) 80px;max-width:1100px;margin:0 auto}
+.view[hidden]{display:none}
+.note{font-size:13px;color:var(--muted);margin:0 0 12px}
+.status{font-size:13px;color:var(--no);margin:0 0 10px}
+.btn{min-height:46px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-weight:700;cursor:pointer}
+.btn.gold{background:linear-gradient(180deg,#f2d690,#c9973c);color:#1a1408;border-color:#f6e2a8}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,.tabs button:focus-visible,.kt:focus-visible,.pk:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.empty{background:var(--panel);border:1px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--muted)}
+.chip{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-size:13px;font-weight:700;cursor:pointer;color:var(--muted)}
+.chip[aria-pressed=true]{background:var(--panel2);color:var(--gold);border-color:var(--gold)}
+.sp{display:block;background-color:#141728;background-size:1000% 1000%;background-repeat:no-repeat;border-radius:6px;aspect-ratio:5/7}
+</style>
+<header class="top">
+  <h1>日課ボード</h1>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-v="today" aria-selected="true">今日の依頼<b id="n-today">0</b></button>
+    <button role="tab" data-v="req" aria-selected="false">依頼する</button>
+    <button role="tab" data-v="ideas" aria-selected="false">ストック<b id="n-ideas">0</b></button>
+  </nav>
+</header>
+<main>
+<p class="status" id="st" hidden></p>
+
+<style>
+.req{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr))}
+.rq{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.rq.done{opacity:.55}
+.rq-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.kind{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--panel2);color:var(--gold);border:1px solid var(--line)}
+.kind.now{color:#1a1408;background:var(--re);border-color:var(--re)}
+.rq-h h2{font-size:18px;flex:1}
+.rq pre{margin:0;white-space:pre-wrap;font:13.5px/1.75 "Zen Kaku Gothic New",sans-serif;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-height:260px;overflow:auto}
+.rq small{color:var(--muted);font-size:13px}
+.box{display:flex;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px}
+.box img{width:56px;aspect-ratio:5/7;object-fit:cover;border-radius:6px;flex:none;cursor:zoom-in}
+.box .bt{display:flex;flex-direction:column;gap:6px;flex:1}
+.box .bt b{font-size:13px}
+.box .row .btn{min-height:40px;font-size:13px;padding:0 12px}
+.ups{display:flex;gap:6px;flex-wrap:wrap}
+.ups img{width:56px;height:56px;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:#141728;cursor:zoom-in}
+.redo{display:flex;flex-direction:column;gap:6px;background:var(--bg);border:1px solid var(--gold);border-radius:10px;padding:10px}
+.redo[hidden]{display:none}
+.redo textarea{min-height:72px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:8px 10px;font-size:16px;width:100%}
+.zoom{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px}
+.zoom img{max-width:100%;max-height:78dvh;border-radius:8px}
+.zoom p{color:#ddd;font-size:13px;margin:0}
+</style>
+<section class="view" id="v-today" aria-label="今日の依頼">
+  <p class="note">手順：①元の絵があれば保存して Gemini に添付 → ②依頼文をコピーして Gemini に貼る → ③できた絵をこのページの「できた絵をここに載せる」から載せる。載せた絵は Claude が毎朝見てゲームに入れます（急ぐときはチャットで「載せた」と言ってください）。</p>
+  <div class="req" id="today"></div>
+</section>
+
+<style>
+.steps{display:flex;flex-direction:column;gap:18px}
+.step h2{font-size:18px;margin-bottom:8px;display:flex;gap:8px;align-items:baseline}
+.step h2 i{font-style:normal;font-family:"Zen Kaku Gothic New",sans-serif;font-size:12px;color:var(--bg);background:var(--gold);border-radius:99px;padding:0 8px}
+.kinds{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.kt{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;text-align:left;border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:8px;cursor:pointer;min-height:64px}
+.kt b{font-size:15px;display:block}
+.kt small{font-size:11.5px;color:var(--muted);line-height:1.35;display:block}
+.kt[aria-pressed=true]{border-color:var(--gold);background:var(--panel2)}
+.pickbox{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;width:100%;text-align:left;cursor:pointer}
+.pickbox .ph{width:72px;flex:none;aspect-ratio:5/7;border-radius:6px;border:2px dashed var(--line);display:grid;place-items:center;color:var(--muted);font-size:26px}
+.pickbox b{display:block;font-size:16px}
+.fld{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.fld label{font-size:14px;font-weight:700}
+.fld label small{font-weight:400;color:var(--muted);margin-left:6px;font-size:12px}
+.fld input,.fld textarea{min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:8px 10px;font-size:16px;width:100%}
+.fld textarea{min-height:68px;resize:vertical}
+.sugs{display:flex;gap:6px;flex-wrap:wrap}
+.sug{min-height:34px;padding:0 11px;border-radius:99px;border:1px dashed var(--line);background:none;font-size:13px;color:var(--muted);cursor:pointer}
+.sug[aria-pressed=true]{border-style:solid;border-color:var(--gold);color:var(--gold)}
+.go{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 0 calc(10px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:1.3fr 1fr;gap:8px}
+.go p{grid-column:1/-1;margin:0;font-size:12.5px;color:var(--muted)}
+.out{background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.out pre{margin:0;white-space:pre-wrap;font:13.5px/1.75 "Zen Kaku Gothic New",sans-serif}
+</style>
+<section class="view" id="v-req" aria-label="依頼する" hidden>
+  <div class="steps">
+    <div class="step"><h2><i>1</i>何を作る？</h2><div class="kinds" id="kinds"></div></div>
+    <div class="step" id="st-pick" hidden><h2><i>2</i><span id="pick-h">どのキャラ？</span></h2><button type="button" class="pickbox" id="pickbox"></button></div>
+    <div class="step"><h2><i id="n-det">2</i>どんなふうに？</h2><p class="note">空欄はおまかせ。下の候補を押すだけでも入ります。</p><div id="fields"></div></div>
+    <div id="out"></div>
+  </div>
+  <div class="go">
+    <button type="button" class="btn gold" id="now">今すぐ依頼文を作る</button>
+    <button type="button" class="btn" id="stock">ストックへ</button>
+    <p>「今すぐ」はその場で Claude が依頼文を書き、「今日の依頼」に入ります（あなたの Claude の利用分を少し使います）。「ストック」は毎朝の依頼で順に使います。</p>
+  </div>
+</section>
+
+<style>
+.ilist{display:grid;gap:8px}
+.it{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.it .sp{width:44px;grid-row:1/span 3}
+.it .t{font-weight:700}
+.it .m,.it .d{font-size:12.5px;color:var(--muted);grid-column:2}
+.it .d{color:var(--ink);font-size:13px}
+.it .acts{grid-row:1/span 3;grid-column:3;display:flex;gap:6px}
+.it.noimg{grid-template-columns:minmax(0,1fr) auto}.it.noimg .m,.it.noimg .d{grid-column:1}.it.noimg .acts{grid-column:2}
+.vote{min-width:60px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:700;font-size:13px;cursor:pointer}
+.vote.yes[aria-pressed=true]{background:color-mix(in srgb,var(--ok) 25%,transparent);border-color:var(--ok);color:var(--ok)}
+.vote.no[aria-pressed=true]{background:color-mix(in srgb,var(--no) 22%,transparent);border-color:var(--no);color:var(--no)}
+@media(max-width:600px){.it{grid-template-columns:auto minmax(0,1fr)}.it.noimg{grid-template-columns:1fr}.it .acts{grid-row:auto;grid-column:1/-1}.it.noimg .m,.it.noimg .d{grid-column:1}}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.showold{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-top:10px;min-height:44px}
+.showold input{width:20px;height:20px}
+</style>
+<section class="view" id="v-ideas" aria-label="ストック" hidden>
+  <p class="note">毎朝の依頼で使うのは「賛成」だけです。Claude の案で中身がよくわからないものは、押さずに置けば使われません。</p>
+  <div class="filters" id="if"></div>
+  <div class="ilist" id="ideas"></div>
+  <label class="showold"><input type="checkbox" id="old"> 却下したもの・作ったものも見る（<span id="n-old">0</span>）</label>
+</section>
+</main>
+
+<style>
+.shbg{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center}
+.sh{width:min(720px,100%);height:min(88dvh,900px);background:var(--panel);border:1px solid var(--line);border-radius:16px 16px 0 0;display:flex;flex-direction:column}
+.sh-h{padding:12px 14px 8px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line)}
+.sh-h .row{align-items:center}
+.sh-h h3{font-size:17px;flex:1}
+.sh-h input{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px;width:100%}
+.sh-b{overflow:auto;padding:10px 14px calc(14px + env(safe-area-inset-bottom,0px))}
+.pgrid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
+.pk{border:2px solid transparent;background:none;padding:2px;border-radius:9px;cursor:pointer;display:flex;flex-direction:column;gap:3px;text-align:left}
+.pk span{font-size:11px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+</style>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let assets = [], byId = {}, ideas = [], today = null, db = null, sample = null, assets_ = null, dl = null;
+const st = $("#st");
+const warn = t => { st.hidden = !t; st.textContent = t || ""; };
+const spr = (a, w) => a ? `<i class="sp" style="width:${w ? w + "px" : "100%"};background-image:url(s${+a.sh}.webp);background-position:${(+a.c) / 9 * 100}% ${(+a.r) / 9 * 100}%"></i>` : "";
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+
+/* タブ */
+const show = v => { document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.v === v)); document.querySelectorAll(".view").forEach(x => x.hidden = x.id !== "v-" + v); scrollTo(0, 0); };
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => show(b.dataset.v)));
+
+/* ---------- 今日の依頼 ---------- */
+function drawToday() {
+  const el = $("#today"), items = (today && today.items) || [];
+  $("#n-today").textContent = items.filter(x => !x.done).length;
+  if (!items.length) { el.innerHTML = `<div class="empty">まだ依頼はありません。毎朝8時ごろ届きます。今すぐ作りたいときは「依頼する」から。</div>`; return; }
+  el.innerHTML = items.map((x, i) => `<article class="rq ${x.done ? "done" : ""}">
+    <div class="rq-h"><span class="kind ${x.now ? "now" : ""}">${esc(x.now ? "今すぐ・" + x.kind : x.kind)}</span><h2>${esc(x.title)}</h2></div>
+    ${x.how ? `<small>${esc(x.how)}</small>` : ""}
+    <pre>${esc(x.prompt)}</pre>
+    ${srcOf(x) ? `<div class="box"><img alt="" data-orig="${esc(srcOf(x))}" data-zoom="${esc(srcOf(x))}"><div class="bt"><b>① 元の絵（Gemini に添付する用）</b><div class="row"><button class="btn" data-save="${i}">保存する</button><button class="btn" data-cimg="${i}">画像をコピー</button></div></div></div>` : ""}
+    <div class="row"><button class="btn gold" data-copy="${i}">${srcOf(x) ? "② " : ""}依頼文をコピー</button><button class="btn" data-redo="${i}">依頼文を作り直す</button></div>
+    ${(x.prev || []).length ? `<small>作り直し ${x.prev.length} 回目（前回の指摘：${esc(x.prev[x.prev.length - 1].fb)}）</small>` : ""}
+    ${x.fb && !x.fbDone ? `<small>指摘を受け付けました。次の朝に Claude が作り直します：${esc(x.fb)}</small>` : ""}
+    <div class="redo" id="redo-${i}" hidden><label for="fb-${i}"><b>どこが悪かった？</b></label><textarea id="fb-${i}" placeholder="例：文字が崩れた・せりふが2回出た／表情がもっと強気がいい／キャラの帽子が違う"></textarea><div class="row"><button class="btn gold" data-redogo="${i}">この指摘で作り直す</button></div></div>
+    <div class="box"><div class="bt"><b>${srcOf(x) ? "③" : "②"} できた絵をここに載せる</b>
+      ${(x.up || []).length ? `<div class="ups">${x.up.map(u => `<img src="/_blob/${esc(u.id)}" alt="" data-zoom="/_blob/${esc(u.id)}">`).join("")}</div><small>${x.got ? "Claude がゲームに入れました" : "載せました。Claude が次に見たとき（毎朝の依頼か、チャットで「載せた」と言ったとき）ゲームに入れます"}</small>` : ""}
+      <div class="row"><button class="btn" data-up="${i}" ${assets_ ? "" : "disabled"}>${(x.up || []).length ? "もっと載せる" : "絵を選んで載せる"}</button><button class="btn" data-done="${i}">${x.done ? "作った（取り消す）" : "作った"}</button></div></div></div>
+  </article>`).join("");
+  fillOrig(el);
+}
+$("#today").addEventListener("click", async e => {
+  const c = e.target.closest("[data-copy]"), d = e.target.closest("[data-done]");
+  if (c) { const x = today.items[+c.dataset.copy]; try { await navigator.clipboard.writeText(x.prompt); c.textContent = "コピーしました"; setTimeout(() => c.textContent = "依頼文をコピー", 1500); } catch (er) { c.textContent = "長押しで選んでコピーしてください"; } }
+  const sv = e.target.closest("[data-save]"), ci = e.target.closest("[data-cimg]"), up = e.target.closest("[data-up]"), z = e.target.closest("[data-zoom]");
+  if (z) return zoom(z.dataset.zoom);
+  const rd = e.target.closest("[data-redo]"), rg = e.target.closest("[data-redogo]");
+  if (rd) { const f = $("#redo-" + rd.dataset.redo); f.hidden = !f.hidden; if (!f.hidden) f.querySelector("textarea").focus(); return; }
+  if (rg) return redo(+rg.dataset.redogo, rg);
+  if (sv) { const x = today.items[+sv.dataset.save]; const b = await pngOf(srcOf(x)); if (!b) return warn("絵を読み込めませんでした。");
+    if (dl) { try { await dl.save({ filename: (x.title || "元の絵").replace(/[\\/:*?"<>|]/g, "") + ".png", data: b }); return; } catch (er) { if (er && er.code === "declined") return; } }
+    return zoom(srcOf(x)); }
+  if (ci) { const x = today.items[+ci.dataset.cimg]; try { const b = pngOf(srcOf(x)); await navigator.clipboard.write([new ClipboardItem({ "image/png": b })]); ci.textContent = "コピーしました"; setTimeout(() => ci.textContent = "画像をコピー", 1500); } catch (er) { ci.textContent = "コピーできません：保存を使ってください"; } return; }
+  if (up) { upIdx = +up.dataset.up; $("#upf").value = ""; $("#upf").click(); return; }
+  if (d && db) { const i = +d.dataset.done; const items = today.items.map((x, k) => k === i ? { ...x, done: !x.done } : x); today = { ...today, items }; drawToday(); try { await db.doc("board/today").set(today); } catch (er) { warn("保存できませんでした。もう一度押してください。"); } }
+});
+
+const srcOf = x => x.src || (x.ref && ((ideas.find(i => i.id === x.ref) || {}).f || {}).src) || "";
+/* 元の絵：カードの絵は o{n}.webp（4×4 のまとめ絵）から切り出す。ほかは src のファイル */
+const ORIG = {};
+async function pngOf(src) {
+  try {
+    const a = assets.find(x => x.src === src && x.a);
+    const img = new Image(); img.src = a ? `o${+a.a[0]}.webp` : src; await img.decode();
+    const w = a ? 400 : img.naturalWidth, h = a ? 560 : img.naturalHeight;
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    cv.getContext("2d").drawImage(img, a ? a.a[1] * 400 : 0, a ? a.a[2] * 560 : 0, w, h, 0, 0, w, h);
+    return await new Promise(r => cv.toBlob(r, "image/png")); } catch (e) { return null; }
+}
+async function origURL(src) {
+  if (!ORIG[src]) ORIG[src] = (async () => { const b = await pngOf(src); return b ? URL.createObjectURL(b) : src; })();
+  return ORIG[src];
+}
+function fillOrig(root) { root.querySelectorAll("img[data-orig]").forEach(async im => { im.src = await origURL(im.dataset.orig); }); }
+async function zoom(src) {
+  if (!src.startsWith("/_blob/")) src = await origURL(src);
+  document.body.insertAdjacentHTML("beforeend", `<div class="zoom" id="zm"><img src="${esc(src)}" alt=""><p>長押しで保存・コピーできます</p><button class="btn" type="button">閉じる</button></div>`);
+  $("#zm").addEventListener("click", e => { if (e.target.tagName !== "IMG") $("#zm").remove(); });
+}
+let upIdx = -1;
+document.body.insertAdjacentHTML("beforeend", `<input type="file" id="upf" accept="image/*" multiple hidden>`);
+$("#upf").addEventListener("change", async e => {
+  const fs = [...e.target.files]; if (!fs.length || !assets_ || !db || upIdx < 0) return;
+  const btn = document.querySelector(`[data-up="${upIdx}"]`); if (btn) { btn.disabled = true; btn.textContent = "載せています…"; }
+  try {
+    const got = [];
+    for (const f of fs) { const r = await assets_.upload(f); got.push({ id: r.id, at: Date.now() }); }
+    const i = upIdx; today = { ...today, items: today.items.map((x, k) => k === i ? { ...x, up: [...(x.up || []), ...got], got: false, done: true } : x) };
+    drawToday(); await db.doc("board/today").set(today);
+  } catch (er) { warn("載せられませんでした（" + ((er && er.code) || "エラー") + "）。もう一度試すか、チャットに貼ってください。"); drawToday(); }
+});
+
+async function redo(i, btn) {
+  const x = today.items[i], fb = ($("#fb-" + i).value || "").trim();
+  if (!fb) return $("#fb-" + i).focus();
+  if (!db) return warn("保存先につながっていません。開き直してください。");
+  const save = async it => { today = { ...today, items: today.items.map((y, k) => k === i ? it : y) }; drawToday(); await db.doc("board/today").set(today); };
+  if (!sample) { await save({ ...x, fb, fbDone: false, done: false }); return; }
+  btn.disabled = true; btn.textContent = "Claude が作り直しています…（30秒〜1分）";
+  try {
+    let images; const src = srcOf(x);
+    try { const lim = await sample.limits(); if (lim.images && src) { const b = await pngOf(src); if (b) images = [b]; } } catch (e) {}
+    const ask = `${RULES}\n\n前に書いた依頼文で Gemini に描かせたら、うまくいきませんでした。オーナーの指摘を直した新しい依頼文を書いてください。指摘されたところ以外の良いところは残す。\n種類：${x.kind}\n見出し：${x.title}\n前の依頼文：\n${x.prompt}\n\nオーナーの指摘（どこが悪かったか）：${fb}${(x.prev || []).length ? "\nそれより前の指摘：" + x.prev.map(p => p.fb).join(" ／ ") : ""}${images ? "\n添付の画像は元の絵です。" : ""}`;
+    const r = await sample.json(ask, images ? { images } : {});
+    if (!r || !r.prompt) throw { code: "invalid_json" };
+    await save({ ...x, title: String(r.title || x.title), how: String(r.how || x.how), prompt: String(r.prompt), prev: [...(x.prev || []), { prompt: x.prompt, fb, at: Date.now() }], fb: "", done: false, src: x.src || src });
+  } catch (e) {
+    if (e && (e.code === "rate_limited" || e.code === "not_granted")) { await save({ ...x, fb, fbDone: false, done: false }); warn("今は Claude を呼べないので、指摘を残しました。次の朝に作り直します。"); }
+    else { warn("うまく作り直せませんでした。もう一度押してください。"); btn.disabled = false; btn.textContent = "この指摘で作り直す"; }
+  }
+}
+
+/* ---------- 依頼する ---------- */
+const KIND = {
+  "スタンプ": { ex: "u-stamp-s-ruu", sub: "キャラ＋せりふ", pick: "card", f: [["pose", "表情・しぐさ", "例：剣を片手に、元気よく手を挙げる", ["元気に手を挙げる", "親指を立てる", "頭を抱える", "泣きそう", "どや顔", "ぺこりとおじぎ"]], ["line", "せりふ", "例：ナイス！", ["ナイス！", "いい引き！", "負けました…", "お手柔らかに", "どうしよう…", "勝った！", "まさか！", "おつかれさま"]]] },
+  "別イラスト": { ex: "u-alt-alt-tamamo", sub: "同じキャラの別の絵", pick: "card", f: [["scene", "場面・ポーズ", "例：夏祭りの夜の石段で、狐火をともして笑う", ["戦いの決めポーズ", "くつろいでいる日常", "夜の祭り", "雪の中", "玉座に座る"]], ["mood", "雰囲気・色", "例：夜、提灯の橙と青白い狐火", ["夜", "夕焼け", "朝の光", "雪", "雨"]]] },
+  "枠": { ex: "u-frame-fr-ryu", sub: "アイコンを囲む飾り", f: [["theme", "テーマ", "例：アルビオン（白い機械の竜）", ["冬の雪の結晶", "新春の紅白と梅", "桜", "紫水晶", "星空", "アルビオン"]], ["color", "色", "例：白と金と水色"], ["motif", "飾りに入れたいもの", "例：上に竜の頭、左右に盾"]] },
+  "スリーブ": { ex: "u-sleeve-sl-maou", sub: "カードの裏", f: [["theme", "テーマ", "例：アルビオン", ["冬の雪の結晶", "新春の紅白と梅", "黒曜石と銀", "ステンドグラス", "アルビオン"]], ["color", "色", "例：紺と銀"], ["motif", "真ん中の紋章・模様", "例：盾と翼の紋章"]] },
+  "対戦の背景": { ex: "u-bg-bg-meifu", sub: "対戦の盤面の後ろ", f: [["theme", "場所", "例：雪の城の中庭", ["雪の城の中庭", "嵐の塔の上", "星の観測所", "凍った湖", "アルビオンの格納庫"]], ["mood", "時間帯・雰囲気", "例：夜明け前、青い光"]] },
+  "ホーム": { ex: "u-home-hm-gensou2", sub: "ホームの背景", f: [["theme", "場所", "例：冬の大広間（雪の窓・暖炉）"], ["mood", "時間帯・雰囲気", "例：夜、暖炉のあたたかい光"]] },
+  "描き直し": { ex: "c-m-phoenix", sub: "今ある絵を直す", pick: "any", f: [["fix", "直したいところ", "例：剣をつかむ手が不自然"], ["mode", "直し方", "", ["一部だけ直す（今の絵のまま）", "まったく新しく描く"]]] },
+  "そのほか": { ex: "u-bt-medal", sub: "自由に", f: [["theme", "中身", "思いついたことを自由に"]] }
+};
+let rk = "スタンプ", picked = null;
+function drawReq() {
+  $("#kinds").innerHTML = Object.entries(KIND).map(([k, v]) => `<button type="button" class="kt" data-k="${esc(k)}" aria-pressed="${k === rk}">${spr(byId[v.ex], 44) || "<span></span>"}<span><b>${esc(k)}</b><small>${esc(v.sub)}</small></span></button>`).join("");
+  const K = KIND[rk];
+  $("#st-pick").hidden = !K.pick; $("#n-det").textContent = K.pick ? "3" : "2";
+  $("#pick-h").textContent = rk === "描き直し" ? "どの絵を直す？" : "どのキャラ？";
+  $("#pickbox").innerHTML = picked ? `${spr(picked, 72)}<span><b>${esc(picked.n)}</b><small class="note">押すと選び直せます</small></span>` : `<span class="ph">＋</span><span><b>絵を押して選ぶ</b><small class="note">${rk === "描き直し" ? "カード・画面の部品・スキンから" : "カードの絵から"}選べます。空のままならおまかせ</small></span>`;
+  const VIBE = ["vibe", "ニュアンス（こんな感じ）", rk === "スタンプ" ? "例：負けたけど悔しさより笑っちゃう感じ。軽いノリで" : rk === "描き直し" ? "例：もっと神々しく。でも怖さは残したい" : "例：きらびやかすぎず、渋くて落ち着いた感じ", null];
+  $("#fields").innerHTML = [VIBE, ...K.f].map(([key, lab, ph, sugs]) => `<div class="fld"><label for="f-${key}">${esc(lab)}<small>${key === "vibe" ? "決まっていなくても、雰囲気だけ書けばOK" : "空欄でおまかせ"}</small></label>
+    ${key === "mode" ? `<input type="hidden" id="f-mode">` : key === "line" || key === "theme" || key === "color" || key === "mood" ? `<input id="f-${key}" placeholder="${esc(ph)}" autocomplete="off">` : `<textarea id="f-${key}" placeholder="${esc(ph)}"></textarea>`}
+    ${sugs ? `<div class="sugs">${sugs.map(v => `<button type="button" class="sug" data-to="f-${key}" data-v="${esc(v)}" aria-pressed="false">${esc(v)}</button>`).join("")}</div>` : ""}</div>`).join("");
+}
+$("#kinds").addEventListener("click", e => { const b = e.target.closest(".kt"); if (!b) return; if (KIND[b.dataset.k].pick !== KIND[rk].pick) picked = null; rk = b.dataset.k; $("#out").innerHTML = ""; drawReq(); });
+$("#fields").addEventListener("click", e => { const b = e.target.closest(".sug"); if (!b) return; const t = document.getElementById(b.dataset.to); const on = b.getAttribute("aria-pressed") !== "true"; t.value = on ? b.dataset.v : ""; b.parentNode.querySelectorAll(".sug").forEach(x => x.setAttribute("aria-pressed", on && x === b)); });
+$("#pickbox").addEventListener("click", () => openPicker());
+
+/* 絵を選ぶ小窓 */
+let pq = "", pg = "すべて";
+function openPicker() {
+  const any = KIND[rk].pick === "any";
+  const pool = assets.filter(a => any || a.g.startsWith("カード"));
+  const groups = ["すべて", ...new Set(pool.map(a => a.g))];
+  if (!groups.includes(pg)) pg = "すべて";
+  document.body.insertAdjacentHTML("beforeend", `<div class="shbg" id="pk"><div class="sh" role="dialog" aria-label="絵を選ぶ">
+    <div class="sh-h"><div class="row"><h3>絵を選ぶ</h3><button type="button" class="btn" id="pk-x">閉じる</button></div>
+      <input id="pk-q" type="search" placeholder="名前で探す（例：黄泉丸）" value="${esc(pq)}" autocomplete="off">
+      <div class="filters" id="pk-g" style="margin:0;flex-wrap:nowrap;overflow-x:auto">${groups.map(g => `<button type="button" class="chip" style="flex:none" data-g="${esc(g)}" aria-pressed="${g === pg}">${esc(g.replace("カード・", ""))}</button>`).join("")}</div></div>
+    <div class="sh-b"><div class="pgrid" id="pk-list"></div></div></div></div>`);
+  const draw = () => {
+    const q = pq.trim(), L = pool.filter(a => (pg === "すべて" || a.g === pg) && (!q || a.n.includes(q)));
+    $("#pk-list").innerHTML = L.length ? L.map(a => `<button type="button" class="pk" data-id="${esc(a.id)}">${spr(a, 0)}<span>${esc(a.n)}</span></button>`).join("") : `<p class="note">見つかりません。</p>`;
+  };
+  draw();
+  $("#pk-q").addEventListener("input", e => { pq = e.target.value; draw(); });
+  $("#pk-g").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b) return; pg = b.dataset.g; $("#pk-g").querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c === b)); draw(); });
+  $("#pk").addEventListener("click", e => {
+    const p = e.target.closest(".pk");
+    if (p) { picked = byId[p.dataset.id]; $("#pk").remove(); drawReq(); return; }
+    if (e.target.id === "pk" || e.target.id === "pk-x") $("#pk").remove();
+  });
+}
+
+/* 書いた内容を案の形に */
+function gather() {
+  const f = {};
+  [["vibe"], ...KIND[rk].f].forEach(([key]) => { const v = (document.getElementById("f-" + key) || {}).value; if (v && v.trim()) f[key] = v.trim(); });
+  if (picked) { f.chara = picked.n; f.src = picked.src; f.aid = picked.id; }
+  const t = [picked && picked.n, f.theme, f.line && `「${f.line}」`, f.pose, f.scene, f.fix, !f.line && !f.pose && !f.scene && !f.fix && !f.theme && f.vibe && f.vibe.slice(0, 24)].filter(Boolean).join(" ・ ") || `${rk}（おまかせ）`;
+  const n = [f.vibe && "ニュアンス：" + f.vibe, f.color && "色：" + f.color, f.motif && "飾り：" + f.motif, f.mood && "雰囲気：" + f.mood, f.mode].filter(Boolean).join(" ／ ");
+  return { k: rk, t, f, n, by: "owner", at: Date.now() };
+}
+$("#stock").addEventListener("click", async () => {
+  if (!db) return warn("保存先につながっていません。開き直してください。");
+  const x = { ...gather(), s: "賛成" }, id = "o" + Date.now().toString(36);
+  try { await db.doc("ideas/" + id).set(x); $("#out").innerHTML = `<div class="out"><b>ストックに入れました</b><span class="note" style="margin:0">${esc(x.t)}。毎朝の依頼で順に使います。</span></div>`; picked = null; drawReq(); }
+  catch (er) { warn("保存できませんでした。もう一度押してください。"); }
+});
+
+/* 今すぐ：Claude がその場で依頼文を書く */
+const RULES = `あなたはカードゲーム「境界の召喚士」の絵の担当です。オーナーが Google の Gemini（画像生成）にそのまま貼る依頼文を、日本語で1つ書いてください。
+画風：ダークファンタジーのカードゲーム。手描き風の厚塗り、アニメ調。
+共通：文字・数字・ロゴは描かせない（スタンプのせりふだけ例外）。実在の作品のキャラに似せない。ゲームにない物（スマホ・車など）を描かせない。
+種類ごとの決まり：
+- 枠：プレイヤーの丸いアイコンを囲む飾り枠を1つ。正方形。真ん中に大きな丸い穴があいたリング状。穴の中と外の背景は無地の純粋な緑（#00FF00）。影は描かない。
+- スリーブ：カードの裏面のデザイン1枚。縦長で縦横比5:7。上下左右対称の模様、四辺に細い縁取り。人物の顔は描かない。
+- 対戦の背景：縦長9:16。カードを置く盤面の後ろの絵。真ん中は暗く模様が少ない床や地面にして、カードと文字が読めるようにする。上下に雰囲気のある景色。人物は描かない。
+- ホーム：縦長9:16。ホーム画面の背景。人物は描かない。下の方は暗めにしてボタンが読めるように。
+- スタンプ：Gemini は日本語の文字が苦手なので、**絵の中に文字を描かせない**（せりふはあとで Claude がフォントで入れる）。次の形を必ず使う（【】を埋める）。how に「元のカードの絵（①）を添付する。せりふ『○○』は、できた絵を載せたあと Claude が入れる」と書く（○○は決めたせりふ）。
+  「添付したカードの絵のキャラクターで、チャット用のスタンプの絵を1つ描いてください。文字はあとで別に入れるので、絵の中に文字・数字・記号は一切描かないでください。
+  ・キャラクター：添付した絵の人物（またはロボット・獣）。髪型・服・色はそのままに、少しデフォルメした姿にする
+  ・表情としぐさ：【】
+  ・構図：キャラを正方形いっぱいに大きく描く（頭から腰くらいまで）。顔は真ん中より少し左上に寄せる。右側と下の方は、あとで大きな文字を重ねる場所にする（体・髪・服がかかっていてかまわない。顔と手先だけはそこに入れない）
+  ・背景：真緑（#00FF00）一色。影やグラデーションを入れない。キャラに緑を使わない
+  ・正方形（1:1）
+  ・画風：アニメ調のくっきりした線、明るい塗り、太めの黒い輪郭。小さく表示しても表情が読めること」
+  せりふが空なら、ニュアンスとキャラに合うせりふをあなたが決め、title に入れる（例：「スカーレット『ひれ伏しなさい！』」）。
+- 別イラスト：同じキャラの別の絵。縦長で縦横比5:7。元の絵を添付して見た目だけ変えるやり方は使わない（元の絵に引っ張られる）。添付の画像（あれば）からキャラの特徴（髪・顔・目・服・色・持ち物・体つき）を細かく文章にし、ポーズ・構図・カメラ・場所・光も具体的に決めて、添付なしで一発で描ける依頼文にする。主役を中央に大きく。
+- 描き直し：直し方が「一部だけ直す」なら、how に「元の絵を添付する」と書き、「添付した絵の構図・人物・色・背景・雰囲気はそのままにして、【直したいところ】だけを自然に直してください」という依頼文。「まったく新しく描く」なら別イラストと同じ作り方。直し方が空なら「一部だけ直す」。
+「ニュアンス」があれば、それをいちばん大事にする。せりふ・しぐさ・場面などが空なら、ニュアンスに合うものをあなたが具体的に決める（例：ニュアンス「負けたけど笑っちゃう感じ」→ せりふ「やられた〜」、苦笑いで頭をかく）。ニュアンスの言葉をそのまま依頼文に貼るのではなく、絵として伝わる具体的な指示に直す。
+空欄（おまかせ）のところは、あなたがそのキャラやテーマに合う良い案を決めて埋める。
+答えは JSON だけ：{"title":"短い見出し","how":"添付するもの・注意（1〜2文）。最後に『1つの Gemini の会話で4〜5枚まで』","prompt":"Gemini に貼る依頼文"}`;
+const LAB = { vibe: "ニュアンス（オーナーの伝えたい感じ。いちばん大事）", chara: "キャラ・絵", pose: "表情・しぐさ", line: "せりふ", scene: "場面・ポーズ", mood: "雰囲気・色", theme: "テーマ・場所", color: "色", motif: "飾り", fix: "直したいところ", mode: "直し方" };
+async function cropBlob(a) {
+  try {
+    return await pngOf(a.src);
+  } catch (e) { return null; }
+}
+$("#now").addEventListener("click", async () => {
+  if (!sample) return warn("この画面からは Claude を呼べません。ストックに入れて、毎朝の依頼を待ってください。");
+  const x = gather(), btn = $("#now"), pic = picked;
+  btn.disabled = true; $("#out").innerHTML = `<div class="out"><b>Claude が依頼文を書いています…</b><span class="note" style="margin:0">30秒〜1分ほどかかります。</span></div>`;
+  const ask = `${RULES}\n\n今回の依頼：\n種類：${x.k}\n${Object.entries(x.f).filter(([k]) => LAB[k]).map(([k, v]) => `${LAB[k]}：${v}`).join("\n") || "（全部おまかせ）"}${pic ? "\n添付の画像は、選んだ絵です。見た目の参考にしてください。" : ""}`;
+  try {
+    let images;
+    try { const lim = await sample.limits(); if (lim.images && pic) { const b = await cropBlob(pic); if (b) images = [b]; } } catch (e) {}
+    const r = await sample.json(ask, images ? { images } : {});
+    if (!r || !r.prompt) throw { code: "invalid_json" };
+    const item = { kind: x.k, title: String(r.title || x.t), how: String(r.how || ""), prompt: String(r.prompt), done: false, now: true, ref: "", src: pic ? pic.src : "" };
+    if (db) {
+      const id = "o" + Date.now().toString(36);
+      await db.doc("ideas/" + id).set({ ...x, s: "依頼中" }); item.ref = id;
+      const base = today && today.date ? today : { date: todayStr(), note: "", items: [] };
+      today = { ...base, items: [...(base.items || []), item] };
+      await db.doc("board/today").set(today);
+    }
+    $("#out").innerHTML = `<div class="out"><b>「今日の依頼」に入れました</b><span class="note" style="margin:0">${esc(item.title)}</span><pre>${esc(item.prompt)}</pre><div class="row"><button type="button" class="btn gold" id="go-today">今日の依頼を開く</button></div></div>`;
+    $("#go-today").addEventListener("click", () => show("today"));
+    picked = null; drawReq(); drawToday();
+  } catch (e) {
+    const m = { not_granted: "Claude を使うのが許可されませんでした。ストックに入れてください。", rate_limited: "今は Claude を呼べません（利用の上限）。少し待つか、ストックに入れてください。", refused: "この内容では書けませんでした。内容を変えてください。" }[e && e.code] || "うまく作れませんでした。もう一度押すか、ストックに入れてください。";
+    $("#out").innerHTML = `<div class="out"><b>${esc(m)}</b></div>`;
+  } finally { btn.disabled = false; }
+});
+
+/* ---------- ストック ---------- */
+const KINDS = ["すべて", ...Object.keys(KIND)];
+let ik = "すべて";
+function drawIdeas() {
+  $("#n-ideas").textContent = ideas.filter(x => !x.s).length;
+  $("#if").innerHTML = KINDS.map(k => `<button class="chip" data-k="${esc(k)}" aria-pressed="${k === ik}">${esc(k)}</button>`).join("");
+  const old = x => x.s === "却下" || x.s === "作った";
+  $("#n-old").textContent = ideas.filter(old).length;
+  const list = ideas.filter(x => (ik === "すべて" || x.k === ik) && ($("#old").checked || !old(x))).sort((a, b) => (a.s === "" ? 0 : 1) - (b.s === "" ? 0 : 1) || (b.at || 0) - (a.at || 0));
+  $("#ideas").innerHTML = list.length ? list.map(x => { const a = x.f && byId[x.f.aid];
+    return `<div class="it ${a ? "" : "noimg"}">${a ? spr(a, 44) : ""}
+      <div class="t">${esc(x.t)}</div>
+      ${x.d ? `<div class="d">どんな絵：${esc(x.d)}</div>` : ""}
+      <div class="m">${esc(x.k)} ・ ${x.by === "owner" ? "あなた" : "Claude の案"}${x.s === "依頼中" ? " ・ 依頼中" : x.s === "作った" ? " ・ 作った" : ""}${x.n ? " ・ " + esc(x.n) : ""}</div>
+      <div class="acts"><button class="vote yes" data-id="${esc(x.id)}" data-v="賛成" aria-pressed="${x.s === "賛成"}">賛成</button><button class="vote no" data-id="${esc(x.id)}" data-v="却下" aria-pressed="${x.s === "却下"}">却下</button></div>
+    </div>`; }).join("") : `<div class="empty">この種類の案はまだありません。「依頼する」から足せます。</div>`;
+}
+$("#old").addEventListener("change", () => drawIdeas());
+$("#if").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b) { ik = b.dataset.k; drawIdeas(); } });
+$("#ideas").addEventListener("click", async e => {
+  const b = e.target.closest(".vote"); if (!b || !db) return;
+  const x = ideas.find(i => i.id === b.dataset.id); if (!x) return;
+  const v = x.s === b.dataset.v ? "" : b.dataset.v;
+  try { await db.doc("ideas/" + x.id).update({ s: v }); } catch (er) { warn("保存できませんでした。もう一度押してください。"); }
+});
+
+/* ---------- 読み込み ---------- */
+(async () => {
+  try { assets = await (await fetch("assets.json")).json(); } catch (e) { assets = []; }
+  assets.forEach(a => byId[a.id] = a);
+  drawReq(); drawIdeas(); drawToday();
+  const timer = setTimeout(() => warn("保存先につながりません。開き直してください。"), 10000);
+  db = await claude.use("db");
+  sample = await claude.use("sample");
+  assets_ = await claude.use("assets"); dl = await claude.use("downloads");
+  if (!db) { clearTimeout(timer); warn("保存先につながりません。claude.ai にログインして開いてください。"); return; }
+  let n = 0; const ready = () => { if (++n >= 2) { clearTimeout(timer); warn(""); } };
+  db.collection("ideas").onSnapshot(s => { ideas = s.docs.map(d => ({ id: d.id, ...d.data() })); drawIdeas(); drawToday(); ready(); }, () => ready());
+  db.doc("board/today").onSnapshot(d => { today = d.exists ? d.data() : null; drawToday(); ready(); }, () => ready());
+})();
+}
+</script>
+</body>
+</html>

@@ -128,6 +128,7 @@ Gemini は日本語の文字が苦手（「ひれ伏しなさ さい!」「ひ�
   - 絵が増えたら、ボードの art/・ui/ と assets.json・s0〜s4.webp を作り直して publish する
   - **ニュアンス欄（f.vibe、12-05 追加）**：オーナーが「せりふ等は決まってないが、こんな感じ」を書く欄。いちばんよく使う。**依頼文を作るときは f.vibe を最優先**し、空のせりふ・しぐさ・場面などは vibe に合うものを具体的に決めて埋める。vibe の言葉をそのまま貼らず、絵として伝わる指示に直す（例：「負けたけど笑っちゃう感じ」→ せりふ「やられた〜」、苦笑いで頭をかく）
   - **依頼文の作り直し（12-05 追加）**：札の「依頼文を作り直す」で指摘を書くと、その場で Claude が書き直す（前の文と指摘は item.prev に残る）。その場で呼べなかったときは item.fb に指摘が残り fbDone:false。**毎朝の作業は fb があって fbDone でない item を、指摘を直した依頼文に書き直し、prev に足して fb を空・fbDone:true にする**
+  - **ボードの作り直し（絵の一覧を最新にする）**：新しいカード・スキン・スタンプ・画面の部品が増えた／絵を差し替えたら、`python3 tools/board/build.py /tmp/board-build` → publish-all.json を publish_files（mode "replace"、同じ slug）→ `build.py --mark` → コミット。くわしくは **tools/board/README.md**。同じボードに上書きし、新しいボードは作らない。db（board/today・ideas）はファイルとは別なので消えない。ページの元は tools/board/index.html（機能を直すときはここを直す）
   - 保存先は artifact の db：board/today・ideas。Claude は db_get・db_list で読む
   - ページの元：作業用フォルダで作った index.html・assets.json・s0〜s4.webp（絵の一覧を5枚の大きな画像にまとめたもの）。絵が増えたら作り直す
 - **予定の作業「境界の召喚士・Gemini の日課」**：毎朝 7:52（日本時間）。前の依頼が残っていればお知らせだけ。now:true（今すぐで作った分）は数えず、消さずに残す。できた絵はその朝の会話に貼る → その会話の Claude が組み込む
