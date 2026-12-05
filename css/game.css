@@ -5000,3 +5000,5 @@ html.eco .hf-rays,html.eco .hf-burst{display:none}
 .acct-nm small{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:.03em}
 .acct-now{font-size:12px;font-weight:700;color:var(--gold)}
 .acct-nm small{white-space:nowrap}
+/* タイトルが右に寄っていた（12-05 オーナー）：.sp-center の左右の余白でタイトル（画面幅の96%）が画面からはみ出し、右にずれていた → 余白を外して真ん中に */
+.sp-center{padding:0;width:100%;box-sizing:border-box}
