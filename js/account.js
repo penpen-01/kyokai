@@ -406,10 +406,10 @@ const Account = {
         : `${this.codeBoxHTML()}
            <p class="lead small">所持G：<b>${this.gold}G</b> ・ 所持カード：<b>${Object.values(this.data.cards).reduce((a, b) => a + b, 0)}</b>枚${st}</p>
            <p class="lead small">機種変更のときは、新しい端末でこのコードを入力してください。他の人には教えないでください。</p>`}
-      ${this.status === "free" || !this.code ? "" : this.switchHTML()}
+      <div id="acct-sw"></div>
       ${this.status === "free" ? "" : `
-      <h3 class="sec">別のアカウントを読み込む</h3>
-      <p class="lead small">入力したコードのアカウントに切り替わります。今のアカウントは上の「この端末のアカウント」に残るので、あとで戻れます（念のため、今のコードも控えておいてください）。</p>
+      <h3 class="sec">別の端末のデータを読み込む</h3>
+      <p class="lead small">今のデータから、入力したコードのデータに切り替わります。今のコードを控えていないと、今のデータには戻れません。</p>
       <div class="joinrow"><input class="otxt" id="acct-in" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
         <button type="button" class="btn primary" data-act="acctLoad">読み込む</button></div>`}
       <p class="onl-msg" id="acct-msg" role="status">${msg ? esc(msg) : ""}</p>
@@ -421,17 +421,22 @@ const Account = {
   /* この端末のアカウント（切り替え） */
   switchHTML() {
     const L = this.savedList();
-    if (L.length < 2) return `<h3 class="sec">この端末のアカウント</h3><p class="lead small">下で別のアカウントを読み込むと、ここに並び、押すだけで切り替えられるようになります（自分用と運営用など）。</p>`;
     return `<h3 class="sec">この端末のアカウント</h3>
       <p class="lead small">押すと切り替えて読み込み直します。カードやGはアカウントごとに別々です（音量などの設定はこの端末で共通）。</p>
       <div class="acct-list">${L.map(x => { const cur = x.code === this.code;
         return `<div class="acct-row ${cur ? "cur" : ""}"><span class="acct-nm"><b>${esc(x.name || "名前なし")}</b><small>${esc(this.maskCode(x.code))}</small><i class="adm-tag" data-admchk="${esc(x.code)}" hidden>運営</i></span>
           ${cur ? `<span class="acct-now">使用中</span>` : `<button type="button" class="btn sm primary" data-act="acctSwitch" data-code="${esc(x.code)}">切り替える</button><button type="button" class="btn sm" data-act="acctForget" data-code="${esc(x.code)}" aria-label="一覧から外す">外す</button>`}</div>`; }).join("")}</div>`;
   },
-  // 一覧の「運営」の印（引き継ぎコードの照合は非同期なので、描いたあとに付ける）
-  markAdmins() {
-    if (!(CONFIG.ADMINS || []).length) return;
-    document.querySelectorAll("[data-admchk]").forEach(async el => { try { if (CONFIG.ADMINS.includes(await adminHash(el.dataset.admchk))) el.hidden = false; } catch {} });
+  // 切り替えは、運営用アカウントを読み込んだことがある端末（＝オーナーの端末）だけに出す（12-05 オーナー：みんなには要らない）。
+  // 一覧の中に運営用のコードがあれば、切り替えの欄を出して「運営」の印を付ける
+  async markAdmins() {
+    const box = document.getElementById("acct-sw"), L = this.savedList();
+    if (!box || !this.code || this.status === "free" || L.length < 2 || !(CONFIG.ADMINS || []).length) return;
+    const adm = new Set();
+    for (const x of L) { try { if (CONFIG.ADMINS.includes(await adminHash(x.code))) adm.add(x.code); } catch {} }
+    if (!adm.size || !document.body.contains(box)) return;
+    box.innerHTML = this.switchHTML();
+    box.querySelectorAll("[data-admchk]").forEach(el => { el.hidden = !adm.has(el.dataset.admchk); });
   },
 
   /* ---------- プレイヤーアイコン ---------- */
