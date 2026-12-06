@@ -60,6 +60,9 @@ const Tut = {
         { card: { id: "squire", part: "hp" }, next: true, say: "右下は<b>体力</b>。ダメージを受けて0になると倒れる。" },
         { card: { id: "st-recruit", part: "mark" }, next: true, say: "右上の<b>印</b>は、そのカードの<b>能力</b>。くわしくは、あとのチュートリアルで！" },
         { card: { id: "st-water", part: "text" }, next: true, say: "<b>魔法</b>のカードには、攻撃力と体力がない。下の文が<b>効果</b>。" },
+        { cards: ["st-recruit", "squire", "eye"], next: true, say: "カードは<b>神話・幻想・機械</b>の3つの世界に分かれている。<b>コストの丸の色</b>（金・緑・青）で見分けられるよ。" },
+        { cards: ["st-recruit", "squire", "eye"], next: true, say: "ふだんは、どの世界のカードも1つのデッキに<b>混ぜて</b>入れられる。「<b>世界限定戦</b>」のように、1つの世界だけで戦うモードもあるよ。" },
+        { card: { id: "squire" }, next: true, say: "効果が分からないカードは、<b>長押し</b>すると説明が読める。対戦中も、いつでもね！" },
         { hl: () => s.face(ME), next: true, say: "ここが<b>あなたの体力</b>。はじめは<b>20</b>。0になったら負け。" },
         { hl: () => s.face(OP), next: true, say: "上は<b>相手の体力</b>。相手を0にしたら<b>勝ち</b>！" },
         { hl: () => s.energy(), next: true, say: "これが<b>エナジー</b>。今は<b>1</b>。自分のターンが来るたびに1ずつ増える。" },
@@ -423,13 +426,13 @@ const Tut = {
     this.drawCard(s);
     // 光らせる場所（重なる枠は1つにまとめる。手札のカードは少し持ち上げて、隣と見分けやすく）
     const dr = s.drag ? s.drag() : null;
-    let els = s.card ? [] : this.q(dr ? dr.filter(Boolean).join(", ") : (s.hl ? s.hl() : (s.preview ? s.preview() : "")));
+    let els = s.card || s.cards ? [] : this.q(dr ? dr.filter(Boolean).join(", ") : (s.hl ? s.hl() : (s.preview ? s.preview() : "")));
     if (s.one != null && els.length) els = [els[Math.min(s.one, els.length - 1)]];   // じゃんけんは1枚だけ指す（3枚とも光らせるとごちゃごちゃ）
     const sheetBtn = s.tap && s.allow && s.allow.play ? document.querySelector('#sheet:not([hidden]) [data-act="play"]:not([disabled])') : null;
     if (sheetBtn) els = [sheetBtn];   // カードをタップして説明が開いたら、次は「出す」を光らせる
     document.querySelectorAll(".tut-lift").forEach(e => { if (!els.includes(e)) e.classList.remove("tut-lift"); });
     els.forEach(e => { if (e.closest(".hand") && e.matches(".card")) e.classList.add("tut-lift"); });
-    this.drawSpot(s.card ? [] : this.merge(els.map(e => e.getBoundingClientRect()).filter(r => r.width && r.height)), !s.hint && !s.nodim && (!!s.card || els.length > 0));
+    this.drawSpot(s.card || s.cards ? [] : this.merge(els.map(e => e.getBoundingClientRect()).filter(r => r.width && r.height)), !s.hint && !s.nodim && (!!s.card || !!s.cards || els.length > 0));
     // 長押しの説明（本物の表示）を出したままにする
     document.documentElement.classList.toggle("tut-pv", !!s.preview);   // 長押しの説明を暗幕より手前に
     if (s.preview) { const el = this.q(s.preview())[0]; if (el && (!this._pv || this._pv !== key || $("#preview").hidden)) { this._pv = key; showPreview(el); } }
@@ -490,6 +493,13 @@ const Tut = {
   PARTS: { cost: [13, 9, "コスト"], atk: [13, 90, "攻撃力"], hp: [87, 90, "体力"], mark: [87, 9, "能力の印"] },
   drawCard(s) {
     let c = document.getElementById("tutcard");
+    if (s.cards) {   // 何枚か並べて見せる（世界の説明など）
+      if (!c) { c = document.createElement("div"); c.id = "tutcard"; document.body.appendChild(c); }
+      c.hidden = false;
+      const k = "multi|" + s.cards.join(","); if (c.dataset.k === k) return; c.dataset.k = k;
+      c.innerHTML = `<div class="tc-wrap tc-multi">${s.cards.filter(id => DEF[id]).map(id => `<div class="tc-one"><div class="tc-card">${cardHTML(DEF[id], { static: true })}</div><b class="tc-w w-${DEF[id].world}">${esc(WORLDS[DEF[id].world] || "")}</b></div>`).join("")}</div>`;
+      return;
+    }
     if (!s.card || !DEF[s.card.id]) { if (c) c.hidden = true; return; }
     if (!c) { c = document.createElement("div"); c.id = "tutcard"; document.body.appendChild(c); }
     c.hidden = false;
@@ -503,7 +513,7 @@ const Tut = {
   /* 吹き出しの置き場所：光らせた場所に重ならない所（カードを大きく出しているときは下） */
   place(b, s, els) {
     const H = innerHeight, h = b.offsetHeight || 120, top0 = 8 + (parseInt(getComputedStyle(document.documentElement).paddingTop) || 0);
-    if (s.card) { b.style.top = Math.round(H - h - 12) + "px"; return; }
+    if (s.card || s.cards) { b.style.top = Math.round(H - h - 12) + "px"; return; }
     if (s.hint) { const hd = document.querySelector("#app .hand"), r = hd && hd.getBoundingClientRect(); b.style.top = Math.round(r ? r.top - h - 8 : H * 0.6) + "px"; return; }   // 止めない案内は手札のすぐ上（ターン終了・墓地・相手の顔をふさがない。5秒で消える）
     const rects = els.map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
     const cands = [top0, H * 0.36 - h / 2, H - h - 12];

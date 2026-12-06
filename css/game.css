@@ -5253,3 +5253,8 @@ html.trial .fr-in,html.trial .lb2-in{padding-top:calc(40px + env(safe-area-inset
 .pick-lead span{font-size:14px}.pick-lead span b{color:#fff}
 .pick-lead small{font-size:11.5px;color:var(--muted);line-height:1.5}
 .panel.pick .pick-grid{padding-bottom:120px}
+.tc-multi{flex-direction:row;gap:10px;align-items:flex-start}
+.tc-one{display:flex;flex-direction:column;align-items:center;gap:6px}
+.tc-multi .tc-card{width:min(28vw,120px)}
+.tc-w{font:800 15px var(--f-display);padding:2px 12px;border-radius:99px;background:rgba(10,12,24,.85);border:1.5px solid currentColor}
+.tc-w.w-myth{color:var(--w-myth)}.tc-w.w-fan{color:var(--w-fan)}.tc-w.w-mech{color:var(--w-mech)}
