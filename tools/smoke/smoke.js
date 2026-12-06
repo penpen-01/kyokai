@@ -64,6 +64,17 @@ function serve() {
       try { await p.evaluate(js); await p.waitForTimeout(700); const ok = await p.evaluate(s => !!document.querySelector(`#overlay:not([hidden]) ${s}, #app ${s}`), sel); check(`画面：${name}`, ok && out.errors.length === n0, ok ? "" : "開けなかった"); }
       catch (e) { check(`画面：${name}`, false, String(e.message).slice(0, 200)); }
     }
+    // 初めての人向けの画面の案内（js/first.js の Tour）：指す場所が画面にあるか。
+    // 画面を作り直したら案内も作り直す（12-07 オーナー）。ここで落ちたら Tour.STEPS の sel を直す
+    out.at = "初回の案内";
+    for (const [k, js] of [["decks", "handleAct('decks')"], ["edit", "handleAct('deckNew')"], ["shop", "handleAct('shop')"], ["profile", "handleAct('profile')"]]) {
+      try {
+        await p.evaluate(js); await p.waitForTimeout(600);
+        const miss = await p.evaluate(k => (Tour.STEPS[k] || []).filter(s => s.sel && !document.querySelector(s.sel)).map(s => s.sel), k);
+        check(`初回の案内：${k}`, !miss.length, miss.length ? `見つからない場所：${miss.join(" / ")}` : "");
+        await p.evaluate(() => { if (typeof Decks !== "undefined") Decks.editing = null; });
+      } catch (e) { check(`初回の案内：${k}`, false, String(e.message).slice(0, 200)); }
+    }
     // CPU 戦を1試合（自分の側も CPU の考え方で動かす）
     out.at = "CPU戦の対戦";
     await p.evaluate(() => { document.getElementById("overlay").hidden = true; startCpuGame("normal"); });
