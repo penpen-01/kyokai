@@ -122,8 +122,8 @@ const Tut = {
       steps: (T, s) => {
         const myTurn = () => S.phase === "play" && S.turn === ME && !busy;
         return [
-          { show: () => S.phase === "rps", done: () => S.phase !== "rps", allow: { rps: true }, hl: () => "#app .rk-card", tap: true,
-            say: "対戦は<b>じゃんけん</b>から。好きな手を<b>タップ</b>しよう。" },
+          { show: () => S.phase === "rps", done: () => S.phase !== "rps", allow: { rps: true }, hl: () => "#app .rk-card", one: 1, nodim: true, tap: true,
+            say: "対戦は<b>じゃんけん</b>から。グー・チョキ・パーの<b>どれか1つ</b>をタップしよう。" },
           { show: () => S.phase === "choose" && S.rpsWinner === ME, done: () => S.phase !== "choose", allow: { second: true }, hl: () => ".pg-opt.second", tap: true,
             say: "勝つと<b>先攻・後攻</b>を選べる。先攻は先に動ける。後攻は<b>境界の欠片</b>がもらえる。今回は<b>後攻</b>！" },
           { show: () => S.phase === "mulligan" && S.mull[ME] == null && !!document.querySelector(".mullp .pg-btns"), done: () => S.mull[ME] != null, allow: { keep: true }, hl: () => '.mullp [data-act="mull"][data-v="0"]', tap: true,
@@ -143,17 +143,26 @@ const Tut = {
       } },
 
     { id: "battle", group: "基本", title: "練習試合をしよう", desc: "ここまでの全部を使って、最後まで1戦する", icon: "pegasus", free: true,
-      setup: { turnNo: 1, me: { hp: 10, e: 1, hand: ["squire", "pegasus", "st-spark", "st-golem"], draws: ["st-wolf", "pegasus", "st-knight", "st-wolf", "garm", "st-spark", "st-knight", "st-giant", "st-wolf", "garm"] },
-        op: { hp: 10, hand: ["eye", "st-recruit", "eye"], draws: ["eye", "st-recruit", "eye", "eye", "st-recruit", "eye", "eye", "st-recruit", "eye", "eye"] } },   // 相手は弱めのカードだけ（はじめての人が負けにくいように）
+      setup: { turnNo: 1, me: { e: 1, hand: ["squire", "pegasus", "st-spark", "st-golem"], draws: ["st-wolf", "st-water", "archer", "bolt", "st-knight", "garm", "pegasus", "st-spark", "st-wolf", "st-giant"] },
+        op: { hp: 10, hand: ["eye", "st-recruit", "squire"], draws: ["st-golem", "archer", "st-recruit", "st-spark", "eye", "squire", "st-golem", "archer", "squire", "st-recruit"] } },   // 相手は少し弱め・同じカードは3枚まで（12-07 オーナー：アイだらけだと、何枚でも入れられると思われる）
       steps: (T, s) => {
         const myTurn = () => S.phase === "play" && S.turn === ME && !busy;
-        const ready = () => T.me().field.some(u => u.ready);
+        /* その場に合った一言（止めない）。上から順に、当てはまる最初の1つ */
+        const tip = () => {
+          const me = T.me(), op = T.op(), can = id => DEF[id] && DEF[id].cost <= me.e;
+          if (S.turnNo <= 2 && !me.played) return "エナジーの範囲で、カードを<b>場へ引っぱって</b>出そう。";
+          const kill = [["st-spark", 2], ["bolt", 4]].find(([id, n]) => me.hand.includes(id) && can(id) && op.field.some(u => u.hp <= n));
+          if (kill) return `<b>${DEF[kill[0]].name}</b>で、相手のキャラを倒せるよ。相手のキャラの上まで引っぱろう。`;
+          const ready = me.field.some(u => u.ready), guard = op.field.find(u => kw(u, "guard"));
+          if (guard && ready) return `相手の<b>${esc(DEF[guard.id].name)}</b>は<b>守護</b>。先に倒さないと、顔を攻撃できない。`;
+          if (ready) return "<b>光っているキャラ</b>で攻撃！相手のキャラか、<b>相手の顔</b>まで引っぱろう。";
+          if (me.hp <= 12 && me.hand.includes("st-water") && can("st-water")) return "体力が減ってきたら、<b>癒しの水</b>で回復しよう。";
+          if (me.hand.some(id => can(id) && (DEF[id].type !== "char" || me.field.length < CONFIG.FIELD_MAX))) return "まだ出せるカードがあるよ。エナジーを使い切ろう。";
+          return "やることがなくなったら、右のボタンで<b>ターン終了</b>。";
+        };
         return [
-          { show: myTurn, next: true, say: "ここからは<b>自由に</b>戦ってみよう！体力はおたがい<b>10</b>。先に相手を0にしたほうが勝ち。" },
-          { show: myTurn, hint: true, done: () => T.me().played > 0 || S.turn !== ME, say: "エナジーの範囲で、カードを場へ引っぱって出そう。" },
-          { show: () => myTurn() && T.me().played > 0, hint: true, done: () => S.turn !== ME, say: "出し終わったら、右のボタンで<b>ターン終了</b>。" },
-          { show: () => myTurn() && ready(), hint: true, done: () => !ready() || S.turn !== ME, say: "<b>光っているキャラ</b>は攻撃できる。相手のキャラか、相手の顔まで引っぱろう。" },
-          { show: () => myTurn() && S.turnNo >= 5, hint: true, done: () => S.turn !== ME, say: "分からないカードは<b>長押し</b>で効果を見よう。その調子！" }
+          { show: myTurn, next: true, say: "ここからは<b>自由に</b>戦ってみよう！相手の体力は練習なので<b>10</b>。先に0にしたほうが勝ち。" },
+          { show: myTurn, hint: true, done: () => false, say: tip }
         ];
       } },
 
@@ -320,7 +329,9 @@ const Tut = {
   },
   q(sel) { if (!sel) return []; const out = []; sel.split(",").map(x => x.trim()).filter(Boolean).forEach(x => { try { document.querySelectorAll(x).forEach(e => out.push(e)); } catch (e) {} }); return out; },
   draw(s) {
-    const key = `${this.L.id}-${this.i}`;
+    const say = typeof s.say === "function" ? s.say() : s.say;
+    if (!say) { this.hide(); return; }
+    const key = `${this.L.id}-${this.i}-${typeof s.say === "function" ? say.length + say.slice(0, 12) : ""}`;
     // 吹き出し
     let b = document.getElementById("tutbox");
     if (!b) { b = document.createElement("div"); b.id = "tutbox"; b.setAttribute("role", "status"); document.body.appendChild(b); }
@@ -328,25 +339,29 @@ const Tut = {
       b.dataset.k = key;
       const n = this.steps().length;
       b.innerHTML = `<div class="tut-in"><span class="tut-face" aria-hidden="true" ${DEF.squire && DEF.squire.art ? `style="background-image:url('${esc(DEF.squire.art)}')"` : ""}></span>
-        <div class="tut-txt"><small>${esc(this.L.title)}　${this.i + 1} / ${n}</small><p>${s.say}</p>${s.next ? `<span class="tut-tapnext">${s.final ? "タップで終わる" : "タップで次へ"} ▶</span>` : ""}</div>
+        <div class="tut-txt"><small>${esc(this.L.title)}　${this.i + 1} / ${n}</small><p>${say}</p>${s.next ? `<span class="tut-tapnext">${s.final ? "タップで終わる" : "タップで次へ"} ▶</span>` : ""}</div>
         <button type="button" class="tut-x" data-act="tutQuit" aria-label="チュートリアルをやめる">やめる</button></div>`;
       b.classList.remove("in"); void b.offsetWidth; b.classList.add("in");
     }
     b.hidden = false; b.classList.toggle("hint", !!s.hint);
+    b.classList.toggle("faded", typeof drag !== "undefined" && !!(drag && drag.started));   // カードを引っぱっている間は薄く（相手の顔や体力が見えるように）
     // カードを大きく
     this.drawCard(s);
     // 光らせる場所（重なる枠は1つにまとめる。手札のカードは少し持ち上げて、隣と見分けやすく）
     const dr = s.drag ? s.drag() : null;
-    const els = s.card ? [] : this.q(dr ? dr.filter(Boolean).join(", ") : (s.hl ? s.hl() : (s.preview ? s.preview() : "")));
+    let els = s.card ? [] : this.q(dr ? dr.filter(Boolean).join(", ") : (s.hl ? s.hl() : (s.preview ? s.preview() : "")));
+    if (s.one != null && els.length) els = [els[Math.min(s.one, els.length - 1)]];   // じゃんけんは1枚だけ指す（3枚とも光らせるとごちゃごちゃ）
+    const sheetBtn = s.tap && s.allow && s.allow.play ? document.querySelector('#sheet:not([hidden]) [data-act="play"]:not([disabled])') : null;
+    if (sheetBtn) els = [sheetBtn];   // カードをタップして説明が開いたら、次は「出す」を光らせる
     document.querySelectorAll(".tut-lift").forEach(e => { if (!els.includes(e)) e.classList.remove("tut-lift"); });
     els.forEach(e => { if (e.closest(".hand") && e.matches(".card")) e.classList.add("tut-lift"); });
-    this.drawSpot(s.card ? [] : this.merge(els.map(e => e.getBoundingClientRect()).filter(r => r.width && r.height)), !s.hint && (!!s.card || els.length > 0));
+    this.drawSpot(s.card ? [] : this.merge(els.map(e => e.getBoundingClientRect()).filter(r => r.width && r.height)), !s.hint && !s.nodim && (!!s.card || els.length > 0));
     // 長押しの説明（本物の表示）を出したままにする
     document.documentElement.classList.toggle("tut-pv", !!s.preview);   // 長押しの説明を暗幕より手前に
     if (s.preview) { const el = this.q(s.preview())[0]; if (el && (!this._pv || this._pv !== key || $("#preview").hidden)) { this._pv = key; showPreview(el); } }
     else if (this._pv) { this._pv = null; hidePreview(); }
     // 指
-    this.drawFinger(s, dr);
+    this.drawFinger(sheetBtn || s.one != null ? { tap: true, hl: () => "__el__", _el: els[0] } : s, dr);
     // 説明だけの場面：どこをタップしても進む
     let c = document.getElementById("tutcatch");
     if (s.next && !s.hint) { if (!c) { c = document.createElement("button"); c.type = "button"; c.id = "tutcatch"; c.dataset.act = "tutNext"; c.setAttribute("aria-label", "次へ"); document.body.appendChild(c); } c.hidden = false; }
@@ -383,7 +398,7 @@ const Tut = {
   drawFinger(s, dr) {
     let f = document.getElementById("tutfinger");
     const want = dr ? "drag" : s.hold ? "hold" : s.tap ? "tap" : "";
-    const tgt = dr ? null : (s.tap || s.hold) && s.hl ? this.q(s.hl())[0] : null;
+    const tgt = dr ? null : s._el ? s._el : (s.tap || s.hold) && s.hl ? this.q(s.hl())[0] : null;
     if (!want || (dr && !(dr[0] && dr[1])) || ((s.tap || s.hold) && !tgt)) { if (f) f.hidden = true; return; }
     if (!f) { f = document.createElement("div"); f.id = "tutfinger"; f.innerHTML = `<span class="tf-card" aria-hidden="true"></span><span class="tf-ring" aria-hidden="true"></span>${this.FINGER}`; document.body.appendChild(f); }
     f.hidden = false;
@@ -415,6 +430,7 @@ const Tut = {
   place(b, s, els) {
     const H = innerHeight, h = b.offsetHeight || 120, top0 = 8 + (parseInt(getComputedStyle(document.documentElement).paddingTop) || 0);
     if (s.card) { b.style.top = Math.round(H - h - 12) + "px"; return; }
+    if (s.hint) { const m = document.querySelector("#app .mid") || document.querySelector("#app .graves"); const r = m && m.getBoundingClientRect(); b.style.top = Math.round(r ? r.top + r.height / 2 - h / 2 : H * 0.4 - h / 2) + "px"; return; }   // 止めない案内は真ん中の段に（相手の顔・体力と手札をふさがない）
     const rects = els.map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
     const cands = [top0, H * 0.36 - h / 2, H - h - 12];
     const over = t => rects.reduce((a, r) => a + Math.max(0, Math.min(t + h, r.bottom + 30) - Math.max(t, r.top - 30)), 0);

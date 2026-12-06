@@ -460,6 +460,7 @@ const Packs = {
       </div>
       ${this.detailHTML()}
     </div>`, "start", true);
+    if (!L.test && typeof Tour !== "undefined") Tour.maybe("packres");
   },
 
   /* 10連の結果：1パック＝1行で、上から順に一気にめくれる。SR 以上は光る。上に当たりのまとめ */
@@ -492,6 +493,7 @@ const Packs = {
       ${this.detailHTML()}
     </div>`, "start", true);
     if (play) this.revealMulti(all);
+    if (!L.test && typeof Tour !== "undefined") Tour.maybe("packres");
   },
 
   /* 10連：上から順にめくる。UR・レジェンドの番が来たら、めくる直前にカットインを入れる。画面をタップすると残りを一気に表示 */

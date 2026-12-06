@@ -143,7 +143,7 @@ const FirstRun = {
     document.body.appendChild(box);
   },
 
-  handleAct(act) {
+  handleAct(act, el) {
     if (Tour.handleAct(act)) return true;
     switch (act) {
       case "frName": {
@@ -158,7 +158,8 @@ const FirstRun = {
       case "frImgClose": document.querySelectorAll(".fr-imgbox").forEach(e => e.remove()); return true;
       case "frCertOk": Account.isNew = false; this.set(null); Guide.fresh = true; showStart(); return true;
       case "trialStart": Trial.start(); return true;
-      case "guideHide": Guide.hidden = true; showStart(); return true;
+      case "guideHide": Guide.mark(el && el.dataset.k); showStart(); return true;
+      case "guideGo": Guide.mark(el && el.dataset.k); handleAct(el.dataset.to, el); return true;
       case "questBegin": Quest.show("beginner"); return true;
       case "trialEnd": Trial.end(); return true;
     }
@@ -173,29 +174,32 @@ document.addEventListener("input", e => { if (e.target && e.target.id === "fr-na
    ========================================================= */
 const Guide = {
   fresh: false,
-  /* 今の一歩：{ say, act, label } か null。上から順に、まだのものを1つだけ */
+  /* 今の一歩：{ key, say, act, label } か null。上から順に、まだのものを1つだけ。
+     一度ボタンを押したか×で閉じた案内（Account.data.gdone）は、もう出さない（12-07 オーナー：遊ぶペースは人それぞれ。後回しにしたものをずっと勧めない） */
   next() {
     if (!Account.data || !["ready", "offline"].includes(Account.status) || typeof Quest === "undefined" || !Quest.ok || !Quest.ok()) return null;
-    if (Account.data.guideOff || this.hidden) return null;
+    if (Account.data.guideOff) return null;
     const d = Account.data;
     if (d.created && Date.now() - d.created > 14 * 864e5) return null;   // 始めて2週間までの人だけ（前から遊んでいる人のホームに出し続けない）
+    const done = new Set(d.gdone || []), ok = k => !done.has(k);
     const packs = (d.packLog || []).length;
     const wins = Object.values(((d.st || {}).winLv) || {}).reduce((a, n) => a + (+n || 0), 0);   // CPU戦で勝った数（強さごと。チュートリアルは数えない）
     const tutL = d.tutL || [];
-    if (typeof Tut !== "undefined" && !Tut.FIRST.every(x => tutL.includes(x)) && d.tut !== "done") return { say: "まずは<b>チュートリアル</b>で遊び方を覚えよう！", act: "tutorial", label: "チュートリアルへ" };
-    // メールの贈り物（レジェンドの選択券など）
+    const L = [];
+    if (typeof Tut !== "undefined" && !Tut.FIRST.every(x => tutL.includes(x)) && d.tut !== "done") L.push({ key: "tut", say: "まずは<b>チュートリアル</b>で遊び方を覚えよう！", act: "tutorial", label: "チュートリアルへ" });
     const picks = typeof Inbox !== "undefined" && Inbox.myPicks ? Inbox.myPicks() : [];
-    if (picks.length) { const pd = Inbox.pickDef(picks[0][0]); return { say: `<b>${esc((pd && pd.name) || "選択券")}</b>を持っているよ！好きなカードを1枚もらおう。`, act: "inboxMail", label: "メールへ" }; }
-    if (typeof Inbox !== "undefined" && Inbox.unclaimed && Inbox.unclaimed() > 0) return { say: "<b>メール</b>に贈り物が届いているよ。受け取っておこう！", act: "inboxMail", label: "メールへ" };
-    if (!packs && (Account.gold >= 100 || Account.tickets > 0)) return { say: `持っている<b>${Account.gold.toLocaleString()}G</b>${Account.tickets ? `と<b>パック券${Account.tickets}枚</b>` : ""}で、<b>パックを開けて</b>カードを増やそう！`, act: "packs", label: "パックへ" };
-    if (!wins) return { say: "カードが増えたね。次は<b>CPU戦の初級</b>で1勝してみよう。勝つとGがもらえるよ。", act: "cpu", label: "CPU戦へ" };
-    if (Quest.showBeginner && Quest.showBeginner() && !Quest.beginnerDone()) return { say: "<b>初心者歓迎クエスト</b>を全部クリアすると、<b>レジェンド入りのデッキ</b>がもらえる！", act: "questBegin", label: "クエストへ" };
-    if (typeof Tut !== "undefined" && !d.tutAll) return { say: `チュートリアルの<b>基本</b>を全部クリアすると<b>${TUT_ALL_GOLD.toLocaleString()}G</b>（30連分）！`, act: "tutorial", label: "チュートリアルへ" };
+    if (picks.length) { const pd = Inbox.pickDef(picks[0][0]); L.push({ key: "pick", say: `<b>${esc((pd && pd.name) || "選択券")}</b>を持っているよ！好きなカードを1枚もらえる。`, act: "inboxMail", label: "メールへ" }); }
+    else if (typeof Inbox !== "undefined" && Inbox.unclaimed && Inbox.unclaimed() > 0) L.push({ key: "mail", say: "<b>メール</b>に贈り物が届いているよ。", act: "inboxMail", label: "メールへ" });
+    if (!packs && (Account.gold >= 100 || Account.tickets > 0)) L.push({ key: "packs", say: `持っている<b>${Account.gold.toLocaleString()}G</b>${Account.tickets ? `と<b>パック券${Account.tickets}枚</b>` : ""}で、<b>パックを開けて</b>カードを増やそう！`, act: "packs", label: "パックへ" });
+    if (packs && !d.dk) L.push({ key: "deck", say: "パックで出たカードを、<b>デッキ</b>に入れてみよう。強いカードと入れかえるだけでOK！", act: "decks", label: "デッキへ" });
+    if (!wins) L.push({ key: "cpu", say: "<b>CPU戦の初級</b>で1勝してみよう。勝つとGがもらえるよ。", act: "cpu", label: "CPU戦へ" });
+    if (Quest.showBeginner && Quest.showBeginner() && !Quest.beginnerDone()) L.push({ key: "begin", say: "<b>初心者歓迎クエスト</b>を全部クリアすると、<b>レジェンド入りのデッキ</b>がもらえるよ。", act: "questBegin", label: "クエストへ" });
+    if (typeof Tut !== "undefined" && !d.tutAll) L.push({ key: "tutall", say: `チュートリアルの<b>基本</b>を全部クリアすると<b>${TUT_ALL_GOLD.toLocaleString()}G</b>（30連分）！`, act: "tutorial", label: "チュートリアルへ" });
     const st = Quest.guideOrdered(), i = st.findIndex(x => !x.done);
-    if (i < 0) return null;
-    const x = st[i];
-    return { say: x.short || `次は「<b>${esc(x.t)}</b>」だ。`, act: (x.go[0] || [])[0] || "quests", label: (x.go[0] || [])[1] || "クエストへ", step: i };
+    if (i >= 0) { const x = st[i]; L.push({ key: "step" + i, say: x.short || `次は「<b>${esc(x.t)}</b>」だ。`, act: (x.go[0] || [])[0] || "quests", label: (x.go[0] || [])[1] || "クエストへ" }); }
+    return L.find(x => ok(x.key)) || null;
   },
+  mark(k) { const d = Account.data; if (!d || !k) return; d.gdone = [...new Set([...(d.gdone || []), k])]; Account.save(); },
   /* パックの画面：はじめて開く人に、どのパックをどう引くかを示す */
   packHint() {
     const d = Account.data; if (!d || (d.packLog || []).length || !["ready", "offline"].includes(Account.status)) return;
@@ -208,8 +212,8 @@ const Guide = {
   html() {
     const n = this.next(); if (!n) return "";
     return `<div class="hguide" role="note"><span class="hg-face" ${FirstRun.face()} aria-hidden="true"></span>
-      <div class="hg-bub"><p><small>見習い剣士</small>${n.say}</p><button type="button" class="btn sm primary" data-act="${esc(n.act)}">${esc(n.label)}</button></div>
-      <button type="button" class="hg-x" data-act="guideHide" aria-label="案内を閉じる">×</button></div>`;
+      <div class="hg-bub"><p><small>見習い剣士</small>${n.say}</p><button type="button" class="btn sm primary" data-act="guideGo" data-k="${esc(n.key)}" data-to="${esc(n.act)}">${esc(n.label)}</button></div>
+      <button type="button" class="hg-x" data-act="guideHide" data-k="${esc(n.key)}" aria-label="この案内を閉じる">×</button></div>`;
   }
 };
 
@@ -226,6 +230,7 @@ const Tour = {
     if (k === "shop" && typeof Keeper !== "undefined") { const kp = Keeper.cur(); if (kp) return { name: kp.name, face: Keeper.src(kp, "talk1"), keeper: true }; }
     if (k === "decks" || k === "edit") return { name: "知識の神官", face: d("sage") };
     if (k === "profile") return { name: "双子の妖精", face: d("f-twins") };
+    if (k === "packres") return { name: "花摘みの少女", face: d("n-flowergirl") };
     return { name: "見習い剣士", face: d("squire") };
   },
   STEPS: {
@@ -249,6 +254,11 @@ const Tour = {
       { sel: ".sh-cat.c-ticket", say: "魔石は<b>パック券</b>にも替えられるぜ。" },
       { sel: ".sh-cat.c-info", say: "<b>情報屋</b>じゃ、ボス戦の攻略や便利な品をGで売ってる。また来な！" }
     ],
+    packres: [
+      { sel: ".ms-grid, .rs-grid", say: "おめでとう！出たカードは、もう<b>きみのもの</b>。カードを押すと効果が見られるよ。" },
+      { sel: '.msb-btns [data-act="packs"], .rs-btns [data-act="packs"]', say: "ここを押すと、<b>パックの一覧</b>に戻れる。" },
+      { sel: '.ms-panel .topbar .btn, .rs .topbar .btn', say: "出たカードは<b>デッキ</b>に入れて使おう。パックの画面の下の「<b>デッキ</b>」から行けるよ！" }
+    ],
     profile: [
       { sel: ".pf-card", say: "ここは<b>プロフィール</b>！対戦の相手に見える、きみの<b>名前・称号・アイコン</b>だよ。" },
       { sel: '[data-act="nameEdit"]', say: "名前はここから、<b>いつでも変えられる</b>よ！" },
@@ -268,9 +278,12 @@ const Tour = {
     setTimeout(() => this.draw(), 60);
   },
   steps() { return (this.STEPS[this.key] || []).filter(s => !s.sel || document.querySelector(s.sel)); },
+  /* 案内を始めてよいか（10連のめくりの演出が終わるまで待つ） */
+  ready(k) { return k !== "packres" || (!document.querySelector("#overlay .hidden-until") && !document.getElementById("cutin") && !document.getElementById("ms-skip")); },
   draw() {
     if (!this.key) return;
     if (document.getElementById("overlay").hidden || (typeof S !== "undefined" && S && !S.over)) { this.end(false); return; }
+    if (!this.ready(this.key)) { Tut.hide(); return; }
     const L = this.steps(), s = L[this.i];
     if (!s) { this.end(true); return; }
     const W = this.who(this.key), k = `${this.key}-${this.i}`;

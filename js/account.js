@@ -152,6 +152,7 @@ const Account = {
       ...(d.tutAll ? { tutAll: 1 } : {}),   // チュートリアル全部クリアの報酬を受け取った   // はじめての流れの途中（js/first.js）
       ...(d.dk ? { dk: 1 } : {}),   // デッキ編成を開いたことがある（進め方の「自分のデッキを作る」）
       ...(d.guideOff ? { guideOff: 1 } : {}),
+      ...(Array.isArray(d.gdone) ? { gdone: [...new Set(d.gdone.filter(x => /^[a-z0-9]{1,12}$/.test(x)))] } : {}),   // ホームの案内で、押した・閉じたもの
       ...(Array.isArray(d.tips) ? { tips: [...new Set(d.tips.filter(x => /^[a-z]{1,12}$/.test(x)))] } : {}),   // 見た画面の案内（js/first.js の Tour）   // ホームの「次はこれ」を閉じた   // チュートリアル：done＝クリアして報酬を受け取った・skip＝誘いをスキップ   // クエストの進み具合（js/quest.js）
       // 選択券（選択券のID → 枚数）。メールで受け取り、好きなカード1枚と交換する
       picks: Object.fromEntries(Object.entries(d.picks || {}).filter(([k, v]) => /^[\w-]{1,40}$/.test(k) && +v > 0).map(([k, v]) => [k, Math.floor(+v)])),
