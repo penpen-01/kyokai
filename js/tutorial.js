@@ -89,18 +89,20 @@ const Tut = {
         ];
       } },
 
-    { id: "attack", group: "基本", title: "攻撃しよう", desc: "キャラどうしの戦いと、相手への直接攻撃", icon: "st-wolf",
-      setup: { turnNo: 5, me: { e: 3, hand: [], field: [{ id: "sage" }, { id: "st-wolf" }] }, op: { hp: 4, field: [{ id: "st-golem" }] } },
+    { id: "attack", group: "基本", title: "攻撃しよう", desc: "相打ち・一方的な勝ち・相手への直接攻撃", icon: "st-wolf",
+      setup: { turnNo: 5, me: { e: 3, hand: [], field: [{ id: "squire" }, { id: "st-knight" }, { id: "st-wolf" }] }, op: { hp: 4, field: [{ id: "squire" }, { id: "eye" }] } },
       steps: (T, s) => [
         { hl: () => s.face(OP), next: true, say: "相手の体力は残り<b>4</b>（練習なので少なめ）。場のキャラで攻撃しよう。" },
-        { drag: () => [s.unit("me", "sage"), s.unit("op", "st-golem")], allow: { attack: "sage", to: "st-golem" }, done: () => { const u = T.myUnit("sage"); return !u || u.hp < 3; },
-          say: "まずはキャラどうしで戦おう。<b>知識の神官</b>（攻撃2・体力3）を<b>ゴーレム</b>（攻撃2・体力3）まで引っぱる。" },
-        { hl: () => `${s.unit("me", "sage")}, ${s.unit("op", "st-golem")}`, next: true,
-          say: "戦うと、<b>お互いに相手の攻撃力ぶんのダメージ</b>を受ける。どちらも体力3から2減って、<b>残り1</b>。" },
-        { hl: () => `${s.unit("me", "sage")}, ${s.unit("op", "st-golem")}`, next: true,
-          say: "体力が<b>0になったキャラだけ</b>が倒れる。今回は、どちらも生き残った。" },
+        { drag: () => [s.unit("me", "squire"), s.unit("op", "squire")], allow: { attack: "squire", to: "squire" }, done: () => !T.myUnit("squire"),
+          say: "まずは<b>同じ強さ</b>どうし。あなたの<b>見習い剣士</b>（攻撃2・体力1）を、相手の見習い剣士まで引っぱる。" },
+        { hl: () => `${s.grave(OP)}, ${s.grave(ME)}`, next: true,
+          say: "戦うと、<b>お互いに相手の攻撃力ぶんのダメージ</b>。どちらも体力が0になって、<b>両方倒れた</b>（相打ち）。" },
+        { drag: () => [s.unit("me", "st-knight"), s.unit("op", "eye")], allow: { attack: "st-knight", to: "eye" }, done: () => !T.opUnit("eye"),
+          say: "次は強い<b>若き騎士</b>（攻撃4・体力5）で、<b>偵察機アイ</b>（攻撃1・体力1）を攻撃。" },
+        { hl: () => s.unit("me", "st-knight"), next: true,
+          say: "アイは倒れ、騎士は<b>1ダメージ</b>だけ。強いキャラなら<b>一方的に勝てる</b>。" },
         { drag: () => [s.unit("me", "st-wolf"), s.face(OP)], allow: { attack: "st-wolf", to: "player" }, done: () => S.over,
-          say: "次は<b>森の狼</b>（攻撃4）を、<b>相手の顔</b>まで引っぱって直接攻撃！" }
+          say: "最後は<b>森の狼</b>（攻撃4）を<b>相手の顔</b>まで引っぱって、とどめ！" }
       ] },
 
     { id: "spell", group: "基本", title: "魔法を使おう", desc: "相手のキャラにダメージ・自分の体力を回復", icon: "st-spark",
@@ -143,26 +145,31 @@ const Tut = {
       } },
 
     { id: "battle", group: "基本", title: "練習試合をしよう", desc: "ここまでの全部を使って、最後まで1戦する", icon: "pegasus", free: true,
-      setup: { turnNo: 1, me: { e: 1, hand: ["squire", "pegasus", "st-spark", "st-golem"], draws: ["st-wolf", "st-water", "archer", "bolt", "st-knight", "garm", "pegasus", "st-spark", "st-wolf", "st-giant"] },
+      setup: { turnNo: 1, me: { e: 1, hand: ["squire", "eye", "pegasus", "st-spark", "st-golem"], draws: ["sage", "st-wolf", "dragon", "st-knight", "garm", "st-water", "pegasus", "bolt", "st-wolf", "st-giant"] },   // 引くカード（アイ・神官）と全体攻撃（炎竜）で、気持ちよく勝てるように
         op: { hp: 10, hand: ["eye", "st-recruit", "squire"], draws: ["st-golem", "archer", "st-recruit", "st-spark", "eye", "squire", "st-golem", "archer", "squire", "st-recruit"] } },   // 相手は少し弱め・同じカードは3枚まで（12-07 オーナー：アイだらけだと、何枚でも入れられると思われる）
       steps: (T, s) => {
         const myTurn = () => S.phase === "play" && S.turn === ME && !busy;
-        /* その場に合った一言（止めない）。上から順に、当てはまる最初の1つ */
+        /* その場に合った一言（止めない）。上から順に、当てはまる最初の1つ。同じ一言は1回だけ・5秒で消える（12-07 オーナー：毎回は出さなくていい） */
+        const seen = new Set();
+        let cur = null, at = 0;
+        const once = (k, t) => { if (cur && cur.k === k) return t; if (seen.has(k)) return null; seen.add(k); cur = { k }; at = Date.now(); return t; };
+        const tipNow = () => { const t = tip(); if (cur && Date.now() - at > 5000) { cur = null; return ""; } return t || ""; };
         const tip = () => {
           const me = T.me(), op = T.op(), can = id => DEF[id] && DEF[id].cost <= me.e;
-          if (S.turnNo <= 2 && !me.played) return "エナジーの範囲で、カードを<b>場へ引っぱって</b>出そう。";
+          if (S.turnNo <= 2 && !me.played) return once("play", "エナジーの範囲で、カードを<b>場へ引っぱって</b>出そう。");
+          if (me.hand.includes("dragon") && can("dragon") && op.field.length >= 2) return once("dragon", "<b>炎竜</b>は、出すと<b>相手キャラ全体に2ダメージ</b>。小さいキャラがたくさんいる今がチャンス！");
           const kill = [["st-spark", 2], ["bolt", 4]].find(([id, n]) => me.hand.includes(id) && can(id) && op.field.some(u => u.hp <= n));
-          if (kill) return `<b>${DEF[kill[0]].name}</b>で、相手のキャラを倒せるよ。相手のキャラの上まで引っぱろう。`;
+          if (kill) return once("kill", `<b>${DEF[kill[0]].name}</b>で、相手のキャラを倒せるよ。相手のキャラの上まで引っぱろう。`);
           const ready = me.field.some(u => u.ready), guard = op.field.find(u => kw(u, "guard"));
-          if (guard && ready) return `相手の<b>${esc(DEF[guard.id].name)}</b>は<b>守護</b>。先に倒さないと、顔を攻撃できない。`;
-          if (ready) return "<b>光っているキャラ</b>で攻撃！相手のキャラか、<b>相手の顔</b>まで引っぱろう。";
-          if (me.hp <= 12 && me.hand.includes("st-water") && can("st-water")) return "体力が減ってきたら、<b>癒しの水</b>で回復しよう。";
-          if (me.hand.some(id => can(id) && (DEF[id].type !== "char" || me.field.length < CONFIG.FIELD_MAX))) return "まだ出せるカードがあるよ。エナジーを使い切ろう。";
-          return "やることがなくなったら、右のボタンで<b>ターン終了</b>。";
+          if (guard && ready) return once("guard", `相手の<b>${esc(DEF[guard.id].name)}</b>は<b>守護</b>。先に倒さないと、顔を攻撃できない。`);
+          if (ready) return once("attack", "<b>光っているキャラ</b>で攻撃！相手のキャラか、<b>相手の顔</b>まで引っぱろう。");
+          if (me.hp <= 12 && me.hand.includes("st-water") && can("st-water")) return once("heal", "体力が減ってきたら、<b>癒しの水</b>で回復しよう。");
+          if (S.turnNo <= 4 && !me.hand.some(id => can(id))) return once("end", "やることがなくなったら、右のボタンで<b>ターン終了</b>。");
+          return null;
         };
         return [
           { show: myTurn, next: true, say: "ここからは<b>自由に</b>戦ってみよう！相手の体力は練習なので<b>10</b>。先に0にしたほうが勝ち。" },
-          { show: myTurn, hint: true, done: () => false, say: tip }
+          { show: myTurn, hint: true, done: () => false, say: tipNow }
         ];
       } },
 
@@ -430,7 +437,7 @@ const Tut = {
   place(b, s, els) {
     const H = innerHeight, h = b.offsetHeight || 120, top0 = 8 + (parseInt(getComputedStyle(document.documentElement).paddingTop) || 0);
     if (s.card) { b.style.top = Math.round(H - h - 12) + "px"; return; }
-    if (s.hint) { const m = document.querySelector("#app .mid") || document.querySelector("#app .graves"); const r = m && m.getBoundingClientRect(); b.style.top = Math.round(r ? r.top + r.height / 2 - h / 2 : H * 0.4 - h / 2) + "px"; return; }   // 止めない案内は真ん中の段に（相手の顔・体力と手札をふさがない）
+    if (s.hint) { const hd = document.querySelector("#app .hand"), r = hd && hd.getBoundingClientRect(); b.style.top = Math.round(r ? r.top - h - 8 : H * 0.6) + "px"; return; }   // 止めない案内は手札のすぐ上（ターン終了・墓地・相手の顔をふさがない。5秒で消える）
     const rects = els.map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
     const cands = [top0, H * 0.36 - h / 2, H - h - 12];
     const over = t => rects.reduce((a, r) => a + Math.max(0, Math.min(t + h, r.bottom + 30) - Math.max(t, r.top - 30)), 0);
@@ -441,6 +448,7 @@ const Tut = {
   hide() {
     ["tutbox", "tutcatch", "tutfinger", "tutcard"].forEach(id => { const e = document.getElementById(id); if (e) e.hidden = true; });
     document.querySelectorAll(".tut-lift").forEach(e => e.classList.remove("tut-lift"));
+    const tb = document.getElementById("tutbox"); if (tb) tb.classList.remove("faded", "hint");
     if (this._pv) { this._pv = null; try { hidePreview(); } catch (e) {} }
     document.documentElement.classList.remove("tut-pv");
     const sp = document.getElementById("tutspot"); if (sp) sp.style.display = "none";

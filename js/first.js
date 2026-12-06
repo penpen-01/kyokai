@@ -207,7 +207,7 @@ const Guide = {
     const p = PACKS.find(x => x.id === Packs.cur), ten = p ? p.price * 10 : 1000, canTen = Account.gold >= ten;
     const btn = box.querySelector(`.pk2.on .pk-btn.${canTen ? "ten" : "one"}`); if (btn) btn.classList.add("tut-point");
     box.insertAdjacentHTML("beforeend", `<div class="pk-guide hguide" role="note"><span class="hg-face" ${FirstRun.face()} aria-hidden="true"></span>
-      <div class="hg-bub"><p><small>見習い剣士</small>はじめは<b>${esc(p ? Packs.shortName(p) : "第1弾")}</b>がおすすめ。${canTen ? `<b>10パック</b>をまとめて開けよう！` : `<b>1パック</b>開けてみよう！`}</p></div></div>`);
+      <div class="hg-bub"><p><small>見習い剣士</small>${box.querySelectorAll(".pk2").length > 1 ? `はじめは<b>${esc(p ? Packs.shortName(p) : "第1弾")}</b>がおすすめ。` : ""}${canTen ? `<b>10パック</b>をまとめて開けてみよう！` : `<b>1パック</b>開けてみよう！`}</p></div></div>`);
   },
   html() {
     const n = this.next(); if (!n) return "";
@@ -296,7 +296,7 @@ const Tour = {
         <button type="button" class="tut-x" data-act="tourSkip" aria-label="案内をとじる">とじる</button></div>`;
       b.classList.remove("in"); void b.offsetWidth; b.classList.add("in");
     }
-    b.hidden = false; b.classList.remove("hint");
+    b.hidden = false; b.classList.remove("hint", "faded");   // 対戦で薄くした印が残っていると、案内が暗く見えた（12-07）
     const els = s.sel ? [document.querySelector(s.sel)].filter(Boolean) : [];
     if (els[0] && this._sc !== k) { this._sc = k; const r = els[0].getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 90) { const o = document.getElementById("overlay"); o.scrollTop += r.bottom - (innerHeight - 96); } }   // 下の帯の上に来るように（ショップは上の店員が貼りついているので、真ん中だと隠れる）   // 画面の外なら見える所まで
     Tut.drawSpot(Tut.merge(els.map(e => e.getBoundingClientRect()).filter(r => r.width && r.height)), true);
