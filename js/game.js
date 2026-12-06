@@ -3481,6 +3481,7 @@ function showStart() {
   if (!BattleSave.asked && BattleSave.has()) { BattleSave.asked = true; if (BattleSave.ask()) return; }   // 落ちた対戦の続き
   if (typeof Skins !== "undefined") try { Skins.apply(); } catch (e) { console.error(e); }
   if (typeof Maint !== "undefined" && Maint.pending && !Maint.pass()) { Maint.screen(); return; }   // メンテナンスが始まった
+  if (typeof FirstRun !== "undefined" && FirstRun.go()) return;   // はじめての人：名前 → チュートリアル → 召喚士の証（js/first.js）
   if (typeof Inbox !== "undefined" && Inbox.checkLogin()) return;   // 今日初めて開いたら、先にログインボーナス
   if (typeof Arena !== "undefined") Arena.claim();   // 終わったアリーナの報酬（あれば小窓）
   const deck = Decks.selected();
@@ -3507,6 +3508,7 @@ function showStart() {
     </div>
     <div class="homemain">
       ${typeof Arena !== "undefined" && Arena.live() && !DATA_INFO.draft ? Arena.doorHTML() : Showcase.html()}
+      ${goldOK && typeof Guide !== "undefined" ? Guide.html() : ""}
       ${Account.status === "none" ? `<p class="onl-msg">サーバーに接続できないため、スターターデッキだけで遊べます（カードやGは保存されません）。</p>` : ""}
       ${DATA_INFO.draft ? `<p class="datainfo">編集中のカードデータで試遊しています（対人戦は使えません）</p>` : ""}
     </div>
@@ -3568,6 +3570,7 @@ function showOptions() {
       <button type="button" class="optrow" data-act="soundPanel"><b>音の設定</b><small>現在：${Sound.on ? "オン" : "オフ"}</small></button>
       ${Account.data && Account.status !== "free" ? `<button type="button" class="optrow" data-act="scMode"><b>ホームの飾り棚</b><small>現在：${Account.data.scMode === "fav" ? `お気に入り1（${esc(Account.favName(1))}）のカードだけを回す` : "持っているカードをすべて回す"}（押すと切り替え）</small></button>` : ""}
       <button type="button" class="optrow" data-act="ecoToggle" aria-pressed="${Eco.on}"><b>省エネモード</b><small>現在：${Eco.on ? "オン（ずっと動き続ける光や回転を止めて、本体の発熱と電池の減りをおさえる）" : "オフ"}</small></button>
+      ${adminOn() ? `<button type="button" class="optrow" data-act="trialStart"><b>体験モード（運営のみ）</b><small>まっさらな新規アカウントとして最初から遊ぶ。保存されず、「終わる」で元に戻る</small></button>` : ""}
       <button type="button" class="optrow" data-act="toTitleApp"><b>タイトル画面に戻る</b><small>起動したときの画面に戻る</small></button>
       <button type="button" class="optrow" data-act="appReload"><b>最新の状態に読み込み直す</b><small>アップデートが来たときに。アプリを閉じなくても、最新の状態でタイトル画面から始まります</small></button>
       <button type="button" class="optrow" data-act="fxToggle" aria-pressed="${Fx.on}"><b>カードの光の動き</b><small>現在：${Fx.on ? "オン" : "オフ（UR・レジェンドの光を止めて軽くする）"}</small></button>
@@ -4590,6 +4593,7 @@ function handleAct(act, el) {
       if (Serial.handleAct(act, el)) return;
       if (Packs.handleAct(act, el)) return;
       if (typeof Quest !== "undefined" && Quest.handleAct(act, el)) return;
+      if (typeof FirstRun !== "undefined" && FirstRun.handleAct(act, el)) return;
       if (typeof Tut !== "undefined" && Tut.handleAct(act, el)) return;
       if (typeof Maint !== "undefined" && Maint.handleAct(act, el)) return;
       if (Shop.handleAct(act, el)) return;

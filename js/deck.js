@@ -457,6 +457,7 @@ const Decks = {
 
   /* ---------- 編集 ---------- */
   startEdit(deck, isNew) {
+    if (Account.data && !Account.data.dk) { Account.data.dk = 1; Account.save(); }   // 進め方の「自分のデッキを作る」（12-07 オーナー：開いたらクリア）
     // 前の「まだ持っていないカード（want）」は、デッキの中身にまとめる（今は持っていないカードもそのまま入れられるため）
     const cards = { ...deck.cards };
     Object.entries(deck.want || {}).forEach(([id, n]) => {

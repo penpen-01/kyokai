@@ -145,32 +145,30 @@ const Inbox = {
     this.showLogin();
     return true;
   },
-  /* ごほうびの絵（G＝金貨、魔石＝紫の宝石、パック券＝券）。絵は shared.js の curIcon */
-  rewardIcon(x) { return curIcon(x.tickets ? "ticket" : x.stones ? "stone" : "gold", "lb-ic"); },
-  rewardNum(x) { return x.tickets ? `×${x.tickets}` : x.stones ? `×${x.stones}` : `×${x.gold}`; },
+  /* ごほうびの絵と数（1日に複数もらえる日は並べる）。絵は shared.js の curIcon */
+  rewardParts(x) { return [x.tickets ? ["ticket", `券×${x.tickets}`, `パック券 ${x.tickets}枚`] : null, x.gold ? ["gold", `${x.gold}G`, `${x.gold}G`] : null, x.stones ? ["stone", `魔石${x.stones}`, `魔石 ${x.stones}`] : null].filter(Boolean); },
+  rewardIcon(x) { const P = this.rewardParts(x); return P.length ? curIcon(P[0][0], "lb-ic") : ""; },
+  /* 召喚の暦（12-07 作り直し。友達：デザインも中身も適当すぎる）：7日分の札。きょうの札だけ光る。案内は見習い剣士 */
   showLogin() {
     const L = this.loginShown; if (!L) return showStart();
     const n = LOGIN.length, week = Math.floor((Account.data.loginN - 1) / n) + 1;
     const next = LOGIN[(L.i + 1) % n];
-    const guide = DEF["f-twins"] || DEF["n-flowergirl"];
-    openOverlay(`<div class="lbx">
-      <div class="lb-board">
-        <div class="lb-ribbon"><small>LOGIN BONUS</small><b>ログインボーナス</b></div>
-        <p class="lb-sub">${week > 1 ? `<span>${week}周目</span>` : ""}毎日ひらいて、ごほうびを受け取ろう</p>
-        <div class="lb-grid">${LOGIN.map((x, k) => `<div class="lb-day ${k < L.i ? "done" : k === L.i ? "today" : ""} ${k === n - 1 ? "big" : ""}" style="--k:${k}">
-            <span class="lb-dn">${k === L.i ? "TODAY" : `DAY ${k + 1}`}</span>
-            ${this.rewardIcon(x)}<b>${this.rewardNum(x)}</b>
-            ${k < L.i ? `<span class="lb-stamp">済</span>` : ""}
-          </div>`).join("")}</div>
-        <div class="lb-today">
-          <div class="lb-big">${this.rewardIcon(L.x)}</div>
-          <div class="lb-today-t"><small>${L.i + 1}日目のボーナス</small><b>${this.loginGift(L.x)}</b><span>を受け取りました</span></div>
-        </div>
-        <div class="lb-guide">
-          ${guide && guide.art ? `<span class="lb-face" style="background-image:url('${esc(guide.art)}')"></span>` : ""}
-          <p>明日は <b>${this.loginGift(next)}</b>。<br>休んでも、続きからもらえるよ！</p>
-        </div>
-        <button type="button" class="btn primary lb-ok" data-act="loginOk">OK</button>
+    const P = this.rewardParts(L.x);
+    const face = DEF.squire && DEF.squire.art ? `style="background-image:url('${esc(DEF.squire.art)}')"` : "";
+    openOverlay(`<div class="lbx2">
+      <div class="lb2-bg" aria-hidden="true"></div>
+      <div class="lb2-in">
+        <h2 class="fr-h"><small>DAILY BONUS</small>召喚の暦</h2><div class="fr-orn" aria-hidden="true"></div>
+        ${week > 1 ? `<p class="lb2-week">${week}周目</p>` : ""}
+        <div class="lb2-cal">${LOGIN.map((x, k) => { const pp = this.rewardParts(x);
+          return `<div class="lb2-d ${k < L.i ? "done" : k === L.i ? "today" : ""} ${k === n - 1 ? "big" : ""}" style="--k:${k}">
+            <span class="lb2-dn">${k === L.i ? "きょう" : k === n - 1 ? `${k + 1}日目　大召喚` : `${k + 1}日目`}</span>
+            <span class="lb2-ics">${pp.map(q => curIcon(q[0], "lb-ic")).join("")}</span><b>${pp.map(q => q[1]).join("・")}</b>
+            ${k < L.i ? `<span class="lb2-stamp">済</span>` : ""}</div>`; }).join("")}</div>
+        <div class="lb2-got"><span class="lb2-gi">${P.map(q => curIcon(q[0], "lb-ic")).join("")}</span><div><small>${L.i + 1}日目のごほうび</small><b>${P.map(q => q[2]).join("・") || "—"}</b></div></div>
+        <div class="fr-guide sm"><div class="fr-row"><span class="fr-face" ${face} aria-hidden="true"></span><div class="fr-bub">あしたは<b>${this.loginGift(next)}</b>。休んでも続きからもらえるよ！</div></div></div>
+        <div class="fr-fill"></div>
+        <button type="button" class="btn primary fr-btn" data-act="loginOk">受け取る</button>
       </div>
     </div>`, "start", true);
   },

@@ -1310,7 +1310,7 @@ function copyText(text) {
 let _curN = 0;
 function curIcon(kind, cls) {
   const g = "cu" + (++_curN), c = cls || "cur-ic";
-  if (kind === "ticket") return `<svg class="${c}" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#b8862e"/></linearGradient></defs><rect x="5" y="9" width="30" height="22" rx="3" fill="url(#${g})" stroke="#5a3d0c" stroke-width="1.5"/><path d="M26 9v22" stroke="#5a3d0c" stroke-width="1.2" stroke-dasharray="2 2"/><path d="M12 15h10M12 20h8M12 25h10" stroke="#5a3d0c" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+  if (kind === "ticket") return `<img class="${c} cur-img" src="ui/cur-ticket.webp" alt="" aria-hidden="true" draggable="false">`;   // パック券（12-07 オーナー：前の線画の券はダメ。ショップの券の絵から切り出し）
   // G と魔石は、ゲーム全体で同じ絵（ui/cur-gold.webp・ui/cur-stone.webp）
   if (kind === "stone") return `<img class="${c} cur-img" src="ui/cur-stone.webp" alt="" aria-hidden="true" draggable="false">`;
   return `<img class="${c} cur-img" src="ui/cur-gold.webp" alt="" aria-hidden="true" draggable="false">`;

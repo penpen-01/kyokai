@@ -146,7 +146,10 @@ const Account = {
       // ショップで増やしたデッキ枠（マイデッキ・限定構築それぞれ +1）
       deckSlots: Math.max(0, Math.min(50, Math.floor(+d.deckSlots || 0))),
       ...(d.q && typeof d.q === "object" ? { q: d.q } : {}),
-      ...(d.tut === "done" || d.tut === "skip" ? { tut: d.tut } : {}),   // チュートリアル：done＝クリアして報酬を受け取った・skip＝誘いをスキップ   // クエストの進み具合（js/quest.js）
+      ...(d.tut === "done" || d.tut === "skip" ? { tut: d.tut } : {}),
+      ...(["name", "tut", "cert"].includes(d.fr) ? { fr: d.fr } : {}),   // はじめての流れの途中（js/first.js）
+      ...(d.dk ? { dk: 1 } : {}),   // デッキ編成を開いたことがある（進め方の「自分のデッキを作る」）
+      ...(d.guideOff ? { guideOff: 1 } : {}),   // ホームの「次はこれ」を閉じた   // チュートリアル：done＝クリアして報酬を受け取った・skip＝誘いをスキップ   // クエストの進み具合（js/quest.js）
       // 選択券（選択券のID → 枚数）。メールで受け取り、好きなカード1枚と交換する
       picks: Object.fromEntries(Object.entries(d.picks || {}).filter(([k, v]) => /^[\w-]{1,40}$/.test(k) && +v > 0).map(([k, v]) => [k, Math.floor(+v)])),
       opened: Array.isArray(d.opened) ? d.opened.filter(k => !!normSet(k)) : [],   // 開放した弾（「2-1」など。パック開放戦に勝つと増える）
@@ -218,7 +221,7 @@ const Account = {
     const cards = starter ? { ...starter.cards } : {};
     const decks = starter ? [{ id: "d-starter", name: starter.name, cards: { ...starter.cards } }] : [];
     this.code = code;
-    this.data = { gold: CONFIG.STARTING_GOLD, cards, decks, created: Date.now() };
+    this.data = { gold: CONFIG.STARTING_GOLD, cards, decks, created: Date.now(), fr: "name" };
     this.isNew = true;
     this.status = "ready";
     try { localStorage.setItem(this.key(), code); } catch {}

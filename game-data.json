@@ -1,5 +1,5 @@
 {
- "version": 341,
+ "version": 342,
  "updated": "2026-12-05",
  "config": {
   "PLAYER_HP": 20,
@@ -1843,9 +1843,9 @@
  ],
  "login": [
   {
-   "gold": 0,
+   "gold": 300,
    "stones": 0,
-   "tickets": 1
+   "tickets": 0
   },
   {
    "gold": 0,
@@ -1854,8 +1854,13 @@
   },
   {
    "gold": 0,
+   "stones": 100,
+   "tickets": 0
+  },
+  {
+   "gold": 500,
    "stones": 0,
-   "tickets": 1
+   "tickets": 0
   },
   {
    "gold": 0,
@@ -1864,18 +1869,13 @@
   },
   {
    "gold": 0,
-   "stones": 0,
-   "tickets": 1
-  },
-  {
-   "gold": 0,
-   "stones": 0,
-   "tickets": 1
+   "stones": 200,
+   "tickets": 0
   },
   {
    "gold": 0,
    "stones": 500,
-   "tickets": 1
+   "tickets": 3
   }
  ],
  "picks": [

@@ -1,7 +1,7 @@
 /* オフラインでも遊べるようにするためのサービスワーカー。
    通信できるときは常に最新を取りに行き（ネットワーク優先）、
    通信できないときだけ保存しておいた内容を使う。 */
-const CACHE = "kyokai-v578";
+const CACHE = "kyokai-v579";
 // カードの絵は、版（CACHE の番号）とは別の箱にしまい、版を上げても消さない。
 // 絵のファイル名には中身ごとの印が付いていて、絵が変われば名前も変わるので、古いものを使ってしまうことはない
 // （前は版を上げるたびに全員の端末の絵が消え、見た絵を全部取り直していた。2026-12-04）
@@ -9,7 +9,7 @@ const ART = "kyokai-art-1";
 const ART_MAX = 900;   // 絵の箱に入れておく数の上限。超えたら古く入れたものから消す（消えても次に見るときに取り直すだけ）
 const SHELL = [
   "./", "index.html", "game-data.json",
-  "css/base.css", "css/game.css", "js/shared.js", "js/net.js", "js/sound.js", "js/bgm.js", "js/game.js", "js/motion.js", "js/finale.js", "js/vfx.js", "js/mull.js", "js/cinema.js", "js/account.js", "js/pack.js", "js/shop.js", "js/quest.js", "js/tutorial.js", "js/titles.js", "js/skins.js", "js/showcase.js", "js/sentei.js", "js/deck.js", "js/feedback.js", "js/serial.js", "js/inbox.js", "js/splash.js", "js/online.js", "js/arena.js", "js/tower.js", "js/ghost.js", "js/simlab.js",
+  "css/base.css", "css/game.css", "js/first.js", "js/shared.js", "js/net.js", "js/sound.js", "js/bgm.js", "js/game.js", "js/motion.js", "js/finale.js", "js/vfx.js", "js/mull.js", "js/cinema.js", "js/account.js", "js/pack.js", "js/shop.js", "js/quest.js", "js/tutorial.js", "js/titles.js", "js/skins.js", "js/showcase.js", "js/sentei.js", "js/deck.js", "js/feedback.js", "js/serial.js", "js/inbox.js", "js/splash.js", "js/online.js", "js/arena.js", "js/tower.js", "js/ghost.js", "js/simlab.js",
   "vendor/firebase-app-compat.js", "vendor/firebase-auth-compat.js", "vendor/firebase-database-compat.js",
   "manifest.webmanifest", "icons/v2-icon-192.png", "icons/v2-apple-touch-icon.png"
 ];

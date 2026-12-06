@@ -235,7 +235,7 @@ const Tut = {
   quit() {
     this.hide(); clearInterval(this.timer); this.active = false;
     S = null; MODE = null; app.classList.remove("battle", "pre"); app.innerHTML = "";
-    showSolo();
+    if (Account.data && Account.data.fr) showStart(); else showSolo();   // はじめての流れの途中なら、証の画面へ
   },
 
   /* ---------- 報酬（初めて勝ったとき） ---------- */

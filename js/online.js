@@ -854,7 +854,7 @@ async function boot() {
   pres(); setInterval(pres, 10000);
   NetBanner.update();
   if (Account.recovered) setTimeout(() => toast("前回、通信が切れて保存できていなかった分を保存しました"), 2500);
-  const next = () => (Account.isNew ? Account.showWelcome() : showStart());
+  const next = () => showStart();   // はじめての人の流れ（名前・チュートリアル・証）は showStart の中で FirstRun が出す
   if (Splash.shown) Splash.setReady(next); else next();
 }
 registerSW();

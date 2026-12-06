@@ -155,33 +155,37 @@ const Quest = {
     const ex = typeof exOpen === "function" && exOpen();
     const hasDeck = Decks.mine().some(d => !Decks.isLtd(d) && !Decks.problems(d).length);
     return [
-      { t: "カードを集める", done: this.beginnerDone() || this.begin().every(x => this.got("b", x)),
+      { t: "カードを集める", short: "CPU戦の初級・中級で勝ってGをため、パックを開けよう。", done: this.beginnerDone() || this.begin().every(x => this.got("b", x)),
         b: `まずは CPU戦の<b>初級・中級</b>で勝って G をためて、<b>パック</b>を開けましょう。<b>初心者歓迎クエスト</b>を全部クリアすると、レジェンド入りのデッキが1つもらえます。毎日の<b>デイリークエスト</b>も報酬がおいしいです。ダブったカードは<b>ショップで分解</b>して魔石にし、欲しいカードと<b>交換</b>できます。`,
         go: [["cpu", "CPU戦へ"], ["packs", "パックへ"], ["shop", "ショップへ"]] },
-      { t: "自分のデッキを作る", done: hasDeck,
+      { t: "自分のデッキを作る", short: "デッキ編成を開いて、集めたカードでデッキを組んでみよう。", done: !!(Account.data && Account.data.dk) || hasDeck && Decks.mine().some(d => d.id !== "d-starter"),
         b: `集めたカードで、<b>デッキ編成</b>から30枚のデッキを組みます。最初は1つの世界にしぼると、カードどうしがかみ合いやすくなります。強いカードが手に入ったら、少しずつ入れ替えて強くしていきましょう。`,
         go: [["decks", "デッキ編成へ"]] },
-      { t: "上級に勝って、隠しボスを倒す", done: bossCards.some(c => own(c.id)),
+      { t: "上級に勝って、隠しボスを倒す", short: "デッキが育ったら上級へ。勝つと、まれに隠しボスが現れる。", done: bossCards.some(c => own(c.id)),
         b: `デッキが育ったら<b>上級</b>に挑戦。上級に勝つと、<b>まれに隠しボスが現れます</b>（上級に何度も勝てば、いつか必ず現れます）。ボスを倒すと、<b>ボスが使う限定レジェンド</b>が手に入ります。限定レジェンドはパックや交換では手に入りません。あわせて第1弾のカードもそろえていきましょう。`,
         go: [["cpu", "CPU戦へ"]] },
-      ...(gAll.length ? [{ t: "パック開放戦で、新しいパックを開く", done: !gLeft.length,
+      ...(gAll.length ? [{ t: "パック開放戦で、新しいパックを開く", short: "開放戦に勝って、新しいパックをショップに並べよう。", done: !gLeft.length,
         b: `第2弾のパックは、<b>パック開放戦</b>に勝つとショップに並びます。開放戦はパックごとにルール（世界限定など）が決まっていて、ルールに合ったデッキで挑みます。一気に全部開ける人も、1つ開けてカードを集めてから次に挑む人も。自分のペースでどうぞ。`,
         go: [["gate", "パック開放戦へ"]] }] : []),
-      { t: bossExOn() ? "超級に挑み、冥府の剣鬼を倒す" : "超級に挑む", done: bossExOn() && exBossCards.some(c => own(c.id)),
+      { t: bossExOn() ? "超級に挑み、冥府の剣鬼を倒す" : "超級に挑む", short: ex ? "超級に挑もう。いちばんの強敵だ。" : "第2弾のパックをすべて開放すると、超級が現れる。", done: bossExOn() && exBossCards.some(c => own(c.id)),
         b: ex ? `第2弾を全部開放したので、CPU戦に<b>超級</b>が出ています。第2弾のカードを使いこなす強敵です。勝てるように、デッキをさらに鍛えましょう。${bossExOn() ? "超級に勝つと、まれに<b>冥府の剣鬼 黄泉丸</b>が現れます（超級に何度も勝てば、いつか必ず現れます）。黄泉丸の場には<b>冥府の門</b>があり、倒されたキャラを呼び戻しながら、決まったターンが来ると黄泉丸の勝ちになります。<b>門を早めに倒す</b>のが勝負どころです。倒すと冥府の<b>限定レジェンド</b>（冥府の戦乙女・妖刀・村雨・冥機ザンテツ）が手に入ります。" : "<b>超級の隠しボスも近日登場予定</b>です。"}`
           : `第2弾のパックを<b>すべて開放すると</b>、CPU戦に<b>超級</b>が現れます。第2弾のカードを使いこなす強敵です。${bossExOn() ? "超級に勝つと、まれに<b>冥府の剣鬼 黄泉丸</b>が現れます（超級に何度も勝てば、いつか必ず現れます）。黄泉丸の場には<b>冥府の門</b>があり、倒されたキャラを呼び戻しながら、決まったターンが来ると黄泉丸の勝ちになります。<b>門を早めに倒す</b>のが勝負どころです。倒すと冥府の<b>限定レジェンド</b>（冥府の戦乙女・妖刀・村雨・冥機ザンテツ）が手に入ります。" : "<b>超級の隠しボスも近日登場予定</b>です。"}`,
         go: ex ? [["cpu", "CPU戦へ"]] : [] }
     ];
   },
+  /* 前のステップが終わるまで、次はクリアにしない（12-07 オーナー：順番に攻略されないことが多い） */
+  guideOrdered() { let ok = true; return this.guideSteps().map(x => { const done = ok && !!x.done; if (!done) ok = false; return { ...x, done }; }); },
   guideHTML() {
-    const st = this.guideSteps(), cur = st.findIndex(x => !x.done);
-    return `<p class="hint">このゲームの進め方の一例です。自分のペースで遊んでください。</p>
-      <ol class="guide">${st.map((x, i) => `<li class="g-step ${x.done ? "done" : i === cur ? "now" : ""}">
-        <span class="g-no" aria-hidden="true">${x.done ? "✓" : i + 1}</span>
-        <div class="g-body"><b>${esc(x.t)}${x.done ? `<small>クリア</small>` : i === cur ? `<small>いまここ</small>` : ""}</b>
-          <p>${x.b}</p>
-          ${x.go.length ? `<div class="g-go">${x.go.map(([a, l]) => `<button type="button" class="btn sm" data-act="${a}">${l}</button>`).join("")}</div>` : ""}</div>
-      </li>`).join("")}</ol>`;
+    const st = this.guideOrdered(), cur = st.findIndex(x => !x.done);
+    if (cur >= 0) {
+      const x = st[cur], B = cur === 0 ? this.begin() : null, bn = B ? B.filter(y => this.got("b", y)).length : 0;
+      return `<div class="gnow"><small>STEP ${cur + 1} ／ ${st.length}　いまここ</small><h3>${esc(x.t)}${helpBtn(x.t, x.b)}</h3><p>${x.short}</p>
+        ${B && B.length ? `<div class="gbar"><i style="width:${Math.round(bn / B.length * 100)}%"></i></div><div class="gbart"><span>初心者歓迎クエスト</span><span>${bn} / ${B.length}</span></div>` : ""}
+        ${x.go.length ? `<div class="g-go">${x.go.map(([a, l], k) => `<button type="button" class="btn ${k ? "sm" : "primary"}" data-act="${a}">${l}</button>`).join("")}</div>` : ""}</div>
+      <ol class="groad">${st.map((y, i) => `<li class="${y.done ? "done" : i === cur ? "cur" : "lock"}"><span class="gno" aria-hidden="true">${y.done ? "✓" : i + 1}</span><div><b>${esc(y.t)}</b><span>${y.done ? "クリア" : i === cur ? "いまここ" : esc(y.short)}</span></div>${helpBtn(y.t, y.b)}</li>`).join("")}</ol>`;
+    }
+    return `<div class="gnow"><small>ALL CLEAR</small><h3>すべてクリア！</h3><p>ここから先は、自由に遊ぼう。デイリーや期間限定のクエストもチェックしてね。</p></div>
+      <ol class="groad">${st.map((y, i) => `<li class="done"><span class="gno" aria-hidden="true">✓</span><div><b>${esc(y.t)}</b><span>クリア</span></div>${helpBtn(y.t, y.b)}</li>`).join("")}</ol>`;
   },
 
   show(tab) {
