@@ -12,9 +12,12 @@ const ids=await p.evaluate(()=>Tut.LESSONS.map(x=>x.id));
 const ctr=async sel=>p.evaluate(s=>{const e=document.querySelector(s);if(!e)return null;const b=e.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]},sel);
 for(const id of ids){ if(ONLY.length&&!ONLY.includes(id))continue;
   await p.evaluate(i=>Tut.start(i),id);let last=-1,stuck=0;
-  for(let g=0;g<90;g++){await p.waitForTimeout(700);
+  for(let g=0;g<(id==='battle'?400:90);g++){await p.waitForTimeout(700);
     const st=await p.evaluate(()=>{if(!S)return{none:1};const s=Tut.cur();const dr=s&&s.drag?s.drag():null;return{over:S.over,i:Tut.i,box:!document.getElementById("tutbox")?.hidden,next:!!(s&&s.next),drag:dr,tap:!!(s&&s.tap),hold:!!(s&&s.hold),hl:s&&s.hl?s.hl():null,res:!!document.querySelector("#overlay:not([hidden]) .res-panel"),phase:S.phase,turn:S.turn,busy}});
     if(st.res){await p.waitForTimeout(800);await p.screenshot({path:`${OUT}/${id}-zres.png`});break;}
+    const free=await p.evaluate(()=>!!(Tut.L&&Tut.L.free));
+    if(free&&!st.over&&!st.next&&st.phase==="play"&&st.turn===0&&!st.busy){ if(st.i!==last){await p.screenshot({path:`${OUT}/${id}-${String(st.i).padStart(2,"0")}.png`});last=st.i;} await p.evaluate(()=>{const P=S.players[0],O=S.players[1];const i=P.hand.findIndex(id=>DEF[id]&&DEF[id].type==="char"&&DEF[id].cost<=P.e&&P.field.length<4);if(i>=0){doPlay(i);return;}const u=P.field.find(x=>x.ready);if(u){const g=O.field.find(x=>kw(x,"guard"));doAttack(u.uid,g?g.uid:"player");return;}doEnd();}); stuck=0; continue; }
+    if(free&&!st.next&&!st.over){continue;}
     if(st.over&&!st.res){ if(++stuck>12){console.log(id,"no result");break;} await p.mouse.click(195,330); continue;}
     if(st.none||!st.box){continue;}
     if(st.i!==last){await p.waitForTimeout(400);await p.screenshot({path:`${OUT}/${id}-${String(st.i).padStart(2,"0")}.png`});last=st.i;stuck=0}else{stuck++;if(stuck>4){console.log(id,"STUCK at",st.i,JSON.stringify(st));await p.screenshot({path:`${OUT}/${id}-stuck.png`});break;}}

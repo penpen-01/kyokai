@@ -85,7 +85,7 @@ const FirstRun = {
       ${this.head("PROLOGUE", "境界へ、ようこそ")}
       <div class="fr-fill"></div>
       ${this.say(`神話・幻想・機械。三つの世界がまじわるこの地で、カードの仲間を呼び出す者――それが<b>召喚士</b>だ。<br>まずは、きみの名前を教えてくれ！`)}
-      <label class="fr-fld"><input id="fr-name" maxlength="10" placeholder="名前（10文字まで）" value="${esc(cur)}" autocomplete="nickname" enterkeyhint="done"><i id="fr-cnt">${cur.length}/10</i></label>
+      <label class="fr-fld"><input id="fr-name" size="1" maxlength="10" placeholder="名前（10文字まで）" value="${esc(cur)}" autocomplete="nickname" enterkeyhint="done"><i id="fr-cnt">${cur.length}/10</i></label>
       <p class="fr-hint">${msg ? `<span class="fr-err">${esc(msg)}</span>` : "対戦で相手に見える名前です。あとで変えられます"}</p>
       <button type="button" class="btn primary fr-btn" data-act="frName">この名前で始める</button>`), "start", true);
   },
@@ -95,9 +95,9 @@ const FirstRun = {
     openOverlay(this.frame("ui/bg-battle.webp", `
       ${this.head("TUTORIAL", "まずは1戦、いっしょに")}
       <div class="fr-fan" aria-hidden="true"><span class="c1" ${art("squire")}></span><span class="c2"></span><span class="c3" ${art("f-twins")}></span></div>
-      ${this.say(`カードの見かた・出しかた・攻撃のしかたを、ぼくが横で教えるよ。基本の3つで<b>5分</b>くらい！`)}
+      ${this.say(`カードの見かた・出しかた・攻撃のしかたを、ぼくが横で教えるよ。まずは3つ、<b>5分</b>くらい！`)}
       <div class="fr-fill"></div>
-      <p class="fr-hint gold">チュートリアルを全部クリアすると</p>
+      <p class="fr-hint gold">チュートリアルの「基本」を全部クリアすると</p>
       <div class="fr-chips">${r.gold ? `<span class="fr-chip">${curIcon("gold")}${r.gold.toLocaleString()}G（30連分）</span>` : ""}</div>
       <button type="button" class="btn primary fr-btn" data-act="frTut">チュートリアルを始める</button>
       <button type="button" class="fr-skip" data-act="frSkip">カードゲームに慣れているのでスキップ</button>`), "start", true);
@@ -157,6 +157,7 @@ const FirstRun = {
       case "frCertOk": Account.isNew = false; this.set(null); Guide.fresh = true; showStart(); return true;
       case "trialStart": Trial.start(); return true;
       case "guideHide": Guide.hidden = true; showStart(); return true;
+      case "questBegin": Quest.show("beginner"); return true;
       case "trialEnd": Trial.end(); return true;
     }
     return false;
@@ -170,20 +171,37 @@ document.addEventListener("input", e => { if (e.target && e.target.id === "fr-na
    ========================================================= */
 const Guide = {
   fresh: false,
-  /* 今の一歩：{ say, act, label } か null */
+  /* 今の一歩：{ say, act, label } か null。上から順に、まだのものを1つだけ */
   next() {
     if (!Account.data || !["ready", "offline"].includes(Account.status) || typeof Quest === "undefined" || !Quest.ok || !Quest.ok()) return null;
     if (Account.data.guideOff || this.hidden) return null;
     const d = Account.data;
+    if (d.created && Date.now() - d.created > 14 * 864e5) return null;   // 始めて2週間までの人だけ（前から遊んでいる人のホームに出し続けない）
     const packs = (d.packLog || []).length;
-    const wins = ((d.st || {}).cpuWin) || 0;
-    if (!d.tut) return { say: "まずは<b>チュートリアル</b>で遊び方を覚えよう。ごほうびもあるよ！", act: "tutorial", label: "チュートリアルへ" };
-    if (!packs && (Account.gold >= 100 || Account.tickets > 0)) return { say: `持っている<b>${Account.gold}G</b>${Account.tickets ? `と<b>パック券${Account.tickets}枚</b>` : ""}で、<b>パックを開けて</b>カードを増やそう！`, act: "packs", label: "パックへ" };
+    const wins = Object.values(((d.st || {}).winLv) || {}).reduce((a, n) => a + (+n || 0), 0);   // CPU戦で勝った数（強さごと。チュートリアルは数えない）
+    const tutL = d.tutL || [];
+    if (typeof Tut !== "undefined" && !Tut.FIRST.every(x => tutL.includes(x)) && d.tut !== "done") return { say: "まずは<b>チュートリアル</b>で遊び方を覚えよう！", act: "tutorial", label: "チュートリアルへ" };
+    // メールの贈り物（レジェンドの選択券など）
+    const picks = typeof Inbox !== "undefined" && Inbox.myPicks ? Inbox.myPicks() : [];
+    if (picks.length) { const pd = Inbox.pickDef(picks[0][0]); return { say: `<b>${esc((pd && pd.name) || "選択券")}</b>を持っているよ！好きなカードを1枚もらおう。`, act: "inboxMail", label: "メールへ" }; }
+    if (typeof Inbox !== "undefined" && Inbox.unclaimed && Inbox.unclaimed() > 0) return { say: "<b>メール</b>に贈り物が届いているよ。受け取っておこう！", act: "inboxMail", label: "メールへ" };
+    if (!packs && (Account.gold >= 100 || Account.tickets > 0)) return { say: `持っている<b>${Account.gold.toLocaleString()}G</b>${Account.tickets ? `と<b>パック券${Account.tickets}枚</b>` : ""}で、<b>パックを開けて</b>カードを増やそう！`, act: "packs", label: "パックへ" };
+    if (!wins) return { say: "カードが増えたね。次は<b>CPU戦の初級</b>で1勝してみよう。勝つとGがもらえるよ。", act: "cpu", label: "CPU戦へ" };
+    if (Quest.showBeginner && Quest.showBeginner() && !Quest.beginnerDone()) return { say: "<b>初心者歓迎クエスト</b>を全部クリアすると、<b>レジェンド入りのデッキ</b>がもらえる！", act: "questBegin", label: "クエストへ" };
+    if (typeof Tut !== "undefined" && !d.tutAll) return { say: `チュートリアルの<b>基本</b>を全部クリアすると<b>${TUT_ALL_GOLD.toLocaleString()}G</b>（30連分）！`, act: "tutorial", label: "チュートリアルへ" };
     const st = Quest.guideOrdered(), i = st.findIndex(x => !x.done);
     if (i < 0) return null;
     const x = st[i];
-    if (i === 0 && !wins) return { say: "パックのカードもそろってきたね。次は<b>CPU戦の初級</b>で1勝してみよう。勝つとGがもらえるよ。", act: "cpu", label: "CPU戦へ" };
     return { say: x.short || `次は「<b>${esc(x.t)}</b>」だ。`, act: (x.go[0] || [])[0] || "quests", label: (x.go[0] || [])[1] || "クエストへ", step: i };
+  },
+  /* パックの画面：はじめて開く人に、どのパックをどう引くかを示す */
+  packHint() {
+    const d = Account.data; if (!d || (d.packLog || []).length || !["ready", "offline"].includes(Account.status)) return;
+    const box = document.querySelector("#overlay .pkshop"); if (!box || box.querySelector(".pk-guide")) return;
+    const p = PACKS.find(x => x.id === Packs.cur), ten = p ? p.price * 10 : 1000, canTen = Account.gold >= ten;
+    const btn = box.querySelector(`.pk2.on .pk-btn.${canTen ? "ten" : "one"}`); if (btn) btn.classList.add("tut-point");
+    box.insertAdjacentHTML("beforeend", `<div class="pk-guide hguide" role="note"><span class="hg-face" ${FirstRun.face()} aria-hidden="true"></span>
+      <div class="hg-bub"><p><small>見習い剣士</small>はじめは<b>${esc(p ? Packs.shortName(p) : "第1弾")}</b>がおすすめ。${canTen ? `<b>10パック</b>をまとめて開けよう！` : `<b>1パック</b>開けてみよう！`}</p></div></div>`);
   },
   html() {
     const n = this.next(); if (!n) return "";

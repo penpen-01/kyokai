@@ -5226,3 +5226,19 @@ html.trial .fr-in,html.trial .lb2-in{padding-top:calc(58px + env(safe-area-inset
 .tl-go{font-size:22px;color:var(--gold)}
 .tl-item.done{opacity:.8}
 @media (max-height:700px){ #tutcard{padding-bottom:160px} .tc-card{width:min(40vw,25vh)} .tc-text p{font-size:14px} #tutbox .tut-txt p{font-size:15px} }
+/* チュートリアル（12-07 2回目）：手札の光らせるカードは持ち上げる・丸は数字を隠さない・止めない案内は小さめ */
+#app .hand .card.tut-lift{translate:0 -18px;z-index:30!important;filter:drop-shadow(0 0 10px rgba(255,214,107,.9))}
+.tc-ring{width:38%;border-width:3px;box-shadow:0 0 12px rgba(255,214,107,.8);background:transparent;z-index:6;pointer-events:none}
+.tc-card .card{position:relative;z-index:1}
+.tc-lab{z-index:7}
+.tc-lab.l{transform:translateX(calc(-100% - 34px))}.tc-lab.r{transform:translateX(34px)}
+#tutbox.hint .tut-in{opacity:.95;padding:9px 12px 9px 10px}
+#tutbox.hint .tut-face{width:40px;height:40px}
+#tutbox.hint .tut-txt p{font-size:14.5px}
+/* 名前の画面がはみ出していた（iPhone：入力欄のもとの幅で画面が横に広がっていた） */
+.fr,.lbx2{min-width:0;width:100%}
+.fr-in,.lb2-in{min-width:0;box-sizing:border-box}
+.fr-fld input{width:100%}
+.pk-guide{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:45;max-width:460px;margin:0 auto}
+html.tut-pv #preview{z-index:79}
+.pk-guide{top:calc(62px + env(safe-area-inset-top,0px));bottom:auto}

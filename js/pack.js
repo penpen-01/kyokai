@@ -185,6 +185,7 @@ const Packs = {
       : `<p class="callout warn"><b>アカウントを読み込めていません</b>通信状態を確認して、開き直してください。</p>`;
     const can = ["ready", "offline"].includes(Account.status);
     if (!open.some(p => p.id === this.cur)) this.cur = open.length ? open[open.length - 1].id : null;   // 初めは最新の弾
+    if (can && Account.data && !(Account.data.packLog || []).length && !this.firstSet && open.length) { this.firstSet = true; this.cur = open[0].id; }   // はじめて開く人は第1弾から（CPU戦の初級〜上級も第1弾のカードだけ）
     const title = p => { const m = p.name.match(/^(第\S+)\s+(.+)$/); return m ? { no: m[1], nm: m[2] } : { no: "", nm: p.name }; };
     const slide = p => {
       const pool = this.pool(p), cnt = r => pool.filter(c => c.rarity === r).length;
@@ -231,6 +232,7 @@ const Packs = {
         : `<p class="callout">今は買えるパックがありません。</p>`}
     </div>`, "start", true);
     this.bindTrack();
+    if (typeof Guide !== "undefined") try { Guide.packHint(); } catch (e) { console.error(e); }
   },
   /* 排出率の小窓 */
   oddsHTML() {
