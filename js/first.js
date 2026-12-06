@@ -95,10 +95,10 @@ const FirstRun = {
     openOverlay(this.frame("ui/bg-battle.webp", `
       ${this.head("TUTORIAL", "まずは1戦、いっしょに")}
       <div class="fr-fan" aria-hidden="true"><span class="c1" ${art("squire")}></span><span class="c2"></span><span class="c3" ${art("f-twins")}></span></div>
-      ${this.say(`カードの出し方と攻撃のしかたを、ぼくが横で教えるよ。<b>5分</b>くらいで終わる！`)}
+      ${this.say(`カードの見かた・出しかた・攻撃のしかたを、ぼくが横で教えるよ。基本の3つで<b>5分</b>くらい！`)}
       <div class="fr-fill"></div>
-      <p class="fr-hint gold">クリアのごほうび</p>
-      <div class="fr-chips">${r.tickets ? `<span class="fr-chip">${curIcon("ticket")}パック券 ${r.tickets}枚</span>` : ""}${r.gold ? `<span class="fr-chip">${curIcon("gold")}${r.gold}G</span>` : ""}</div>
+      <p class="fr-hint gold">チュートリアルを全部クリアすると</p>
+      <div class="fr-chips">${r.gold ? `<span class="fr-chip">${curIcon("gold")}${r.gold.toLocaleString()}G（30連分）</span>` : ""}</div>
       <button type="button" class="btn primary fr-btn" data-act="frTut">チュートリアルを始める</button>
       <button type="button" class="fr-skip" data-act="frSkip">カードゲームに慣れているのでスキップ</button>`), "start", true);
   },
@@ -150,7 +150,7 @@ const FirstRun = {
         if (!n) { this.showName("名前を入れてください"); return true; }
         setPlayerName(n); this.set("tut"); this.showInvite(); return true;
       }
-      case "frTut": this.set("cert"); if (typeof Tut !== "undefined") { Tut.invited = true; Tut.start(); } else this.showCert(); return true;
+      case "frTut": this.set("cert"); if (typeof Tut !== "undefined") { Tut.invited = true; Tut.start("card"); } else this.showCert(); return true;
       case "frSkip": if (Account.data && !Account.data.tut) Account.data.tut = "skip"; this.set("cert"); this.showCert(); return true;
       case "frCertSave": this.certImage(); return true;
       case "frImgClose": document.querySelectorAll(".fr-imgbox").forEach(e => e.remove()); return true;

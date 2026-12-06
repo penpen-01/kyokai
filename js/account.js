@@ -147,7 +147,9 @@ const Account = {
       deckSlots: Math.max(0, Math.min(50, Math.floor(+d.deckSlots || 0))),
       ...(d.q && typeof d.q === "object" ? { q: d.q } : {}),
       ...(d.tut === "done" || d.tut === "skip" ? { tut: d.tut } : {}),
-      ...(["name", "tut", "cert"].includes(d.fr) ? { fr: d.fr } : {}),   // はじめての流れの途中（js/first.js）
+      ...(["name", "tut", "cert"].includes(d.fr) ? { fr: d.fr } : {}),
+      ...(Array.isArray(d.tutL) ? { tutL: [...new Set(d.tutL.filter(x => /^[a-z]{1,12}$/.test(x)))] } : {}),   // クリアしたチュートリアル（js/tutorial.js）
+      ...(d.tutAll ? { tutAll: 1 } : {}),   // チュートリアル全部クリアの報酬を受け取った   // はじめての流れの途中（js/first.js）
       ...(d.dk ? { dk: 1 } : {}),   // デッキ編成を開いたことがある（進め方の「自分のデッキを作る」）
       ...(d.guideOff ? { guideOff: 1 } : {}),   // ホームの「次はこれ」を閉じた   // チュートリアル：done＝クリアして報酬を受け取った・skip＝誘いをスキップ   // クエストの進み具合（js/quest.js）
       // 選択券（選択券のID → 枚数）。メールで受け取り、好きなカード1枚と交換する

@@ -3846,7 +3846,7 @@ function showResult(res) {
     ? (Online.room && Online.room.rule === "sen" ? `<p class="res-deck">選定戦ルール：次の対戦も、カードを取り合ってデッキを作り直します</p>`
       : `<p class="res-deck">次のデッキ：<b>${esc((Online.myDeck && Online.myDeck.name) || (S.decks && S.decks[ME] && S.decks[ME].name) || "—")}</b>${Online.oppDeckChanged ? `<small>相手はデッキを変更しました</small>` : ""}</p>`)
       + `<div id="res-again">${Online.againHTML()}</div>`
-    : B && B.kind === "tutorial" ? `<button type="button" class="btn primary res-main" data-act="cpuAgain">もう一度チュートリアル</button>`
+    : B && B.kind === "tutorial" ? Tut.resultButtons(r.tut)
     : B && B.kind === "gate" ? (r.gate ? "" : `<button type="button" class="btn primary res-main" data-act="cpuAgain">もう一度挑む</button>`)
     : B && B.kind === "sen" ? `<button type="button" class="btn primary res-main" data-act="cpuAgain">${r.sen && r.sen.done ? "選定戦の結果へ" : "選定戦へ戻る"}</button>`
     : B && B.kind === "tower" ? `<button type="button" class="btn primary res-main" data-act="cpuAgain">${r.tower && r.tower.clear ? (r.tower.top ? "塔へ戻る" : "次の階へ") : "もう一度挑む"}</button>`
@@ -3859,6 +3859,7 @@ function showResult(res) {
     cpuDeck ? `<button type="button" class="res-sub" data-act="cpuDeck">${RES_IC.deck}<span>デッキ変更</span></button>` : "",
     !online && !(B && B.kind === "gate" && r.gate) && !(B && ["tutorial", "sen", "tower", "ghost"].includes(B.kind)) ? (resLvKind() ? `<button type="button" class="res-sub" data-act="resLv">${RES_IC.again}<span>強さを選ぶ</span></button>` : `<button type="button" class="res-sub" data-act="cpuReselect">${RES_IC.again}<span>${B && ["world", "gate"].includes(B.kind) ? "選び直す" : "強さを選ぶ"}</span></button>`) : "",
     online && !Online.oppLeft && !Online.closed && !(Online.room && Online.room.rule === "sen") ? `<button type="button" class="res-sub" data-act="onlDeck">${RES_IC.deck}<span>デッキ変更</span></button>` : "",
+    !online && B && B.kind === "tutorial" ? `<button type="button" class="res-sub" data-act="tutorial">${RES_IC.again}<span>チュートリアル一覧</span></button>` : "",
     // ログは盤面にまとめた（盤面の左上のメニューから見られる。12-04 オーナー）
     `<button type="button" class="res-sub" data-act="closeOverlay">${RES_IC.board}<span>盤面・ログ</span></button>`,
     `<button type="button" class="res-sub" data-act="toTitle">${RES_IC.home}<span>${online ? "部屋を出る" : "タイトル"}</span></button>`
@@ -4126,7 +4127,7 @@ function battleAgain() {
   // 連打で何回も始まらないように（ボスの登場の演出のあいだなど）
   const now = Date.now(); if (battleAgain.t && now - battleAgain.t < 1500) return; battleAgain.t = now;
   const k = S && S.battle ? S.battle.kind : (S && S.practice ? "practice" : "cpu");
-  if (k === "tutorial") Tut.start();
+  if (k === "tutorial") Tut.start(S.battle && S.battle.lesson);
   else if (k === "sen") { const x = rewarded[S.gid] && rewarded[S.gid].sen; if (x && x.done) Sentei.showEnd(x); else Sentei.show(); }
   else if (k === "practice") startPractice();
   else if (k === "tower") Tower.show();
@@ -4282,7 +4283,7 @@ function showSolo() {
     </div>
     <div class="lvls solo-sub">
       ${tile("practice", "練習対戦", "CPU に好きなデッキを使わせる", { cls: "m-prac", art: art("x-rush") })}
-      ${TUTORIAL_OPEN ? tile("tutorial", "チュートリアル", "1戦しながら遊び方を覚える", { tag: Tut.done() ? "クリア済み" : "報酬あり", cls: "m-tut", art: art("squire") }) : ""}
+      ${TUTORIAL_OPEN ? tile("tutorial", "チュートリアル", "遊び方を1つずつ覚える", { tag: (() => { const n = ((Account.data && Account.data.tutL) || []).length, a = Tut.LESSONS.length; return n >= a ? "全部クリア" : `${n}/${a}`; })(), cls: "m-tut", art: art("squire") }) : ""}
       ${(() => { const g = gatePacks(), all = gatePacks(true);
         return tile("gate", "パック開放戦", "勝つと新しいパックが開く",
           { off: !g.length, tag: !all.length ? "第2弾から" : !g.length ? "すべて開放ずみ" : `あと${g.length}つ`, cls: g.length ? "m-gate" : "m-off", art: g.length ? gateArt(g[0]) : "" }); })()}
