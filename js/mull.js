@@ -53,11 +53,11 @@ const Mull = {
     const dots = `<span class="pg-dots"><i></i><i></i><i></i></span>`;
     this.el.innerHTML = `<div class="mullp-in">
       <div class="pg-title sm"><span class="pg-chip ${S.first === ME ? "first" : "second"}">${S.first === ME ? "先攻" : "後攻"}</span><b>最初の手札</b></div>
-      <div class="pg-hand5">${handOrder(me).map((i, k) => `<div class="pg-hc" style="--i:${k}">${cardHTML(DEF[me.hand[i]], { static: true })}</div>`).join("")}</div>
+      <div class="pg-hand5">${handOrder(me).map((i, k) => `<div class="pg-hc" style="--i:${k}" data-mid="${esc(me.hand[i])}" role="button" tabindex="0" aria-label="${esc(DEF[me.hand[i]].name)}の効果を見る">${cardHTML(DEF[me.hand[i]], { static: true })}</div>`).join("")}</div>
       ${done == null ? `<div class="pg-btns">
           <button type="button" class="btn primary" data-act="mull" data-v="0" ${wait ? "disabled" : ""}>このまま始める</button>
           <button type="button" class="btn pg-redo" data-act="mull" data-v="1" ${wait ? "disabled" : ""}>${RES_IC.again}引き直す</button>
-        </div><p class="pg-hint">引き直しは1回だけ（全部入れ替え）</p>`
+        </div><p class="pg-hint">カードをタップすると効果が読めます。引き直しは1回だけ（全部入れ替え）</p>`
       : `<p class="pg-wait">${done ? "引き直しました。" : ""}相手を待っています${dots}</p>`}
     </div>`;
   },
@@ -81,5 +81,20 @@ const Mull = {
     setTimeout(() => { this.close(); go(); }, 380 + cs.length * 40);
   },
 
-  close() { if (this.el) { this.el.remove(); this.el = null; } }
+  /* 手札のカードをタップ：効果を大きく見せる（もう一度タップで閉じる） */
+  peek(id) {
+    this.unpeek();
+    if (!DEF[id]) return;
+    const b = document.createElement("div");
+    b.className = "mull-peek"; b.setAttribute("role", "dialog");
+    b.innerHTML = `<div class="mull-peek-in">${detailHTML(id, null, ME, true)}</div></div><p class="mull-peek-x">タップで閉じる</p>`;
+    b.addEventListener("click", () => this.unpeek());
+    document.body.appendChild(b);
+  },
+  unpeek() { document.querySelectorAll(".mull-peek").forEach(e => e.remove()); },
+
+  close() { this.unpeek(); if (this.el) { this.el.remove(); this.el = null; } }
 };
+
+document.addEventListener("click", e => { const c = e.target.closest && e.target.closest(".mullp .pg-hc[data-mid]"); if (c) Mull.peek(c.dataset.mid); });
+document.addEventListener("keydown", e => { if (e.key !== "Enter") return; const c = e.target.closest && e.target.closest(".mullp .pg-hc[data-mid]"); if (c) Mull.peek(c.dataset.mid); });
