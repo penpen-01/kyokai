@@ -87,7 +87,8 @@ const FirstRun = {
       ${this.say(`神話・幻想・機械。三つの世界がまじわるこの地で、カードの仲間を呼び出す者――それが<b>召喚士</b>だ。<br>まずは、きみの名前を教えてくれ！`)}
       <label class="fr-fld"><input id="fr-name" size="1" maxlength="10" placeholder="名前（10文字まで）" value="${esc(cur)}" autocomplete="nickname" enterkeyhint="done"><i id="fr-cnt">${cur.length}/10</i></label>
       <p class="fr-hint">${msg ? `<span class="fr-err">${esc(msg)}</span>` : "対戦で相手に見える名前です。あとで変えられます"}</p>
-      <button type="button" class="btn primary fr-btn" data-act="frName">この名前で始める</button>`), "start", true);
+      <button type="button" class="btn primary fr-btn" data-act="frName">この名前で始める</button>
+      <div class="fr-fill"></div>`), "start", true);   // 下にも空きを置いて、吹き出しと入力欄を画面の真ん中に（12-07 オーナー）
   },
   showInvite() {
     const r = typeof TUT_REWARD !== "undefined" ? TUT_REWARD : { tickets: 1, gold: 0 };
@@ -95,7 +96,7 @@ const FirstRun = {
     openOverlay(this.frame("ui/bg-battle.webp", `
       ${this.head("TUTORIAL", "まずは1戦、いっしょに")}
       <div class="fr-fan" aria-hidden="true"><span class="c1" ${art("squire")}></span><span class="c2"></span><span class="c3" ${art("f-twins")}></span></div>
-      ${this.say(`カードの見かた・出しかた・攻撃のしかたを、ぼくが横で教えるよ。まずは3つ、<b>5分</b>くらい！`)}
+      ${this.say(`カードの見かた・出しかた・攻撃のしかたを、ぼくが横で教えるよ。基本の6つで<b>10分</b>くらい！`)}
       <div class="fr-fill"></div>
       <p class="fr-hint gold">チュートリアルの「基本」を全部クリアすると</p>
       <div class="fr-chips">${r.gold ? `<span class="fr-chip">${curIcon("gold")}${r.gold.toLocaleString()}G（30連分）</span>` : ""}</div>

@@ -5243,3 +5243,13 @@ html.trial .fr-in,html.trial .lb2-in{padding-top:calc(58px + env(safe-area-inset
 html.tut-pv #preview{z-index:79}
 .pk-guide{top:calc(62px + env(safe-area-inset-top,0px));bottom:auto}
 #tutbox .tut-face.kp{background-size:220%;background-position:center 8%;background-color:#2a2238}
+/* 体験モードの札：上の見出しに重なっていた → 右下（下のメニューの上）に小さく */
+#trialbadge{top:auto;left:auto;right:8px;transform:none;bottom:calc(84px + env(safe-area-inset-bottom,0px));font-size:11px;opacity:.92}
+html.trial .fr-in,html.trial .lb2-in{padding-top:calc(40px + env(safe-area-inset-top,0px))}
+@media (max-height:760px){ html.trial .fr-in,html.trial .lb2-in{padding-top:calc(24px + env(safe-area-inset-top,0px))} }
+/* 選択券：何がもらえるかを上に大きく */
+.pick-lead{display:flex;flex-direction:column;gap:4px;margin:4px 0 10px;padding:12px 14px;border-radius:12px;background:linear-gradient(160deg,#2a2350,#151a33);border:1.5px solid var(--gold)}
+.pick-lead>b{font:800 18px var(--f-display);color:var(--gold)}
+.pick-lead span{font-size:14px}.pick-lead span b{color:#fff}
+.pick-lead small{font-size:11.5px;color:var(--muted);line-height:1.5}
+.panel.pick .pick-grid{padding-bottom:120px}

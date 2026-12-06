@@ -2,7 +2,7 @@
    チュートリアル（2026-12-07 作り直し）
    前は1戦にすべてを詰めていて「文字が小さくて多い・どこを押すか分からない・説明の前に言葉が出る」（オーナー・友達）。
    1つのチュートリアルで教えることは1つだけにして、一覧から選べるようにした。
-   ・はじめての人の流れ（js/first.js）では最初の3つ（FIRST）を続けて遊ぶ
+   ・はじめての人の流れ（js/first.js）では基本の全部（FIRST）を続けて遊ぶ
    ・「基本」を全部クリアで TUT_ALL_GOLD（30連分のG）と Account.data.tut = "done"（12-07 オーナー：応用はこれから増やすので、報酬は基本だけ）
    ・クリアしたもの：Account.data.tutL（IDの一覧）。基本クリアの報酬を受け取った：Account.data.tutAll
    ・free：true のチュートリアル（練習試合）は操作を止めない。案内は hint（暗くしない・止めない吹き出し）
@@ -220,7 +220,7 @@ const Tut = {
   ],
   lesson(id) { return this.LESSONS.find(x => x.id === id) || null; },
   basics() { return this.LESSONS.filter(x => x.group === "基本"); },
-  FIRST: ["card", "summon", "attack"],   // はじめての人の流れで続けて遊ぶもの
+  get FIRST() { return this.basics().map(x => x.id); },   // はじめての人の流れで続けて遊ぶもの（12-07 オーナー：基本の6つ全部）
   nextOf(id) { const k = this.LESSONS.findIndex(x => x.id === id); return this.LESSONS.slice(k + 1).find(x => !this.cleared(x.id)) || this.LESSONS.find(x => !this.cleared(x.id) && x.id !== id) || null; },
 
   /* ---------- 始める ---------- */
@@ -453,7 +453,7 @@ const Tut = {
     if (!Account.data || !["ready", "offline"].includes(Account.status)) return out;
     const d = Account.data; d.tutL = d.tutL || [];
     if (!d.tutL.includes(L.id)) { d.tutL.push(L.id); out.first = true; }
-    if (this.FIRST.every(x => d.tutL.includes(x)) && !d.tut) d.tut = "done";   // はじめの3つで「チュートリアルを済ませた」（誘いを出さない）
+    if (this.FIRST.every(x => d.tutL.includes(x)) && !d.tut) d.tut = "done";   // 基本を終えたら「チュートリアルを済ませた」（誘いを出さない）
     if (!d.tutAll && this.basics().every(x => d.tutL.includes(x.id))) { d.tut = "done"; d.tutAll = 1; out.all = TUT_ALL_GOLD; Account.addGold(TUT_ALL_GOLD); }
     else Account.saveNow();
     return out;

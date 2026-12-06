@@ -109,12 +109,17 @@ const Inbox = {
     const sel = this.pickSel && DEF[this.pickSel];
     openOverlay(`<div class="panel wide pick">
       <div class="topbar"><button type="button" class="btn sm" data-act="inboxMail">← メール</button><b>${esc(pk.name)}</b><small class="pk-have">残り${have}枚</small></div>
-      ${msg ? `<p class="callout">${esc(msg)}</p>` : ""}
-      <p class="lead small">好きなカードを1枚選んでください。</p>
+      <div class="pick-lead"><b>${esc(pk.name)}</b><span>${esc(this.pickRange(pk))}から、好きなカードを<b>1枚</b>もらえます。</span>${msg ? `<small>${esc(msg)}</small>` : ""}</div>
       <div class="pick-grid">${pool.map(c => `<div role="button" tabindex="0" class="pick-tile ${this.pickSel === c.id ? "on" : ""}" data-act="pickSel" data-id="${esc(c.id)}" data-p="${esc(pid)}" aria-pressed="${this.pickSel === c.id}">${cardHTML(c)}<small>持っている：${Account.owned(c.id)}枚</small></div>`).join("")}</div>
-      <div class="pick-bar">${sel ? `<div class="pick-info"><b>${esc(sel.name)}</b><small>${esc(RARITY[sel.rarity])}・${sel.cost}コスト${sel.type === "char" ? `・${sel.atk}/${sel.hp}` : "・魔法"}・${WORLDS[sel.world] || ""}</small><p>${cardTextHTML(sel).replace(/\n/g, "<br>")}</p></div><button type="button" class="btn primary" data-act="pickGo" data-id="${esc(sel.id)}" data-p="${esc(pid)}">このカードと交換する</button>`
+      <div class="pick-bar">${sel ? `<div class="pick-info"><b>${esc(sel.name)}</b><small>${esc(RARITY[sel.rarity])}・${sel.cost}コスト${sel.type === "char" ? `・${sel.atk}/${sel.hp}` : "・魔法"}・${WORLDS[sel.world] || ""}</small><p>${cardTextHTML(sel).replace(/\n/g, "<br>")}</p></div><button type="button" class="btn primary" data-act="mailPickGo" data-id="${esc(sel.id)}" data-p="${esc(pid)}">このカードと交換する</button>`
         : `<span class="hint">カードを選んでください（あとでメールから交換もできます）</span>`}</div>
     </div>`, "start", true);
+  },
+  /* 選択券で選べる範囲（「第1弾のレジェンド」など） */
+  pickRange(pk) {
+    const sets = (pk.sets || []).map(s => `第${String(s).replace("-", "弾-")}${String(s).includes("-") ? "" : "弾"}`).join("・");
+    const rs = (pk.rarity || []).map(r => RARITY[r] || r).join("・");
+    return `${sets ? sets + "の" : ""}${rs || "カード"}`;
   },
   pickGo(pid, cid) {
     const d = Account.data, pk = this.pickDef(pid);
@@ -182,7 +187,7 @@ const Inbox = {
       case "inboxTakeAll": this.take(this.mailList().map(m => m.id)); return true;
       case "pickOpen": this.pickSel = null; this.showPick(el.dataset.id); return true;
       case "pickSel": this.pickSel = el.dataset.id; this.showPick(el.dataset.p); return true;
-      case "pickGo": this.pickGo(el.dataset.p, el.dataset.id); return true;
+      case "mailPickGo": this.pickGo(el.dataset.p, el.dataset.id); return true;   // 前は "pickGo" で、対戦の「選ぶ」（game.js の doPick）に取られて交換できなかった（12-07）
     }
     return false;
   }
