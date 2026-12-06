@@ -349,6 +349,7 @@ const Decks = {
       ${tab === "sample" ? `<p class="hint dl-note">サンプルデッキは、持っていないカードも含めてすべてのカードで組めます。勝ってもGはもらえません。使える場所：練習対戦、友達との対戦（今日あと${this.sampleLeft()}回）${CONFIG.SAMPLE_CPU ? "、CPU戦" : ""}。</p>` : ""}
     </div>`, "start", true);
     this.bindTabSwipe();
+    if (typeof Tour !== "undefined") Tour.maybe("decks");
   },
   /* デッキ一覧：横にさっと払うと、マイデッキ・限定構築・サンプルのタブを切り替える（パックの選択と同じ感覚） */
   bindTabSwipe() {
@@ -502,6 +503,7 @@ const Decks = {
     const o = $("#overlay");
     const keepScroll = o.scrollTop;
     openOverlay(this.editHTML(), "start", true);
+    if (typeof Tour !== "undefined") Tour.maybe("edit");
     o.scrollTop = keepScroll;
     this.fitPop();
   },

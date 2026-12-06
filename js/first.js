@@ -143,6 +143,7 @@ const FirstRun = {
   },
 
   handleAct(act) {
+    if (Tour.handleAct(act)) return true;
     switch (act) {
       case "frName": {
         const v = (document.getElementById("fr-name") || {}).value || "";
@@ -208,5 +209,100 @@ const Guide = {
     return `<div class="hguide" role="note"><span class="hg-face" ${FirstRun.face()} aria-hidden="true"></span>
       <div class="hg-bub"><p><small>見習い剣士</small>${n.say}</p><button type="button" class="btn sm primary" data-act="${esc(n.act)}">${esc(n.label)}</button></div>
       <button type="button" class="hg-x" data-act="guideHide" aria-label="案内を閉じる">×</button></div>`;
+  }
+};
+
+/* =========================================================
+   はじめて開いた画面の案内（12-07 オーナー：デッキ編成・ショップ・プロフィールも、パックと同じ形で。
+   ずっと見習い剣士だと飽きるので、画面ごとに案内役を変える）
+   ・Account.data.tips（見た案内のキー）。始めて2週間までの人だけ
+   ・見た目はチュートリアルと同じ部品（#tutbox・暗幕・指）を使う。画面のどこをタップしても次へ
+   ========================================================= */
+const Tour = {
+  key: null, i: 0, timer: 0,
+  who(k) {
+    const d = id => DEF[id] && DEF[id].art ? DEF[id].art : "";
+    if (k === "shop" && typeof Keeper !== "undefined") { const kp = Keeper.cur(); if (kp) return { name: kp.name, face: Keeper.src(kp, "talk1"), keeper: true }; }
+    if (k === "decks" || k === "edit") return { name: "知識の神官", face: d("sage") };
+    if (k === "profile") return { name: "双子の妖精", face: d("f-twins") };
+    return { name: "見習い剣士", face: d("squire") };
+  },
+  STEPS: {
+    decks: [
+      { say: "わしは<b>知識の神官</b>。ここは<b>デッキ編成</b>じゃ。対戦に使う<b>30枚</b>のデッキを作る場所じゃよ。" },
+      { sel: ".dl-act.main", say: "「<b>新しく作る</b>」から、自分だけのデッキを組めるぞ。" },
+      { sel: "#dbgrid .dbt-open", say: "デッキを押すと、<b>使う・編集・中身を見る</b>などが選べる。<b>長押し</b>なら、すぐそのデッキを使うぞ。" },
+      { sel: ".dl-head .helpbtn", say: "迷ったら「<b>？</b>」を押せば、説明が読めるのじゃ。" }
+    ],
+    edit: [
+      { sel: "#deck-pool", say: "下の一覧のカードを<b>タップ</b>すると、デッキに1枚入る。<b>長押し</b>で、くわしく見られるぞ。" },
+      { sel: "#deck-in", say: "上に並ぶのが、今のデッキじゃ。「<b>−</b>」で1枚抜ける。" },
+      { sel: ".dcount", say: "これが枚数。<b>30枚</b>ちょうどで対戦に使える。押すと、コストのグラフも見られるぞ。" },
+      { sel: ".dfbtn", say: "「<b>絞り込み</b>」で、世界やコストでカードを探せる。" },
+      { sel: '[data-act="deckSave"]', say: "できたら「<b>保存</b>」。はじめは<b>1つの世界</b>にしぼると、カードどうしがかみ合いやすいぞ。" }
+    ],
+    shop: [
+      { say: "おう、新入りか。ここは<b>ショップ</b>だ。<b>魔石</b>やGで、いろんな物と交換できるぜ。" },
+      { sel: ".sh-cat.c-trade", say: "<b>カードと交換</b>。欲しいカードを、魔石で1枚ずつ手に入れられる。" },
+      { sel: ".sh-cat.c-dis", say: "<b>分解</b>。デッキに入れられる枚数より多いダブりは、ここで<b>魔石</b>に変えちまいな。" },
+      { sel: ".sh-cat.c-ticket", say: "魔石は<b>パック券</b>にも替えられるぜ。" },
+      { sel: ".sh-cat.c-info", say: "<b>情報屋</b>じゃ、ボス戦の攻略や便利な品をGで売ってる。また来な！" }
+    ],
+    profile: [
+      { sel: ".pf-card", say: "ここは<b>プロフィール</b>！対戦の相手に見える、きみの<b>名前・称号・アイコン</b>だよ。" },
+      { sel: '[data-act="nameEdit"]', say: "名前はここから、<b>いつでも変えられる</b>よ！" },
+      { sel: ".pf-tabs", say: "<b>称号</b>は条件を満たすと手に入る。<b>アイコン</b>は持っているキャラの絵から選べて、<b>スタンプ</b>は対戦中に送れるよ！" },
+      { sel: '.pf-tabs [data-v="icon"]', say: "さっそく<b>アイコン</b>を変えてみよう！ねー！" }
+    ]
+  },
+  /* 画面を開いたときに呼ぶ */
+  maybe(k) {
+    const d = Account.data;
+    if (!d || !this.STEPS[k] || this.key || !["ready", "offline"].includes(Account.status) || d.fr) return;
+    if ((d.tips || []).includes(k) || (d.created && Date.now() - d.created > 14 * 864e5)) return;
+    if (typeof Tut !== "undefined" && Tut.on && Tut.on()) return;
+    this.key = k; this.i = 0;
+    clearInterval(this.timer);
+    this.timer = setInterval(() => this.draw(), 250);
+    setTimeout(() => this.draw(), 60);
+  },
+  steps() { return (this.STEPS[this.key] || []).filter(s => !s.sel || document.querySelector(s.sel)); },
+  draw() {
+    if (!this.key) return;
+    if (document.getElementById("overlay").hidden || (typeof S !== "undefined" && S && !S.over)) { this.end(false); return; }
+    const L = this.steps(), s = L[this.i];
+    if (!s) { this.end(true); return; }
+    const W = this.who(this.key), k = `${this.key}-${this.i}`;
+    let b = document.getElementById("tutbox");
+    if (!b) { b = document.createElement("div"); b.id = "tutbox"; b.setAttribute("role", "status"); document.body.appendChild(b); }
+    if (b.dataset.k !== k) {
+      b.dataset.k = k;
+      b.innerHTML = `<div class="tut-in"><span class="tut-face ${W.keeper ? "kp" : ""}" aria-hidden="true" style="background-image:url('${esc(W.face)}')"></span>
+        <div class="tut-txt"><small>${esc(W.name)}　${this.i + 1} / ${L.length}</small><p>${s.say}</p><span class="tut-tapnext">${this.i === L.length - 1 ? "タップで終わる" : "タップで次へ"} ▶</span></div>
+        <button type="button" class="tut-x" data-act="tourSkip" aria-label="案内をとじる">とじる</button></div>`;
+      b.classList.remove("in"); void b.offsetWidth; b.classList.add("in");
+    }
+    b.hidden = false; b.classList.remove("hint");
+    const els = s.sel ? [document.querySelector(s.sel)].filter(Boolean) : [];
+    if (els[0] && this._sc !== k) { this._sc = k; const r = els[0].getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 90) { const o = document.getElementById("overlay"); o.scrollTop += r.bottom - (innerHeight - 96); } }   // 下の帯の上に来るように（ショップは上の店員が貼りついているので、真ん中だと隠れる）   // 画面の外なら見える所まで
+    Tut.drawSpot(Tut.merge(els.map(e => e.getBoundingClientRect()).filter(r => r.width && r.height)), true);
+    Tut.drawFinger(els.length ? { tap: true, hl: () => s.sel } : {}, null);
+    let c = document.getElementById("tutcatch");
+    if (!c) { c = document.createElement("button"); c.type = "button"; c.id = "tutcatch"; c.setAttribute("aria-label", "次へ"); document.body.appendChild(c); }
+    c.dataset.act = "tourNext"; c.hidden = false;
+    Tut.place(b, {}, els);
+  },
+  next() { this.i++; this.draw(); },
+  end(seen) {
+    clearInterval(this.timer);
+    const k = this.key; this.key = null;
+    Tut.hide();
+    const c = document.getElementById("tutcatch"); if (c) c.dataset.act = "tutNext";
+    if (seen && k && Account.data) { Account.data.tips = [...new Set([...(Account.data.tips || []), k])]; Account.save(); }
+  },
+  handleAct(act) {
+    if (act === "tourNext") { this.next(); return true; }
+    if (act === "tourSkip") { this.end(true); return true; }
+    return false;
   }
 };

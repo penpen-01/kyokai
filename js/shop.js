@@ -252,6 +252,7 @@ const Shop = {
       ${this.hubAskHTML(tc, slotCost)}
       ${this.exchHTML()}
     </div>`, "start", true);
+    if (typeof Tour !== "undefined") Tour.maybe("shop");
   },
   /* ---------- 限定カード（ショップでしか手に入らないカード。店員のカードなど） ---------- */
   limitedList() { return CARDS.filter(c => c.shop && c.limit > 0 && !c.token).sort((a, b) => RARITY_ORDER.indexOf(a.rarity) - RARITY_ORDER.indexOf(b.rarity) || a.cost - b.cost); },

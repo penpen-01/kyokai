@@ -218,6 +218,7 @@ const Profile = {
       ${this.tab === "title" ? `<p class="hint">手に入れた称号 ${(Account.data.titles || []).filter(id => titleList().some(t => t.id === id)).length} / ${titleList().length}</p>${Titles.listHTML()}`
         : this.tab === "icon" ? this.iconHTML() : this.stampHTML()}
     </div>`, this.from === "options" ? "options" : "start", true);
+    if (typeof Tour !== "undefined") Tour.maybe("profile");
   },
   /* アイコン：お気に入り・最近使った・世界とレア度の絞り込み・名前で検索 */
   iconHTML() {
