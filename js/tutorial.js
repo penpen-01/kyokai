@@ -284,8 +284,6 @@ const Tut = {
         { next: true, final: true, say: "知っていれば困らないルールばかり。これで細かいところもばっちり！" }
       ] },
 
-    { id: "deck", group: "応用", title: "デッキを組んでみよう", desc: "30枚・軽いカードを多めに・コストのグラフ", icon: "sage", ui: "deck", admin: true },
-
     { id: "read", group: "応用", title: "能力の印を読もう", desc: "知らない印は長押しで確かめて、戦いかたを考える", icon: "m-shield",
       setup: { turnNo: 7, me: { e: 4, field: [{ id: "pegasus" }, { id: "st-wolf" }] }, op: { field: [{ id: "m-shield" }] } },
       steps: (T, s) => [
@@ -312,7 +310,6 @@ const Tut = {
   start(id) {   // id を省くと、まだの基本から
     const L = this.lesson(id) || this.basics().find(x => !this.cleared(x.id)) || this.LESSONS[0];
     if (!L) return;
-    if (L.ui === "deck") return DeckLesson.start(L);
     const ids = L.start ? L.deck : [...(L.setup.me.hand || []), ...(L.setup.me.draws || []), ...((L.setup.me.field || []).map(f => f.id))];
     const oids = L.start ? (L.opDeck || []) : [...((L.setup.op.field || []).map(f => f.id)), ...(L.setup.op.hand || []), ...(L.setup.op.draws || [])];
     if (!ids.concat(oids).every(x => DEF[x])) { toast("チュートリアルの準備ができていません（カードデータを確認してください）"); return; }
@@ -604,7 +601,6 @@ const Tut = {
   closeInvite() { document.querySelectorAll(".tut-invite").forEach(e => e.remove()); },
 
   handleAct(act, el) {
-    if (DeckLesson.handleAct(act)) return true;
     switch (act) {
       case "tutorial": this.closeInvite(); this.showList(); return true;
       case "tutGo": this.closeInvite(); this.start(el && el.dataset.id); return true;
@@ -612,82 +608,6 @@ const Tut = {
       case "tutNext": this.next(); return true;
       case "tutQuit": this.quit(); return true;
     }
-    return false;
-  }
-};
-
-/* ============================================================
-   デッキを組んでみよう（12-07。運営だけ：出来を見てから出すか決める）
-   本物のデッキ編成の画面の上で、吹き出しと指で案内する。対戦ではないので、Tut とは別に動かす
-   ============================================================ */
-const DeckLesson = {
-  on: false, i: 0, timer: 0, L: null,
-  ed() { return Decks.editing; },
-  light() { const e = this.ed(); return e ? Object.entries(e.cards).reduce((a, [id, n]) => a + (DEF[id] && DEF[id].cost <= 2 ? n : 0), 0) : 0; },
-  STEPS: [
-    { sel: ".dcount", next: true, say: "デッキは<b>30枚</b>ちょうど。同じカードは<b>3枚まで</b>入れられるぞ。" },
-    { sel: ".dfbtn", next: true, say: "「<b>絞り込み</b>」で世界をしぼると、同じ世界のカードどうしが<b>かみ合いやすい</b>。慣れたら試すのじゃ。" },
-    { sel: "#deck-pool", done: () => DeckLesson.light() >= 8,
-      say: () => `まずは<b>コスト1〜2の軽いカード</b>を入れよう。タップで1枚入る。<b>8枚以上</b>あると、序盤から動ける（今 <b>${DeckLesson.light()}</b>枚）。` },
-    { sel: "#deck-in", next: true, say: "いいぞ。コスト5以上の<b>重くて強いカード</b>は、<b>3〜5枚</b>くらいがめやすじゃ。多すぎると、手札で動けなくなる。" },
-    { sel: ".dcount", done: () => !!Decks.showCurve, say: "枚数の数字を押すと、<b>コストのグラフ</b>が見られる。押してみよう。" },
-    { sel: ".dcb, .dcount", next: true, say: "左（軽い）が高く、右（重い）が低い<b>山の形</b>になっていれば、使いやすいデッキじゃ。" },
-    { sel: "#deck-pool", enter: () => { if (Decks.showCurve) { Decks.showCurve = false; Decks.refreshEdit(); } }, done: () => DeckLesson.ed() && deckCount(DeckLesson.ed()) === CONFIG.DECK_SIZE,
-      say: () => `残りも入れて<b>30枚</b>にしよう（今 <b>${DeckLesson.ed() ? deckCount(DeckLesson.ed()) : 0}</b>枚）。多すぎたら「−」で抜けるぞ。` },
-    { sel: '[data-act="deckSave"]', done: () => !Decks.editing, say: "できたら「<b>保存する</b>」を押そう。" },
-    { sel: "#dbgrid .dbt.using .dbt-open, #dbgrid .dbt-open", next: true, final: true,
-      say: () => document.querySelector("#dbgrid .dbt.using .dbt-name, #dbgrid .dbt.using")?.textContent.includes("はじめてのデッキ") ? "デッキの完成じゃ！「<b>使用中</b>」になっているから、次の対戦からこのデッキで戦えるぞ。" : "デッキの完成じゃ！押して「<b>使う</b>」にすれば、次の対戦からこのデッキで戦えるぞ。" }
-  ],
-  start(L) {
-    this.L = L; this.i = 0; this.on = true;
-    if (typeof Tour !== "undefined") Tour.end(false);
-    Decks.filter.owned = true;   // 持っているカードだけを出す（持っていないカードを入れると対戦に使えないため）
-    Decks.showCurve = false;
-    Decks.startEdit({ id: Decks.newId("d"), name: "はじめてのデッキ", cards: {} }, true);
-    clearInterval(this.timer); this.timer = setInterval(() => this.draw(), 250);
-    this.draw();
-  },
-  draw() {
-    if (!this.on) return;
-    const st = this.STEPS[this.i];
-    if (!st) return this.finish();
-    if (st.done && st.done()) { this.i++; return this.draw(); }
-    if (st.enter && this._in !== this.i) { this._in = this.i; st.enter(); }   // その段に入ったとき1回だけ（グラフを閉じて、カードの一覧を広く）
-    const say = typeof st.say === "function" ? st.say() : st.say, k = `dk-${this.i}-${say.length}`;
-    const face = DEF.sage && DEF.sage.art ? DEF.sage.art : "";
-    let b = document.getElementById("tutbox");
-    if (!b) { b = document.createElement("div"); b.id = "tutbox"; b.setAttribute("role", "status"); document.body.appendChild(b); }
-    if (b.dataset.k !== k) {
-      b.dataset.k = k;
-      b.innerHTML = `<div class="tut-in"><span class="tut-face" aria-hidden="true" style="background-image:url('${esc(face)}')"></span>
-        <div class="tut-txt"><small>知識の神官　${this.i + 1} / ${this.STEPS.length}</small><p>${say}</p>${st.next ? `<span class="tut-tapnext">${st.final ? "タップで終わる" : "タップで次へ"} ▶</span>` : ""}</div>
-        <button type="button" class="tut-x" data-act="dkQuit" aria-label="やめる">やめる</button></div>`;
-    }
-    b.hidden = false; b.classList.remove("hint", "faded");
-    const el = st.sel ? st.sel.split(",").map(x => document.querySelector(x.trim())).find(Boolean) : null;
-    Tut.drawSpot(el ? [el.getBoundingClientRect()] : [], !!el && !Decks.showFilters && !document.querySelector(".dmodal"));
-    Tut.drawFinger(el && !st.next ? { tap: true, hl: () => "x", _el: el } : {}, null);
-    let c = document.getElementById("tutcatch");
-    if (st.next) { if (!c) { c = document.createElement("button"); c.type = "button"; c.id = "tutcatch"; document.body.appendChild(c); } c.dataset.act = "dkNext"; c.hidden = false; }
-    else if (c) c.hidden = true;
-    const r = el && el.getBoundingClientRect(), h = b.offsetHeight || 120;
-    b.style.top = Math.round(r && r.top < innerHeight / 2 ? Math.min(innerHeight - h - 12, r.bottom + 12) : 12) + "px";   // 指す場所に重ならないよう、上か下に
-  },
-  next() { const st = this.STEPS[this.i]; if (!st || !st.next) return; if (st.final) return this.finish(); this.i++; this.draw(); },
-  stop() {
-    this.on = false; clearInterval(this.timer); Tut.hide();
-    const c = document.getElementById("tutcatch"); if (c) c.dataset.act = "tutNext";
-    Decks.filter.owned = false;
-  },
-  finish() {
-    this.stop();
-    const d = Account.data;
-    if (d) { d.tutL = [...new Set([...(d.tutL || []), "deck"])]; Account.save(); }
-    toast("「デッキを組んでみよう」クリア！");
-  },
-  handleAct(act) {
-    if (act === "dkNext") { this.next(); return true; }
-    if (act === "dkQuit") { this.stop(); return true; }
     return false;
   }
 };

@@ -272,7 +272,6 @@ const Tour = {
     if (!d || !this.STEPS[k] || this.key || !["ready", "offline"].includes(Account.status) || d.fr) return;
     if ((d.tips || []).includes(k) || (d.created && Date.now() - d.created > 14 * 864e5)) return;
     if (typeof Tut !== "undefined" && Tut.on && Tut.on()) return;
-    if (typeof DeckLesson !== "undefined" && DeckLesson.on) return;   // デッキを組むチュートリアルの最中は、ほかの案内を出さない
     this.key = k; this.i = 0;
     clearInterval(this.timer);
     this.timer = setInterval(() => this.draw(), 250);
