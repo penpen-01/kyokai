@@ -1,5 +1,5 @@
 {
- "version": 344,
+ "version": 345,
  "updated": "2026-12-05",
  "config": {
   "PLAYER_HP": 20,
@@ -3597,6 +3597,15 @@
    "art": "ui/sleeve/sl-albion.webp"
   },
   {
+   "id": "sl-yuki",
+   "kind": "sleeve",
+   "name": "雪夜の紋章",
+   "desc": "銀の縁につらら、六つの枝の雪の結晶をまとった紋章。",
+   "price": 10000,
+   "art": "ui/sleeve/sl-yuki.webp",
+   "admin": true
+  },
+  {
    "id": "fr-default",
    "kind": "frame",
    "name": "金のひし形",
@@ -3715,6 +3724,24 @@
    "desc": "白い機械の環に、光る深海のクラゲたち。",
    "price": 10000,
    "art": "ui/frame/fr-kurage.webp"
+  },
+  {
+   "id": "fr-shinshun",
+   "kind": "frame",
+   "name": "新春の組紐",
+   "desc": "紅白の組紐に金の梅と松、水引の結び飾り。",
+   "price": 5000,
+   "art": "ui/frame/fr-shinshun.webp",
+   "admin": true
+  },
+  {
+   "id": "fr-sakura",
+   "kind": "frame",
+   "name": "桜の枝の環",
+   "desc": "金の縁どりの枝に、薄紅の桜が咲く環。",
+   "price": 5000,
+   "art": "ui/frame/fr-sakura.webp",
+   "admin": true
   },
   {
    "id": "bg-default",
