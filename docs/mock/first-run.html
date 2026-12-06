@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<style>
+:root{--bg:#0d0f1c;--panel:#161a2c;--line:#2b3150;--fg:#ebe8f2;--muted:#9195b4;--gold:#d8b468;
+--fd:"Noto Serif CJK JP",serif;--fb:"Noto Sans CJK JP",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#2a2d3a;font-family:var(--fb);color:var(--fg);display:flex;gap:24px;padding:24px;flex-wrap:wrap;width:1290px}
+.ph{width:390px;height:844px;position:relative;overflow:hidden;border-radius:28px;background:var(--bg);box-shadow:0 10px 40px #0008}
+.lab{position:absolute;top:10px;left:12px;z-index:9;background:#e2675a;color:#fff;font:700 13px var(--fb);padding:3px 10px;border-radius:99px}
+.bgimg{position:absolute;inset:0;background-size:cover;background-position:center;filter:brightness(.38) saturate(.9)}
+.vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,transparent 30%,#05060cdd 100%)}
+.in{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;padding:56px 22px 28px}
+.h{font-family:var(--fd);font-weight:700;color:var(--gold);text-align:center;letter-spacing:.12em;margin:0}
+.h small{display:block;font:500 11px var(--fb);letter-spacing:.4em;color:#b9a679;margin-bottom:6px}
+.orn{height:1px;margin:12px auto;width:70%;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+/* 案内役 */
+.guide{display:flex;gap:10px;align-items:flex-end}
+.face{flex:none;width:76px;height:76px;border-radius:50%;background:url(../../art/squire-7c000c1f75.webp) center 22%/150% no-repeat;border:2px solid var(--gold);box-shadow:0 0 0 3px #0d0f1c,0 0 0 4px #d8b46866}
+.bub{position:relative;background:#f4ead2;color:#2a2238;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.7;box-shadow:0 4px 14px #0007}
+.bub:before{content:"";position:absolute;left:-7px;bottom:18px;border:8px solid transparent;border-right-color:#f4ead2;border-left:0}
+.bub b{color:#8a4b12}
+.who{font:700 11px var(--fb);color:var(--gold);letter-spacing:.15em;margin:0 0 4px 86px}
+.btn{display:block;width:100%;text-align:center;border-radius:12px;padding:15px;font:700 16px var(--fb);border:0}
+.pri{background:linear-gradient(#f0d389,#c89c45);color:#2a1d06;box-shadow:0 0 0 1px #fff4 inset,0 4px 0 #7a5a1e,0 8px 20px #d8b46840}
+.sec{background:transparent;color:var(--muted);font-weight:500;font-size:13px;padding:10px;text-decoration:underline;text-underline-offset:3px}
+.fld{border:1px solid #d8b46888;background:#0b0d18cc;border-radius:12px;padding:14px 16px;font:500 20px var(--fd);color:#fff;letter-spacing:.08em;display:flex;justify-content:space-between;align-items:center}
+.fld i{font-style:normal;font:400 12px var(--fb);color:var(--muted)}
+.caret{display:inline-block;width:2px;height:22px;background:var(--gold);vertical-align:middle;margin-left:2px}
+.hint{font-size:12px;color:var(--muted);text-align:center;margin:8px 0 0}
+.chips{display:flex;gap:8px;justify-content:center}
+.chip{display:flex;align-items:center;gap:6px;background:#1b1f35;border:1px solid #d8b46866;border-radius:99px;padding:6px 12px 6px 6px;font:700 14px var(--fb)}
+.chip img,.chip svg{width:26px;height:26px}
+/* 証 */
+.cert{position:relative;margin:0 auto;width:300px;border-radius:16px;padding:22px 20px 18px;text-align:center;
+background:radial-gradient(circle at 50% 30%,#22305e,#121733 70%);border:2px solid var(--gold);box-shadow:0 0 0 4px #0d0f1c,0 0 0 5px #d8b46877,0 12px 40px #000a}
+.cert:before{content:"";position:absolute;inset:8px;border:1px solid #d8b46844;border-radius:10px}
+.seal{width:64px;height:64px;margin:0 auto 6px;background:url(../../ui/card-back.webp) center 50%/260% no-repeat;border-radius:50%;border:2px solid var(--gold)}
+.cname{font:700 24px var(--fd);letter-spacing:.1em}
+.ctitle{font-size:12px;color:#c9b88a;letter-spacing:.3em}
+.ccode{margin:14px 0 4px;white-space:nowrap;font:700 18px "Noto Serif CJK JP";color:var(--gold);letter-spacing:.06em}
+.clab{font-size:10px;letter-spacing:.35em;color:var(--muted)}
+.row2{display:flex;gap:8px;margin-top:14px}
+.row2 .btn{padding:10px;font-size:13px;background:#1f2442;color:var(--fg);border:1px solid #d8b46866}
+/* ログボ */
+.cal{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.dc{position:relative;aspect-ratio:5/7;border-radius:8px;background:url(../../ui/card-back.webp) center/cover;border:1px solid #d8b46888;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:6px;overflow:hidden}
+.dc:after{content:"";position:absolute;inset:0;background:#0d0f1c88}
+.dc>*{position:relative;z-index:1}
+.dn{position:absolute!important;top:5px;left:0;right:0;text-align:center;font:700 10px var(--fb);letter-spacing:.12em;color:#e8d9b0}
+.dc img,.dc svg{width:34px;height:34px;filter:drop-shadow(0 2px 3px #000)}
+.dc b{font:700 13px var(--fb);text-shadow:0 1px 3px #000}
+.dc.done:after{background:#0d0f1cd0}
+.dc.done .stamp{position:absolute;top:34%;left:50%;transform:translate(-50%,-50%) rotate(-14deg);z-index:2;border:2px solid #e2675a;color:#e2675a;font:700 14px var(--fd);padding:1px 6px;border-radius:4px;background:#0d0f1c}
+.dc.today{background:radial-gradient(circle at 50% 40%,#fff3c8,#d8a84a);border:2px solid #fff3c8;box-shadow:0 0 18px #ffd77aaa}
+.dc.today:after{display:none}.dc.today .dn{color:#5a3a0a}.dc.today b{color:#3a2506;text-shadow:none}
+.dc.big{grid-column:span 2;aspect-ratio:auto;border:2px solid var(--gold);box-shadow:0 0 14px #d8b46866}
+.dc.big .ics{display:flex;gap:4px}
+.got{margin-top:14px;display:flex;align-items:center;gap:12px;background:#11152a;border:1px solid #d8b46866;border-radius:12px;padding:12px 14px}
+.got .gi{width:54px;height:54px;flex:none;display:grid;place-items:center;border-radius:50%;background:radial-gradient(#ffe9a855,transparent 70%)}
+.got .gi img,.got .gi svg{width:46px;height:46px}
+.got small{display:block;font-size:11px;color:var(--muted)}
+.got b{font:700 20px var(--fd);color:#fff}
+/* 進め方 */
+.top{display:flex;align-items:center;gap:8px;padding:50px 16px 10px;border-bottom:1px solid var(--line)}
+.top .bk{border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12px}
+.top b{font:700 18px var(--fd)}
+.tabs{display:flex;gap:6px;padding:10px 16px}
+.tab{flex:1;text-align:center;padding:8px 0;border-radius:8px;background:#1b1f35;font-size:13px;color:var(--muted)}
+.tab.on{background:linear-gradient(#f0d389,#c89c45);color:#2a1d06;font-weight:700}
+.now{margin:6px 16px 0;border-radius:14px;padding:16px;background:linear-gradient(160deg,#252b52,#141831);border:1.5px solid var(--gold);box-shadow:0 0 22px #d8b46833}
+.now small{font:700 11px var(--fb);letter-spacing:.25em;color:var(--gold)}
+.now h3{margin:4px 0 6px;font:700 21px var(--fd)}
+.now p{margin:0 0 12px;font-size:14px;line-height:1.6;color:#d5d2e4}
+.bar{height:8px;border-radius:9px;background:#0b0d18;overflow:hidden;margin:2px 0 4px}
+.bar i{display:block;height:100%;width:33%;background:linear-gradient(90deg,#c89c45,#f0d389)}
+.bart{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:12px}
+.road{margin:16px 16px 0;position:relative;padding-left:4px}
+.road:before{content:"";position:absolute;left:23px;top:22px;bottom:22px;width:2px;background:repeating-linear-gradient(#d8b46866 0 6px,transparent 6px 11px)}
+.st{position:relative;display:flex;align-items:center;gap:12px;padding:8px 0}
+.no{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 16px var(--fb);background:#1b1f35;position:relative;z-index:1;border:1.5px solid #3a4068;color:var(--muted)}
+.st.cur .no{background:linear-gradient(#f0d389,#c89c45);color:#2a1d06;border-color:#fff3c8;box-shadow:0 0 12px #ffd77a99}
+.st.lock{opacity:.55}
+.st b{font:700 15px var(--fb)}
+.st div span{display:block;font-size:12px;color:var(--muted)}
+.q{margin-left:auto;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:12px;color:var(--muted)}
+.note{position:absolute;bottom:0;left:0;right:0;z-index:8;background:#e2675aee;color:#fff;font-size:12px;line-height:1.55;padding:8px 14px}
+</style></head><body>
+
+<!-- A 名前 -->
+<div class="ph"><span class="lab">① 名前（はじめの一枚）</span>
+  <div class="bgimg" style="background-image:url(../../ui/bg-splash.webp)"></div><div class="vig"></div>
+  <div class="in">
+    <h2 class="h" style="font-size:26px;margin-top:40px"><small>PROLOGUE</small>境界へ、ようこそ</h2>
+    <div class="orn"></div>
+    <div style="flex:1"></div>
+    <p class="who">見習い剣士 リオ</p>
+    <div class="guide"><span class="face"></span><div class="bub">神話・幻想・機械。三つの世界がまじわるこの地で、カードの仲間を呼び出す者――それが<b>召喚士</b>だ。<br>まずは、きみの名前を教えてくれ！</div></div>
+    <div style="height:22px"></div>
+    <div class="fld"><span>アカリ<span class="caret"></span></span><i>3/10</i></div>
+    <p class="hint">対戦で相手に見える名前です。あとで変えられます</p>
+    <div style="height:16px"></div>
+    <button class="btn pri">この名前で始める</button>
+  </div>
+</div>
+
+<!-- B チュートリアル -->
+<div class="ph"><span class="lab">② チュートリアルの誘い（全画面）</span>
+  <div class="bgimg" style="background-image:url(../../ui/bg-battle.webp)"></div><div class="vig"></div>
+  <div class="in">
+    <h2 class="h" style="font-size:24px;margin-top:30px"><small>TUTORIAL</small>まずは1戦、いっしょに</h2>
+    <div class="orn"></div>
+    <div style="position:relative;height:250px;margin:6px 0 0">
+      <div style="position:absolute;left:50%;top:10px;width:150px;height:210px;transform:translateX(-118%) rotate(-10deg);border-radius:10px;background:url(../../art/squire-7c000c1f75.webp) center/cover;border:2px solid var(--gold);box-shadow:0 10px 24px #000a"></div>
+      <div style="position:absolute;left:50%;top:0;width:150px;height:210px;transform:translateX(-50%);border-radius:10px;background:url(../../ui/card-back.webp) center/cover;border:2px solid var(--gold);box-shadow:0 10px 24px #000a"></div>
+      <div style="position:absolute;left:50%;top:10px;width:150px;height:210px;transform:translateX(18%) rotate(10deg);border-radius:10px;background:url(../../art/f-twins-e20d4f24cb.webp) center/cover;border:2px solid var(--gold);box-shadow:0 10px 24px #000a"></div>
+    </div>
+    <div class="guide"><span class="face"></span><div class="bub">カードの出し方と攻撃のしかたを、ぼくが横で教えるよ。<b>5分</b>くらいで終わる！</div></div>
+    <div style="flex:1"></div>
+    <p class="hint" style="margin:0 0 8px;color:#d8c48e">クリアのごほうび</p>
+    <div class="chips"><span class="chip"><svg viewBox="0 0 40 40"><rect x="5" y="9" width="30" height="22" rx="3" fill="#e8c46c" stroke="#5a3d0c" stroke-width="1.5"/><path d="M26 9v22" stroke="#5a3d0c" stroke-dasharray="2 2"/></svg>パック券 1枚</span><span class="chip"><img src="../../ui/cur-gold.webp">300G</span></div>
+    <div style="height:14px"></div>
+    <button class="btn pri">チュートリアルを始める</button>
+    <button class="btn sec">カードゲームに慣れているのでスキップ</button>
+  </div>
+</div>
+
+<!-- C 召喚士の証 -->
+<div class="ph"><span class="lab">③ 召喚士の証（引継ぎコード）</span>
+  <div class="bgimg" style="background-image:url(../../ui/bg-home.webp)"></div><div class="vig"></div>
+  <div class="in">
+    <h2 class="h" style="font-size:24px;margin-top:20px"><small>CERTIFICATE</small>召喚士の証</h2>
+    <div class="orn"></div>
+    <div class="cert">
+      <div class="seal"></div>
+      <div class="ctitle">見習い召喚士</div>
+      <div class="cname">アカリ</div>
+      <div class="ccode">ABCD-EFGH-JKLM-NPQR</div>
+      <div class="clab">引き継ぎコード</div>
+      <div class="row2"><button class="btn">コピー</button><button class="btn">画像で保存</button></div>
+    </div>
+    <div style="height:18px"></div>
+    <div class="guide"><span class="face"></span><div class="bub">これは<b>きみだけの証</b>。機種を変えたときに、カードを取り戻す鍵になる。<b>保存しておいて</b>、人には見せないでね。</div></div>
+    <div style="flex:1"></div>
+    <button class="btn pri">保存した</button>
+    <p class="hint">設定の「アカウント」からいつでも見られます</p>
+  </div>
+  <div class="note">出すのはチュートリアルのあと（スキップしたらその直後）。遊ぶ前に「控えろ」と言わない</div>
+</div>
+
+<!-- D ログボ -->
+<div class="ph"><span class="lab">④ ログインボーナス</span>
+  <div class="bgimg" style="background-image:url(../../ui/bg-home.webp)"></div><div class="vig"></div>
+  <div class="in" style="padding-top:52px;padding-bottom:70px">
+    <h2 class="h" style="font-size:24px"><small>DAILY BONUS</small>召喚の暦</h2>
+    <div class="orn" style="margin-bottom:0"></div>
+    <div class="cal">
+      <div class="dc done"><span class="dn">1日目</span><span class="stamp">済</span><img src="../../ui/cur-gold.webp"><b>300G</b></div>
+      <div class="dc today"><span class="dn">きょう</span><svg viewBox="0 0 40 40"><rect x="5" y="9" width="30" height="22" rx="3" fill="#fff0c0" stroke="#5a3d0c" stroke-width="1.5"/><path d="M26 9v22" stroke="#5a3d0c" stroke-dasharray="2 2"/></svg><b>券×1</b></div>
+      <div class="dc"><span class="dn">3日目</span><img src="../../ui/cur-stone.webp"><b>魔石100</b></div>
+      <div class="dc"><span class="dn">4日目</span><img src="../../ui/cur-gold.webp"><b>500G</b></div>
+      <div class="dc"><span class="dn">5日目</span><svg viewBox="0 0 40 40"><rect x="5" y="9" width="30" height="22" rx="3" fill="#e8c46c" stroke="#5a3d0c" stroke-width="1.5"/><path d="M26 9v22" stroke="#5a3d0c" stroke-dasharray="2 2"/></svg><b>券×1</b></div>
+      <div class="dc"><span class="dn">6日目</span><img src="../../ui/cur-stone.webp"><b>魔石200</b></div>
+      <div class="dc big"><span class="dn" style="color:var(--gold)">7日目　大召喚</span><span class="ics"><svg viewBox="0 0 40 40"><rect x="5" y="9" width="30" height="22" rx="3" fill="#e8c46c" stroke="#5a3d0c" stroke-width="1.5"/><path d="M26 9v22" stroke="#5a3d0c" stroke-dasharray="2 2"/></svg><img src="../../ui/cur-stone.webp"></span><b>券×3・魔石500</b></div>
+    </div>
+    <div class="got"><span class="gi"><svg viewBox="0 0 40 40"><rect x="5" y="9" width="30" height="22" rx="3" fill="#f0d389" stroke="#5a3d0c" stroke-width="1.5"/><path d="M26 9v22" stroke="#5a3d0c" stroke-dasharray="2 2"/><path d="M12 15h10M12 20h8M12 25h10" stroke="#5a3d0c" stroke-width="1.6" stroke-linecap="round"/></svg></span><div><small>2日目のごほうび</small><b>パック券 1枚</b></div></div>
+    <div style="height:10px"></div>
+    <div class="guide"><span class="face" style="width:56px;height:56px"></span><div class="bub" style="font-size:13px;padding:9px 12px">あしたは<b>魔石100</b>。休んでも続きからもらえるよ！</div></div>
+    <div style="flex:1"></div>
+    <button class="btn pri">受け取る</button>
+  </div>
+  <div class="note">中身は毎日ちがう（G・券・魔石の順に回る）。1週間の合計はほぼ今と同じ価値。数字はたたき台</div>
+</div>
+
+<!-- E 進め方 -->
+<div class="ph"><span class="lab">⑤ 進め方（次の一歩だけ大きく）</span>
+  <div class="top"><span class="bk">← 戻る</span><b>クエスト掲示板</b></div>
+  <div class="tabs"><span class="tab on">進め方</span><span class="tab">デイリー</span><span class="tab">初心者歓迎</span></div>
+  <div class="now">
+    <small>STEP 1 ／ 5　いまここ</small>
+    <h3>カードを集める</h3>
+    <p>初級に勝ってGをためて、パックを開けよう。</p>
+    <div class="bar"><i></i></div>
+    <div class="bart"><span>初心者歓迎クエスト</span><span>2 / 6</span></div>
+    <button class="btn pri" style="padding:12px">CPU戦（初級）へ</button>
+  </div>
+  <div class="road">
+    <div class="st cur"><span class="no">1</span><div><b>カードを集める</b><span>いまここ</span></div><span class="q">?</span></div>
+    <div class="st lock"><span class="no">2</span><div><b>自分のデッキを作る</b><span>スターターから10枚入れ替える</span></div><span class="q">?</span></div>
+    <div class="st lock"><span class="no">3</span><div><b>上級に勝ち、隠しボスを倒す</b><span>限定レジェンドが手に入る</span></div><span class="q">?</span></div>
+    <div class="st lock"><span class="no">4</span><div><b>パック開放戦</b><span>新しいパックをショップに並べる</span></div><span class="q">?</span></div>
+    <div class="st lock"><span class="no">5</span><div><b>超級に挑む</b><span>いちばんの強敵</span></div><span class="q">?</span></div>
+  </div>
+  <div class="note">前のステップが終わるまで次はクリアにしない。くわしい説明は「?」の中へ。デッキは「スターターから10枚以上入れ替えて保存」でクリア</div>
+</div>
+
+<!-- F 流れ -->
+<div class="ph" style="background:#161a2c"><span class="lab">⑥ 初回の順番</span>
+  <div class="in" style="padding-top:60px;font-size:14px;line-height:1.7">
+    <h2 class="h" style="font-size:20px;margin-bottom:14px">今　→　直したあと</h2>
+    <div style="display:flex;gap:10px">
+      <div style="flex:1;background:#2a1a22;border:1px solid #e2675a88;border-radius:12px;padding:12px">
+        <b style="color:#e2675a">今</b><ol style="padding-left:18px;margin:6px 0 0">
+        <li>タイトル</li><li>引継ぎコード</li><li>ログボ</li><li>ホーム＋誘いの箱</li><li>（チュートリアル）</li></ol></div>
+      <div style="flex:1;background:#1a2a22;border:1px solid #7ccf9e88;border-radius:12px;padding:12px">
+        <b style="color:#7ccf9e">直したあと</b><ol style="padding-left:18px;margin:6px 0 0">
+        <li>タイトル</li><li>① 名前</li><li>② 誘い</li><li>チュートリアル</li><li>③ 召喚士の証</li><li>ホーム</li><li>④ ログボ</li></ol></div>
+    </div>
+    <div class="orn"></div>
+    <p style="margin:0;color:#d5d2e4">・案内役は<b style="color:var(--gold)">見習い剣士</b>（チュートリアルと同じ顔）で通す<br>・初日はホームのバッジを「クエスト」だけにして、目移りさせない<br>・「タップしてスタート」が絵に負けて読めないので、帯を敷く</p>
+  </div>
+</div>
+
+</body></html>
