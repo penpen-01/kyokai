@@ -5018,7 +5018,7 @@ html.eco .hf-rays,html.eco .hf-burst{display:none}
    ========================================================= */
 .overlay:has(.fr),.overlay:has(.lbx2){padding:0}
 .fr,.lbx2{position:relative;flex:1;min-height:100%;display:flex}
-.fr-bg,.lb2-bg{position:absolute;inset:0;background:var(--frbg,url('../ui/bg-home.webp')) center/cover;filter:brightness(.38) saturate(.9)}
+.fr-bg,.lb2-bg{position:absolute;inset:0;background:center/cover no-repeat;filter:brightness(.38) saturate(.9)}
 .fr-bg::after,.lb2-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,transparent 30%,rgba(5,6,12,.87) 100%)}
 .fr-in,.lb2-in{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;width:min(440px,100%);margin:0 auto;
   padding:calc(40px + env(safe-area-inset-top,0px)) 22px calc(24px + env(safe-area-inset-bottom,0px))}
@@ -5044,8 +5044,8 @@ html.eco .hf-rays,html.eco .hf-burst{display:none}
 .fr-err{color:var(--danger)}
 .fr-btn{width:100%;margin-top:14px;padding:15px;font-size:16px}
 .fr-skip{all:unset;cursor:pointer;display:block;text-align:center;margin:10px auto 0;padding:6px;font-size:13px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
-.fr-fan{position:relative;height:230px;margin:4px 0 6px}
-.fr-fan span{position:absolute;left:50%;top:10px;width:140px;height:196px;border-radius:10px;background:url('../ui/card-back.webp') center/cover;border:2px solid var(--gold);box-shadow:0 10px 24px rgba(0,0,0,.6)}
+.fr-fan{position:relative;flex:none;height:clamp(110px,30vh,230px);margin:4px 0 6px}
+.fr-fan span{position:absolute;left:50%;top:4%;height:88%;aspect-ratio:5/7;border-radius:10px;background:url('../ui/card-back.webp') center/cover;border:2px solid var(--gold);box-shadow:0 10px 24px rgba(0,0,0,.6)}
 .fr-fan .c1{transform:translateX(-118%) rotate(-10deg)}
 .fr-fan .c2{top:0;transform:translateX(-50%)}
 .fr-fan .c3{transform:translateX(18%) rotate(10deg)}
@@ -5064,7 +5064,7 @@ html.eco .hf-rays,html.eco .hf-burst{display:none}
 .fr-row2 .btn{flex:1;padding:10px;font-size:13px}
 .fr-imgbox .dmodal-in{text-align:center}
 .fr-imgbox img{width:100%;border-radius:8px;display:block;margin-bottom:6px;-webkit-touch-callout:default}
-#trialbadge{white-space:nowrap;position:fixed;z-index:9999;top:calc(4px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;
+#trialbadge{display:none;white-space:nowrap;position:fixed;z-index:9999;top:calc(4px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;
   background:#e2675a;color:#fff;border-radius:99px;padding:3px 4px 3px 12px;font-size:12px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.5)}
 #trialbadge button{all:unset;cursor:pointer;background:#fff;color:#b23a2e;border-radius:99px;padding:3px 10px;font-size:12px}
 
@@ -5129,5 +5129,26 @@ html.eco .hf-rays,html.eco .hf-burst{display:none}
 .hg-bub b{color:#8a4b12}
 .hg-bub .btn{flex:none;white-space:nowrap}
 .hg-x{all:unset;cursor:pointer;position:absolute;top:-8px;right:-4px;width:22px;height:22px;border-radius:50%;background:#2a2238;color:#f4ead2;font-size:12px;display:grid;place-items:center;z-index:1}
-/* 「タップしてスタート」が絵に負けて読めない（12-07）：うすい帯を敷く */
-.sp-tap{padding:8px 26px;border-radius:99px;background:linear-gradient(90deg,transparent,rgba(6,7,14,.72) 18%,rgba(6,7,14,.72) 82%,transparent)}
+
+/* 体験モードの札：ホームなどの画面の上だけ（対戦中は隠す）。上の見出しと重ならないよう、そのぶん下げる */
+body:has(#overlay:not([hidden])) #trialbadge{display:flex}
+html.trial .fr-in,html.trial .lb2-in{padding-top:calc(58px + env(safe-area-inset-top,0px))}
+/* 縦が短い画面（小さい iPhone・Safari のバーが出ているとき）は詰める */
+@media (max-height:760px){
+  .fr-in,.lb2-in{padding-top:calc(24px + env(safe-area-inset-top,0px));padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+  html.trial .fr-in,html.trial .lb2-in{padding-top:calc(46px + env(safe-area-inset-top,0px))}
+  .fr-h{font-size:22px}.fr-h small{margin-bottom:2px}.fr-orn{margin:8px auto}
+  .fr-face{width:56px;height:56px}.fr-who{margin-left:66px}
+  .fr-bub{font-size:13px;line-height:1.6;padding:9px 12px}
+  .fr-guide{margin:6px 0}
+  .fr-btn{margin-top:10px;padding:12px}
+  .fr-fld{margin-top:10px}.fr-fld input{padding:9px 0;font-size:18px}
+  .fr-cert{padding:14px 14px 12px}.fr-seal{width:42px;height:42px;margin-bottom:2px}.fr-cname{font-size:20px}.fr-code{margin:8px 0 2px}.fr-row2{margin-top:10px}
+  .lb2-cal{gap:6px}.lb2-d{aspect-ratio:auto;height:clamp(64px,13vh,104px)}.lb2-d .lb-ic{width:26px;height:26px}
+  .lb2-got{margin-top:8px;padding:8px 12px}.lb2-gi .lb-ic{width:34px;height:34px}.lb2-got b{font-size:16px}
+}
+@media (max-height:600px){
+  .fr-skip{margin-top:4px}.fr-hint{margin-top:4px}
+  .lb2-d{height:clamp(56px,12vh,80px)}.lb2-d b{font-size:11px}
+  .fr-cert .fr-seal{display:none}
+}

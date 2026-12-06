@@ -156,7 +156,7 @@ const Inbox = {
     const P = this.rewardParts(L.x);
     const face = DEF.squire && DEF.squire.art ? `style="background-image:url('${esc(DEF.squire.art)}')"` : "";
     openOverlay(`<div class="lbx2">
-      <div class="lb2-bg" aria-hidden="true"></div>
+      <div class="lb2-bg" style="background-image:url('ui/bg-home.webp')" aria-hidden="true"></div>
       <div class="lb2-in">
         <h2 class="fr-h"><small>DAILY BONUS</small>召喚の暦</h2><div class="fr-orn" aria-hidden="true"></div>
         ${week > 1 ? `<p class="lb2-week">${week}周目</p>` : ""}

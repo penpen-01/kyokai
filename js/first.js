@@ -55,7 +55,8 @@ const Trial = {
   badge() {
     let b = document.getElementById("trialbadge");
     if (!b) { b = document.createElement("div"); b.id = "trialbadge"; document.body.appendChild(b); }
-    b.innerHTML = `<span>体験モード（保存されません）</span><button type="button" data-act="trialEnd">終わる</button>`;
+    b.innerHTML = `<span>体験モード</span><button type="button" data-act="trialEnd">終わる</button>`;
+    document.documentElement.classList.add("trial");
   }
 };
 
@@ -65,7 +66,7 @@ const FirstRun = {
     return `<div class="fr-guide ${small ? "sm" : ""}"><p class="fr-who">見習い剣士</p><div class="fr-row"><span class="fr-face" ${this.face()} aria-hidden="true"></span><div class="fr-bub">${html}</div></div></div>`;
   },
   head(en, ja) { return `<h2 class="fr-h"><small>${en}</small>${ja}</h2><div class="fr-orn" aria-hidden="true"></div>`; },
-  frame(bg, inner) { return `<div class="fr" style="--frbg:url('${bg}')"><div class="fr-bg" aria-hidden="true"></div><div class="fr-in">${inner}</div></div>`; },
+  frame(bg, inner) { return `<div class="fr"><div class="fr-bg" style="background-image:url('${bg}')" aria-hidden="true"></div><div class="fr-in">${inner}</div></div>`; },
   set(v) { if (!Account.data) return; if (v) Account.data.fr = v; else delete Account.data.fr; Account.saveNow(); },
 
   /* いまの段階の画面を出す（なければ false） */
