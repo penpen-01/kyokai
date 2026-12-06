@@ -1,5 +1,5 @@
 {
- "version": 342,
+ "version": 343,
  "updated": "2026-12-05",
  "config": {
   "PLAYER_HP": 20,
@@ -3596,15 +3596,6 @@
    "desc": "三つの世界を見下ろす魔王の紋章。",
    "price": 15000,
    "art": "ui/sleeve/sl-maou.webp"
-  },
-  {
-   "id": "sl-shinshun",
-   "kind": "sleeve",
-   "name": "新春の紋章",
-   "desc": "朱に金の松と梅。おめでたい年明けの紋章。",
-   "price": 10000,
-   "art": "ui/sleeve/sl-shinshun.webp",
-   "admin": true
   },
   {
    "id": "sl-albion",
