@@ -1,5 +1,5 @@
 {
- "version": 343,
+ "version": 344,
  "updated": "2026-12-05",
  "config": {
   "PLAYER_HP": 20,
@@ -3503,64 +3503,55 @@
    "id": "s-scarlet",
    "text": "それいただくわね",
    "art": "ui/stamp/s-scarlet.webp",
-   "admin": true,
    "price": 1000
   },
   {
    "id": "s-yomimaru",
    "text": "見事なり",
    "art": "ui/stamp/s-yomimaru.webp",
-   "admin": true,
    "price": 1000
   },
   {
    "id": "s-hotaru",
    "text": "見えてるよ",
    "art": "ui/stamp/s-hotaru.webp",
-   "price": 1000,
-   "admin": true
+   "price": 1000
   },
   {
    "id": "s-leviathan",
    "text": "リヴァイアサン",
    "art": "ui/stamp/s-leviathan.webp",
-   "price": 1000,
-   "admin": true
+   "price": 1000
   },
   {
    "id": "s-azuria",
    "text": "おつかれさま",
    "art": "ui/stamp/s-azuria.webp",
-   "price": 1000,
-   "admin": true
+   "price": 1000
   },
   {
    "id": "s-gaikotsu",
    "text": "骨折り損…",
    "art": "ui/stamp/s-gaikotsu.webp",
-   "price": 1000,
-   "admin": true
+   "price": 1000
   },
   {
    "id": "s-octa",
    "text": "実験完了",
    "art": "ui/stamp/s-octa.webp",
-   "price": 1000,
-   "admin": true
+   "price": 1000
   },
   {
    "id": "s-nocto",
    "text": "ナイス！",
    "art": "ui/stamp/s-nocto.webp",
-   "price": 1000,
-   "admin": true
+   "price": 1000
   },
   {
    "id": "s-grave",
    "text": "出航だ！",
    "art": "ui/stamp/s-grave.webp",
-   "price": 1000,
-   "admin": true
+   "price": 1000
   }
  ],
  "skins": [
@@ -3603,8 +3594,7 @@
    "name": "白き創造主の紋章",
    "desc": "白い陶器の板に、花びらの冠と竜の尾。",
    "price": 15000,
-   "art": "ui/sleeve/sl-albion.webp",
-   "admin": true
+   "art": "ui/sleeve/sl-albion.webp"
   },
   {
    "id": "fr-default",
@@ -3675,9 +3665,8 @@
    "kind": "frame",
    "name": "雪の結晶の環",
    "desc": "つららの垂れる銀の環と、六つの雪の結晶。",
-   "price": 10000,
-   "art": "ui/frame/fr-yuki.webp",
-   "admin": true
+   "price": 5000,
+   "art": "ui/frame/fr-yuki.webp"
   },
   {
    "id": "fr-albion",
@@ -3685,8 +3674,7 @@
    "name": "白き創造主の環",
    "desc": "アルビオンの冠と竜の尾がめぐる白い環。",
    "price": 15000,
-   "art": "ui/frame/fr-albion.webp",
-   "admin": true
+   "art": "ui/frame/fr-albion.webp"
   },
   {
    "id": "fr-yomimaru",
@@ -3694,8 +3682,7 @@
    "name": "冥府の剣鬼の環",
    "desc": "青い鬼火と彼岸花、黒い鎧の環。",
    "price": 15000,
-   "art": "ui/frame/fr-yomimaru.webp",
-   "admin": true
+   "art": "ui/frame/fr-yomimaru.webp"
   },
   {
    "id": "fr-nezal",
@@ -3703,8 +3690,7 @@
    "name": "虚ろなる境界の環",
    "desc": "紫と紅の亀裂が走る、境界王の黒い環。",
    "price": 15000,
-   "art": "ui/frame/fr-nezal.webp",
-   "admin": true
+   "art": "ui/frame/fr-nezal.webp"
   },
   {
    "id": "fr-kaiju",
@@ -3712,8 +3698,7 @@
    "name": "海獣の環",
    "desc": "竜のうろこと大波がめぐる、深い海の獣の環。",
    "price": 10000,
-   "art": "ui/frame/fr-kaiju.webp",
-   "admin": true
+   "art": "ui/frame/fr-kaiju.webp"
   },
   {
    "id": "fr-bourei",
@@ -3721,8 +3706,7 @@
    "name": "亡霊船の環",
    "desc": "朽ちた船の木と花嫁のヴェール、青白い霊火。",
    "price": 10000,
-   "art": "ui/frame/fr-bourei.webp",
-   "admin": true
+   "art": "ui/frame/fr-bourei.webp"
   },
   {
    "id": "fr-kurage",
@@ -3730,8 +3714,7 @@
    "name": "機巧クラゲの環",
    "desc": "白い機械の環に、光る深海のクラゲたち。",
    "price": 10000,
-   "art": "ui/frame/fr-kurage.webp",
-   "admin": true
+   "art": "ui/frame/fr-kurage.webp"
   },
   {
    "id": "bg-default",
@@ -3796,8 +3779,7 @@
    "name": "凍てつく湖",
    "desc": "月明かりの下、凍りついた湖の上で戦う。",
    "price": 10000,
-   "art": "ui/bg/bg-kooriko.webp",
-   "admin": true
+   "art": "ui/bg/bg-kooriko.webp"
   },
   {
    "id": "hm-default",
@@ -3838,8 +3820,7 @@
    "name": "冬の大広間",
    "desc": "窓の外は雪。暖炉に火の灯る大広間。",
    "price": 15000,
-   "art": "ui/home/hm-fuyu.webp",
-   "admin": true
+   "art": "ui/home/hm-fuyu.webp"
   },
   {
    "id": "kp-dorgan",
@@ -3924,7 +3905,8 @@
    "price": 10000,
    "art": "ui/alt/p3-x3-hikari.webp",
    "admin": true,
-   "card": "x3-hikari"
+   "card": "x3-hikari",
+   "para": true
   },
   {
    "id": "p3-f3-grave",
@@ -3934,7 +3916,8 @@
    "price": 10000,
    "art": "ui/alt/p3-f3-grave.webp",
    "admin": true,
-   "card": "f3-grave"
+   "card": "f3-grave",
+   "para": true
   },
   {
    "id": "p3-m3-scarlet",
@@ -3944,7 +3927,8 @@
    "price": 10000,
    "art": "ui/alt/p3-m3-scarlet.webp",
    "admin": true,
-   "card": "m3-scarlet"
+   "card": "m3-scarlet",
+   "para": true
   },
   {
    "id": "p3-m3-azuria",
@@ -3954,7 +3938,8 @@
    "price": 10000,
    "art": "ui/alt/p3-m3-azuria.webp",
    "admin": true,
-   "card": "m3-azuria"
+   "card": "m3-azuria",
+   "para": true
   },
   {
    "id": "p3-f3-nocto",
@@ -3964,7 +3949,8 @@
    "price": 10000,
    "art": "ui/alt/p3-f3-nocto-b.webp",
    "admin": true,
-   "card": "f3-nocto"
+   "card": "f3-nocto",
+   "para": true
   },
   {
    "id": "p3-f3-shabon",
@@ -3974,7 +3960,8 @@
    "price": 10000,
    "art": "ui/alt/p3-f3-shabon.webp",
    "admin": true,
-   "card": "f3-shabon"
+   "card": "f3-shabon",
+   "para": true
   },
   {
    "id": "p3-m3-hotaru",
@@ -3984,7 +3971,8 @@
    "price": 10000,
    "art": "ui/alt/p3-m3-hotaru.webp",
    "admin": true,
-   "card": "m3-hotaru"
+   "card": "m3-hotaru",
+   "para": true
   },
   {
    "id": "p3-x3-orca",
@@ -3994,7 +3982,8 @@
    "price": 10000,
    "art": "ui/alt/p3-x3-orca.webp",
    "admin": true,
-   "card": "x3-orca"
+   "card": "x3-orca",
+   "para": true
   }
  ],
  "sen": {
