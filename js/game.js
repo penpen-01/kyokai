@@ -3281,7 +3281,9 @@ function runFx(sel, text, cls) {
   else if (cls === "heal") Sound.play(/^[+＋]\d+$/.test(text) ? "heal" : "buff");
   const el = document.querySelector(sel);
   if (!el) return;
-  const r = el.getBoundingClientRect();
+  let r = el.getBoundingClientRect();
+  // 攻撃したキャラが受けた反撃の数字は、飛び込んだ先ではなく元の場所に出す（12-07 オーナー：装甲で1に減ったのに、相手の上に「-2」が見えた）
+  const R = Motion.ret; if (R && Date.now() < R.end && el.matches && el.matches(R.sel)) r = { left: r.left - R.dx, top: r.top - R.dy, width: r.width, height: r.height };
   const layer = $("#fx");
   if (cls === "heal" && /^[+＋]\d+$/.test(text)) Vfx.heal(r);
   if (cls === "dmg") {
