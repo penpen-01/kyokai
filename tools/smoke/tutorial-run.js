@@ -22,6 +22,7 @@ for(const id of ids){ if(ONLY.length&&!ONLY.includes(id))continue;
     if(st.none||!st.box){continue;}
     if(st.i!==last){await p.waitForTimeout(400);await p.screenshot({path:`${OUT}/${id}-${String(st.i).padStart(2,"0")}.png`});last=st.i;stuck=0}else{stuck++;if(stuck>4){console.log(id,"STUCK at",st.i,JSON.stringify(st));await p.screenshot({path:`${OUT}/${id}-stuck.png`});break;}}
     if(st.next){await p.click("#tutcatch");continue;}
+    if(await p.$(".pushp")){const o=await p.$(".pushp [data-act=pushT]");if(o){await o.click().catch(()=>{});await p.waitForTimeout(300);}await p.click('.pushp [data-act="pushGo"]').catch(()=>{});continue;}
     if(st.drag){const a=await ctr(st.drag[0]),z=await ctr(st.drag[1]);if(a&&z){await p.mouse.move(a[0],a[1]);await p.mouse.down();for(let k=1;k<=12;k++){await p.mouse.move(a[0]+(z[0]-a[0])*k/12,a[1]+(z[1]-a[1])*k/12);await p.waitForTimeout(25)}await p.mouse.up();}continue;}
     if(st.tap){const sel=st.hl.split(",")[0];const a=await ctr(sel);if(a){await p.mouse.click(a[0],a[1]);await p.waitForTimeout(600);const bt=await p.$('#sheet:not([hidden]) .btn.primary');if(bt){await bt.click().catch(()=>{});}}continue;}
     if(st.hold){const a=await ctr(st.hl);if(a)await p.mouse.move(a[0],a[1]);continue;}
