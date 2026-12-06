@@ -377,7 +377,7 @@ const KIND = {
   "スタンプ": { ex: "u-stamp-s-ruu", sub: "キャラ＋せりふ", pick: "card", f: [["pose", "表情・しぐさ", "例：剣を片手に、元気よく手を挙げる", ["元気に手を挙げる", "親指を立てる", "頭を抱える", "泣きそう", "どや顔", "ぺこりとおじぎ"]], ["line", "せりふ", "例：ナイス！", ["ナイス！", "いい引き！", "負けました…", "お手柔らかに", "どうしよう…", "勝った！", "まさか！", "おつかれさま"]]] },
   "別イラスト": { ex: "u-alt-alt-tamamo", sub: "同じキャラの別の絵", pick: "card", f: [["scene", "場面・ポーズ", "例：夏祭りの夜の石段で、狐火をともして笑う", ["戦いの決めポーズ", "くつろいでいる日常", "夜の祭り", "雪の中", "玉座に座る"]], ["mood", "雰囲気・色", "例：夜、提灯の橙と青白い狐火", ["夜", "夕焼け", "朝の光", "雪", "雨"]]] },
   "枠": { ex: "u-frame-fr-ryu", pick: "ref", sub: "アイコンを囲む飾り", f: [["theme", "テーマ", "例：アルビオン（白い機械の竜）", ["冬の雪の結晶", "新春の紅白と梅", "桜", "紫水晶", "星空", "アルビオン"]], ["color", "色", "例：白と金と水色"], ["motif", "飾りに入れたいもの", "例：上に竜の頭、左右に盾"], ["grade", "仕上がり", "", ["ふつう", "豪華（レジェンド級）"]]] },
-  "スリーブ": { ex: "u-sleeve-sl-maou", pick: "ref", sub: "カードの裏", f: [["theme", "テーマ", "例：アルビオン", ["冬の雪の結晶", "新春の紅白と梅", "黒曜石と銀", "ステンドグラス", "アルビオン"]], ["color", "色", "例：紺と銀"], ["motif", "真ん中の紋章・模様", "例：盾と翼の紋章"]] },
+  "スリーブ": { ex: "u-sleeve-sl-maou", pick: "ref", sub: "カードの裏", f: [["style", "型", "", ["最初の紋章をもとに", "キャラクター", "自由"]], ["theme", "テーマ", "例：アルビオン", ["冬の雪の結晶", "新春の紅白と梅", "黒曜石と銀", "ステンドグラス", "アルビオン"]], ["color", "色", "例：紺と銀"], ["motif", "真ん中の紋章・模様", "例：盾と翼の紋章"]] },
   "対戦の背景": { ex: "u-bg-bg-meifu", pick: "ref", sub: "対戦の盤面の後ろ", f: [["theme", "場所", "例：雪の城の中庭", ["雪の城の中庭", "嵐の塔の上", "星の観測所", "凍った湖", "アルビオンの格納庫"]], ["mood", "時間帯・雰囲気", "例：夜明け前、青い光"]] },
   "ホーム": { ex: "u-home-hm-gensou2", pick: "ref", sub: "ホームの背景", f: [["theme", "場所", "例：冬の大広間（雪の窓・暖炉）"], ["mood", "時間帯・雰囲気", "例：夜、暖炉のあたたかい光"]] },
   "描き直し": { ex: "c-m-phoenix", sub: "今ある絵を直す", pick: "any", f: [["fix", "直したいところ", "例：剣をつかむ手が不自然"], ["mode", "直し方", "", ["一部だけ直す（今の絵のまま）", "まったく新しく描く"]]] },
@@ -392,7 +392,7 @@ function drawReq() {
   $("#pickbox").innerHTML = picked ? `${spr(picked, 72)}<span><b>${esc(picked.n)}</b><small class="note">押すと選び直せます${K.pick === "ref" ? "（もう一度選ぶ画面で「選ばない」もできます）" : ""}</small></span>` : `<span class="ph">＋</span><span><b>絵を押して選ぶ</b><small class="note">${K.pick === "card" ? "カードの絵から選べます。空のままならおまかせ" : K.pick === "ref" ? "カード・スキン・画面の部品から。例：このカードのイメージの枠。なくてもOK" : "カード・画面の部品・スキンから選べます"}</small></span>`;
   const VIBE = ["vibe", "ニュアンス（こんな感じ）", rk === "スタンプ" ? "例：負けたけど悔しさより笑っちゃう感じ。軽いノリで" : rk === "描き直し" ? "例：もっと神々しく。でも怖さは残したい" : "例：きらびやかすぎず、渋くて落ち着いた感じ", null];
   $("#fields").innerHTML = [VIBE, ...K.f].map(([key, lab, ph, sugs]) => `<div class="fld"><label for="f-${key}">${esc(lab)}<small>${key === "vibe" ? "決まっていなくても、雰囲気だけ書けばOK" : "空欄でおまかせ"}</small></label>
-    ${key === "mode" || key === "grade" ? `<input type="hidden" id="f-${key}">` : key === "line" || key === "theme" || key === "color" || key === "mood" ? `<input id="f-${key}" placeholder="${esc(ph)}" autocomplete="off">` : `<textarea id="f-${key}" placeholder="${esc(ph)}"></textarea>`}
+    ${key === "mode" || key === "grade" || key === "style" ? `<input type="hidden" id="f-${key}">` : key === "line" || key === "theme" || key === "color" || key === "mood" ? `<input id="f-${key}" placeholder="${esc(ph)}" autocomplete="off">` : `<textarea id="f-${key}" placeholder="${esc(ph)}"></textarea>`}
     ${sugs ? `<div class="sugs">${sugs.map(v => `<button type="button" class="sug" data-to="f-${key}" data-v="${esc(v)}" aria-pressed="false">${esc(v)}</button>`).join("")}</div>` : ""}</div>`).join("");
 }
 $("#kinds").addEventListener("click", e => { const b = e.target.closest(".kt"); if (!b) return; if (picked && KIND[b.dataset.k].pick === "card" && !picked.g.startsWith("カード")) picked = null; rk = b.dataset.k; $("#out").innerHTML = ""; drawReq(); });
@@ -422,6 +422,7 @@ function openPicker() {
     if (e.target.closest("[data-none]")) { picked = null; $("#pk").remove(); drawReq(); return; }
     const p = e.target.closest(".pk");
     if (p) { picked = byId[p.dataset.id]; $("#pk").remove(); drawReq();
+      if (rk === "スリーブ" && picked.g.startsWith("カード")) { const b = document.querySelector('.sug[data-to="f-style"][data-v="キャラクター"]'); if (b && b.getAttribute("aria-pressed") !== "true") b.click(); }
       if (rk === "枠" && (picked.ra === "legend" || picked.ra === "ur")) { const b = document.querySelector('.sug[data-to="f-grade"][data-v^="豪華"]'); if (b && b.getAttribute("aria-pressed") !== "true") b.click(); }   // レジェンド・URの絵を選んだら豪華に
       return; }
     if (e.target.id === "pk" || e.target.id === "pk-x") $("#pk").remove();
@@ -450,7 +451,10 @@ const RULES = `あなたはカードゲーム「境界の召喚士」の絵の�
 共通：文字・数字・ロゴは描かせない（スタンプのせりふだけ例外）。実在の作品のキャラに似せない。ゲームにない物（スマホ・車など）を描かせない。
 種類ごとの決まり：
 - 枠：プレイヤーの丸いアイコンを囲む飾り枠を1つ。依頼文の**いちばん最初**に大きさを数字で書く（Gemini は「1割」のような言い方だと輪を太く描きがち）：「1024×1024 の正方形。真ん中に直径およそ500ピクセルの丸い穴。輪（リングの帯）は細く、太さはおよそ80ピクセルまで。飾りも含めた全体は直径およそ800ピクセルの円の中に収め、まわりは広く緑のまま残す。輪は細く華奢に、飾りは小さめに」。そのあとにテーマ・色・飾りを書く。穴の中と外の背景は無地の純粋な緑（#00FF00）。影は描かない。最後にもう一度「輪は細く。全体を大きくしない」と念を押す。
-- スリーブ：カードの裏面のデザイン1枚。縦長で縦横比5:7。上下左右対称の模様、四辺に細い縁取り。人物の顔は描かない。
+- スリーブ：カードの裏面のデザイン1枚。縦長で縦横比5:7。四辺に細い縁取り。型（12-06 オーナー：採用されてきたのは「最初の紋章の色や模様を変えたもの」か「キャラクターもの」）：
+  - 「最初の紋章をもとに」（型が空で、参考の絵がカードでないときもこれ）：ゲームの最初のスリーブ（境界の紋章）を見本に Gemini に添付させる（how に「①の見本のスリーブを保存して添付」）。依頼文は「添付した見本のスリーブと同じ作り（四辺の飾り縁・四隅の唐草・真ん中の丸い紋章とその中のひし形と三つの宝石・上下左右対称）はそのままに、色と模様をテーマ（季節など）に合わせて変えてください」。真ん中のひし形と三つの宝石は残す。テーマの飾り（雪の結晶・桜など）は地の模様と縁と紋章のまわりに入れる
+  - 「キャラクター」（参考の絵がカードならこれ）：そのカードの絵を添付させ、キャラクターの顔か上半身を真ん中の大きな紋章（丸い額や盾）の中に描き、まわりに飾り縁。キャラの色と持ち物（武器・羽・炎など）を地の模様や縁の飾りに使う。顔は大きくはっきり、左右はほぼ対称に。ゲームの「境界の魔王」のスリーブのような作り
+  - 「自由」：今までどおり（上下左右対称の模様。人物の顔は描かない）
 - 対戦の背景：縦長9:16。カードを置く盤面の後ろの絵。真ん中は暗く模様が少ない床や地面にして、カードと文字が読めるようにする。上下に雰囲気のある景色。人物は描かない。
 - ホーム：縦長9:16。ホーム画面の背景。人物は描かない。下の方は暗めにしてボタンが読めるように。
 - スタンプ：Gemini は日本語の文字が苦手なので、**絵の中に文字を描かせない**（せりふはあとで Claude がフォントで入れる）。次の形を必ず使う（【】を埋める）。how に「元のカードの絵（①）を添付する。せりふ『○○』は、できた絵を載せたあと Claude が入れる」と書く（○○は決めたせりふ）。
@@ -466,10 +470,10 @@ const RULES = `あなたはカードゲーム「境界の召喚士」の絵の�
 - 描き直し：直し方が「一部だけ直す」なら、how に「元の絵を添付する」と書き、「添付した絵の構図・人物・色・背景・雰囲気はそのままにして、【直したいところ】だけを自然に直してください」という依頼文。「まったく新しく描く」なら別イラストと同じ作り方。直し方が空なら「一部だけ直す」。
 「ニュアンス」があれば、それをいちばん大事にする。せりふ・しぐさ・場面などが空なら、ニュアンスに合うものをあなたが具体的に決める（例：ニュアンス「負けたけど笑っちゃう感じ」→ せりふ「やられた〜」、苦笑いで頭をかく）。ニュアンスの言葉をそのまま依頼文に貼るのではなく、絵として伝わる具体的な指示に直す。
 枠の「仕上がり」が「豪華（レジェンド級）」のとき：見本としてゲームのいちばん豪華な枠（狐の鳥居の枠）を Gemini に一緒に添付させる（how に「①の見本の枠を保存して添付」と書く）。依頼文の最初の大きさの指定を「輪の帯は細く太さおよそ80ピクセルまで。ただし飾りは輪の外へ大きくはみ出してよく、全体は直径およそ900ピクセルの円の中」に変え、続けて「添付した見本の枠と同じくらいの描き込みの細かさ・豪華さ・はみ出す飾りの迫力で描いてください。ただし見本のデザイン・色・モチーフ（狐・鳥居・朱色）はまねしないでください」と書く。飾りは大きく立体的に、主役のモチーフ（生き物・武器・紋章など）を輪の上下左右から大きくはみ出させ、小さな飾りも密に。空欄や「ふつう」なら今までどおり。
-枠・スリーブ・対戦の背景・ホーム・そのほかで「キャラ・絵」（参考にする絵）があるときは、その絵（添付の画像）のイメージで作る：色・モチーフ・持ち物・雰囲気を読み取り、依頼文の中に文章で具体的に書き込む。Gemini には添付させない（how に「添付は要りません」）。人物の顔は描かせない（枠・スリーブ・背景・ホームは人物なし）。
+枠・対戦の背景・ホーム・そのほか（スリーブは上の型に従う）で「キャラ・絵」（参考にする絵）があるときは、その絵（添付の画像）のイメージで作る：色・モチーフ・持ち物・雰囲気を読み取り、依頼文の中に文章で具体的に書き込む。Gemini には添付させない（how に「添付は要りません」）。人物の顔は描かせない（枠・スリーブ・背景・ホームは人物なし）。
 空欄（おまかせ）のところは、あなたがそのキャラやテーマに合う良い案を決めて埋める。
 答えは JSON だけ：{"title":"短い見出し","how":"添付するもの・注意（1〜2文）。最後に『1つの Gemini の会話で4〜5枚まで』","prompt":"Gemini に貼る依頼文"}`;
-const LAB = { grade: "仕上がり", vibe: "ニュアンス（オーナーの伝えたい感じ。いちばん大事）", chara: "キャラ・絵（参考にする絵）", pose: "表情・しぐさ", line: "せりふ", scene: "場面・ポーズ", mood: "雰囲気・色", theme: "テーマ・場所", color: "色", motif: "飾り", fix: "直したいところ", mode: "直し方" };
+const LAB = { style: "スリーブの型", grade: "仕上がり", vibe: "ニュアンス（オーナーの伝えたい感じ。いちばん大事）", chara: "キャラ・絵（参考にする絵）", pose: "表情・しぐさ", line: "せりふ", scene: "場面・ポーズ", mood: "雰囲気・色", theme: "テーマ・場所", color: "色", motif: "飾り", fix: "直したいところ", mode: "直し方" };
 async function cropBlob(a) {
   try {
     return await pngOf(a.src);
@@ -483,7 +487,8 @@ async function makeNow(x, pic, ideaId, out) {
   const r = await sample.json(ask, images ? { images } : {});
   if (!r || !r.prompt) throw { code: "invalid_json" };
   const lux = x.k === "枠" && /豪華/.test((x.f || {}).grade || "");
-  const item = { kind: x.k, title: String(r.title || x.t), how: String(r.how || ""), prompt: String(r.prompt), done: false, now: true, ref: ideaId || "", src: lux ? "ui/frame/fr-kitsune.webp" : pic && x.k !== "枠" && x.k !== "スリーブ" && x.k !== "対戦の背景" && x.k !== "ホーム" ? pic.src : "" };   // 豪華な枠は見本の枠（狐の鳥居）を添付する
+  const sty = x.k === "スリーブ" ? ((x.f || {}).style || (pic && pic.g.startsWith("カード") ? "キャラクター" : "最初の紋章をもとに")) : "";
+  const item = { kind: x.k, title: String(r.title || x.t), how: String(r.how || ""), prompt: String(r.prompt), done: false, now: true, ref: ideaId || "", src: lux ? "ui/frame/fr-kitsune.webp" : sty === "最初の紋章をもとに" ? "ui/card-back.webp" : sty === "キャラクター" && pic ? pic.src : pic && x.k !== "枠" && x.k !== "スリーブ" && x.k !== "対戦の背景" && x.k !== "ホーム" ? pic.src : "" };   // 豪華な枠は見本の枠（狐の鳥居）を添付する
   if (db) {
     if (ideaId) await db.doc("ideas/" + ideaId).update({ s: "依頼中" });
     else { const id = "o" + Date.now().toString(36); await db.doc("ideas/" + id).set({ ...x, s: "依頼中" }); item.ref = id; }

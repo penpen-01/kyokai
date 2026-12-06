@@ -1,5 +1,5 @@
 {
- "version": 340,
+ "version": 341,
  "updated": "2026-12-05",
  "config": {
   "PLAYER_HP": 20,
@@ -3545,6 +3545,20 @@
    "id": "s-octa",
    "text": "実験完了",
    "art": "ui/stamp/s-octa.webp",
+   "price": 1000,
+   "admin": true
+  },
+  {
+   "id": "s-nocto",
+   "text": "ナイス！",
+   "art": "ui/stamp/s-nocto.webp",
+   "price": 1000,
+   "admin": true
+  },
+  {
+   "id": "s-grave",
+   "text": "出航だ！",
+   "art": "ui/stamp/s-grave.webp",
    "price": 1000,
    "admin": true
   }
